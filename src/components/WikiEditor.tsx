@@ -1,13 +1,19 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { SUPPORTED_LANGUAGES, type TranslationMessages } from '../lib/i18n';
-import { slugifyWikiTitle } from '../lib/wikiParser';
+import {
+  addCategoryToContent,
+  extractCategories,
+  removeCategoryFromContent,
+  slugifyWikiTitle,
+} from '../lib/wikiParser';
 import type { WikiPage } from '../types/wiki';
 import { WikiRenderer } from './WikiRenderer';
 
 interface WikiEditorProps {
   mode: 'create' | 'edit';
   initialTitle?: string;
+  initialCategory?: string;
   activeLang: string;
   msg: TranslationMessages;
   existingPage?: WikiPage | null;
@@ -21,11 +27,13 @@ interface WikiEditorProps {
   onCancel: () => void;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string) => void;
+  onNavigateCategory?: (categoryName: string) => void;
 }
 
 export function WikiEditor({
   mode,
   initialTitle = '',
+  initialCategory = '',
   activeLang,
   msg,
   existingPage,
@@ -34,9 +42,16 @@ export function WikiEditor({
   onCancel,
   onNavigateSlug,
   onCreateMissingPage,
+  onNavigateCategory,
 }: WikiEditorProps) {
   const [title, setTitle] = useState(existingPage?.title ?? initialTitle);
-  const [content, setContent] = useState(existingPage?.content ?? '');
+  const [content, setContent] = useState(() => {
+    if (existingPage?.content) return existingPage.content;
+    if (initialCategory.trim()) {
+      return `[[Categoria:${initialCategory.trim()}]]`;
+    }
+    return '';
+  });
   const [summary, setSummary] = useState('');
   const [language, setLanguage] = useState(
     (existingPage?.language ?? activeLang).toUpperCase()
@@ -46,9 +61,15 @@ export function WikiEditor({
   const [imageUrl, setImageUrl] = useState('');
   const [imageCaption, setImageCaption] = useState('');
   const [imageError, setImageError] = useState<string | null>(null);
+  const [categoryInput, setCategoryInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const editorCategories = useMemo(
+    () => extractCategories(content),
+    [content]
+  );
 
   const previewSlug =
     mode === 'edit' && existingPage
@@ -111,6 +132,17 @@ export function WikiEditor({
       const cursorPos = Math.min(updated.length, start + snippet.length);
       el.setSelectionRange(cursorPos, cursorPos);
     });
+  };
+
+  const handleAddCategory = () => {
+    const result = addCategoryToContent(content, categoryInput);
+    if (!result.categoryName) return;
+    setContent(result.content.slice(0, BLUEPRINT_LIMITS.CONTENT_MAX));
+    setCategoryInput('');
+  };
+
+  const handleRemoveCategory = (catName: string) => {
+    setContent(removeCategoryFromContent(content, catName));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -350,6 +382,8 @@ export function WikiEditor({
                 pagesBySlug={pagesBySlug}
                 onNavigateSlug={onNavigateSlug}
                 onCreateMissingPage={onCreateMissingPage}
+                onNavigateCategory={onNavigateCategory}
+                categoriesLabel={msg.categoriesLabel}
               />
             ) : (
               <p className="text-sm text-[#54595D] italic">
@@ -366,6 +400,66 @@ export function WikiEditor({
             {BLUEPRINT_LIMITS.CONTENT_MAX.toLocaleString('pt-BR')}{' '}
             {msg.charactersLabel}
           </span>
+        </div>
+      </div>
+
+      <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4 space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="text-xs font-semibold text-[#54595D]">
+            {msg.articleCategoriesHeading}
+          </span>
+          <span className="text-xs font-mono text-[#54595D]">
+            [[Categoria:...]]
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {editorCategories.length === 0 ? (
+            <span className="text-xs text-[#54595D]">
+              {msg.noArticleCategories}
+            </span>
+          ) : (
+            editorCategories.map((cat) => (
+              <span
+                key={slugifyWikiTitle(cat)}
+                className="inline-flex items-center gap-1.5 border border-[#A2A9B1] bg-white px-2.5 py-1 text-xs text-[#202122]"
+              >
+                <span>{cat}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveCategory(cat)}
+                  aria-label={`${msg.deleteMessage} ${cat}`}
+                  className="text-[#54595D] hover:text-[#BA0000] cursor-pointer leading-none"
+                >
+                  ×
+                </button>
+              </span>
+            ))
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={categoryInput}
+            onChange={(e) => setCategoryInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddCategory();
+              }
+            }}
+            placeholder={msg.categoryInputPlaceholder}
+            className="flex-1 min-w-[200px] border border-[#A2A9B1] bg-white px-3 py-1.5 text-xs text-[#202122] focus:outline-none focus:border-[#3366CC]"
+          />
+          <button
+            type="button"
+            onClick={handleAddCategory}
+            disabled={!categoryInput.trim()}
+            className="px-3 py-1.5 text-xs font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            {msg.addCategoryBtn}
+          </button>
         </div>
       </div>
 

@@ -89,5 +89,6 @@ export type ViewMode =
   | 'edit'
   | 'history'
   | 'recent'
+  | 'category'
   | 'user'
   | 'admin';

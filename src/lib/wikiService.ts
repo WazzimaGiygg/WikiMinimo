@@ -715,7 +715,13 @@ Quando a última expressão da URL terminar com \`idioma:XX\` (por exemplo, \`id
 Cada conta dispõe de três abas na **Página do usuário**:
 1. **Página de usuário**: texto pessoal de apresentação editável em sintaxe Wiki.
 2. **Discussão**: espaço para mensagens entre colaboradores. Qualquer decisão emitida por um administrador ou burocrata sobre o usuário é registrada aqui de forma permanente, sem possibilidade de remoção.
-3. **Histórico de edições**: tabela cronológica com todas as criações, edições e restaurações realizadas pelo usuário.`;
+3. **Histórico de edições**: tabela cronológica com todas as criações, edições e restaurações realizadas pelo usuário.
+
+== Categorias ==
+Assim como na Wikipédia, você pode classificar artigos usando \`[[Categoria:Nome da Categoria]]\`. As categorias aparecem no rodapé do artigo e abrem uma página dedicada listando todas as páginas vinculadas àquela categoria.
+
+[[Categoria:Documentação]]
+[[Categoria:MinimoWiki]]`;
 
 export async function seedFirstWikiArticle(user: User): Promise<boolean> {
   const pageRef = doc(db, 'pages', FIRST_ARTICLE_SLUG);

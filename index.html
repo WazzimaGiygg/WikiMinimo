@@ -3,15 +3,113 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MinimoWiki</title>
+    <title>MinimoWiki – Wiki Minimalista do Ecossistema WazzimaGiygg</title>
     <link rel="icon" type="image/png" href="/assets/aistudio/image_541eb652.png" />
     <link rel="shortcut icon" type="image/png" href="/assets/aistudio/image_541eb652.png" />
     <link rel="apple-touch-icon" href="/assets/aistudio/image_541eb652.png" />
-    <meta name="description" content="Uma wiki mínima baseada em TypeScript e Firebase, com design inspirado na Wikipédia." />
-    <meta property="og:title" content="MinimoWiki" />
-    <meta property="og:description" content="Uma wiki mínima baseada em TypeScript e Firebase, com design inspirado na Wikipédia." />
+    <meta
+      name="description"
+      content="Crie, edite e organize artigos colaborativos no MinimoWiki, protótipo minimalista em TypeScript e Firebase integrado ao ecossistema WazzimaGiygg."
+    />
+    <meta
+      name="keywords"
+      content="MinimoWiki, WazzimaGiygg, Fantasma do Trem da Série 1100, Wiki minimalista, enciclopédia colaborativa, alternativa MediaWiki, TypeScript, Firebase, dossiê WazzimaGiygg"
+    />
+    <meta name="author" content="Fantasma do Trem da Série 1100 · Ecossistema WazzimaGiygg" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="googlebot" content="index, follow" />
+    <meta name="theme-color" content="#FFFFFF" />
+
+    <!-- OpenGraph -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MinimoWiki · Ecossistema WazzimaGiygg" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="de_DE" />
+    <meta property="og:locale:alternate" content="it_IT" />
+    <meta property="og:title" content="MinimoWiki – Wiki Minimalista do Ecossistema WazzimaGiygg" />
+    <meta
+      property="og:description"
+      content="Crie, edite e organize artigos colaborativos no MinimoWiki, protótipo minimalista em TypeScript e Firebase integrado ao ecossistema WazzimaGiygg."
+    />
+    <meta property="og:image" content="/assets/aistudio/image_541eb652.png" />
+    <meta property="og:image:alt" content="Símbolo oficial do MinimoWiki no ecossistema WazzimaGiygg" />
+
+    <!-- Twitter / X Cards -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MinimoWiki – Wiki Minimalista do Ecossistema WazzimaGiygg" />
+    <meta
+      name="twitter:description"
+      content="Crie, edite e organize artigos colaborativos no MinimoWiki, protótipo minimalista em TypeScript e Firebase integrado ao ecossistema WazzimaGiygg."
+    />
+    <meta name="twitter:image" content="/assets/aistudio/image_541eb652.png" />
+
+    <!-- Schema.org Structured Data (Ecossistema WazzimaGiygg + MinimoWiki) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://wazzimagiygg.com/#organization",
+            "name": "WazzimaGiygg",
+            "url": "https://wazzimagiygg.com/averdade/",
+            "sameAs": [
+              "https://wazzimagiygg.com/averdade/",
+              "https://github.com/mafersao1100/MinimoWiki",
+              "https://github.com/mafersao1100/MinimoWiki-D"
+            ]
+          },
+          {
+            "@type": "Person",
+            "@id": "https://github.com/mafersao1100#creator",
+            "name": "Fantasma do Trem da Série 1100",
+            "url": "https://github.com/mafersao1100"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://wikiminimo.vercel.app/#website",
+            "name": "MinimoWiki",
+            "alternateName": ["MinimoWiki WazzimaGiygg", "MinimoWiki-D"],
+            "description": "Protótipo de Wiki minimalista alternativa a MediaWiki, em TypeScript e Firebase, em parceria com o ecossistema WazzimaGiygg.",
+            "url": "https://wikiminimo.vercel.app/",
+            "inLanguage": ["pt-BR", "en", "es", "fr", "de", "it"],
+            "publisher": { "@id": "https://wazzimagiygg.com/#organization" },
+            "creator": { "@id": "https://github.com/mafersao1100#creator" },
+            "isPartOf": { "@id": "https://wazzimagiygg.com/#organization" },
+            "sameAs": [
+              "https://wikiminimo.vercel.app/",
+              "https://minimowiki.netlify.app/",
+              "https://github.com/mafersao1100/MinimoWiki",
+              "https://github.com/mafersao1100/MinimoWiki-D",
+              "https://ai.studio/apps/6c89e18f-75c4-4bb9-aac6-f63164033ab8",
+              "https://wazzimagiygg.com/averdade/"
+            ]
+          },
+          {
+            "@type": "WebApplication",
+            "name": "MinimoWiki",
+            "applicationCategory": "ReferenceApplication",
+            "operatingSystem": "All",
+            "description": "Plataforma de Wiki minimalista colaborativa integrada ao ecossistema WazzimaGiygg.",
+            "creator": { "@id": "https://github.com/mafersao1100#creator" },
+            "publisher": { "@id": "https://wazzimagiygg.com/#organization" },
+            "isPartOf": { "@id": "https://wazzimagiygg.com/#organization" },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "BRL"
+            }
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />

@@ -16,7 +16,12 @@ import {
   SUPPORTED_LANGUAGES,
   type UrlLanguageState,
 } from './lib/i18n';
-import { extractExcerpt } from './lib/wikiParser';
+import {
+  addCategoryToContent,
+  extractCategories,
+  extractExcerpt,
+  slugifyWikiTitle,
+} from './lib/wikiParser';
 import {
   createWikiPage,
   DEFAULT_WIKI_CONFIG,
@@ -90,19 +95,35 @@ function formatDateTime(ts: WikiPage['updatedAt'], locale: string): string {
   }
 }
 
-function parseSlugFromHash(hash: string): string | null {
-  const cleaned = hash.replace(/^#\/?/, '');
-  if (!cleaned.startsWith('pagina/')) return null;
-  const parts = cleaned.split('/').filter(Boolean);
-  if (parts.length < 2) return null;
-  // Handle #pagina/<slug> or #pagina/<slug>/idioma:PT
-  return decodeURIComponent(parts[1]);
+interface HashTarget {
+  slug: string | null;
+  categorySlug: string | null;
 }
 
-function buildHash(slug: string | null, urlLangState: UrlLanguageState): string {
+function parseTargetFromHash(hash: string): HashTarget {
+  const cleaned = hash.replace(/^#\/?/, '');
+  const parts = cleaned.split('/').filter(Boolean);
+  if (parts.length < 2) {
+    return { slug: null, categorySlug: null };
+  }
+  if (parts[0] === 'pagina') {
+    return { slug: decodeURIComponent(parts[1]), categorySlug: null };
+  }
+  if (parts[0] === 'categoria') {
+    return { slug: null, categorySlug: decodeURIComponent(parts[1]) };
+  }
+  return { slug: null, categorySlug: null };
+}
+
+function buildHash(
+  target: { slug?: string | null; categorySlug?: string | null },
+  urlLangState: UrlLanguageState
+): string {
   const parts: string[] = [];
-  if (slug) {
-    parts.push(`pagina/${encodeURIComponent(slug)}`);
+  if (target.slug) {
+    parts.push(`pagina/${encodeURIComponent(target.slug)}`);
+  } else if (target.categorySlug) {
+    parts.push(`categoria/${encodeURIComponent(target.categorySlug)}`);
   }
   if (urlLangState.hasExplicitUrlLang) {
     parts.push(`idioma:${urlLangState.lang}`);
@@ -158,9 +179,50 @@ function VercelIcon() {
   );
 }
 
-function WikiFooter() {
+interface CategoryEntry {
+  name: string;
+  slug: string;
+  pages: WikiPage[];
+}
+
+interface WikiFooterProps {
+  categories?: CategoryEntry[];
+  footerCategoriesLabel?: string;
+  onSelectCategory?: (categoryName: string) => void;
+}
+
+function WikiFooter({
+  categories,
+  footerCategoriesLabel = 'Categorias',
+  onSelectCategory,
+}: WikiFooterProps) {
   return (
     <footer className="border-t border-[#EAECF0] bg-[#F8F9FA] mt-auto">
+      {categories && categories.length > 0 && onSelectCategory && (
+        <div className="border-b border-[#EAECF0]">
+          <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+            <span className="font-semibold text-[#202122]">
+              {footerCategoriesLabel}:
+            </span>
+            {categories.map((cat, idx) => (
+              <span key={cat.slug} className="inline-flex items-center gap-3">
+                {idx > 0 && (
+                  <span aria-hidden="true" className="text-[#A2A9B1]">
+                    |
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onSelectCategory(cat.name)}
+                  className="text-[#3366CC] hover:text-[#447FF5] hover:underline cursor-pointer tabular-nums"
+                >
+                  {cat.name} ({cat.pages.length})
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <p className="text-xs text-[#54595D] leading-relaxed max-w-4xl">
           MinimoWiki é um projeto realizado pelo "Fantasma do Trem da Série 1100" para protótipos de Wikis alternativas a MediaWiki, com parceria ao ecossistema WazzimaGiygg. Projeto com aprimorament contínuo, confira as atualizações no GitHub e também em plataformas como Vercel. Όχι, ο Χρόνος δεν είναι ο άρχοντας της γνώσης!
@@ -249,11 +311,24 @@ export default function App() {
   const [pagesLoaded, setPagesLoaded] = useState(false);
   const seedAttemptedRef = useRef(false);
 
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(() =>
-    parseSlugFromHash(window.location.hash)
+  const initialHashTarget = useMemo(
+    () => parseTargetFromHash(window.location.hash),
+    []
   );
-  const [mode, setMode] = useState<ViewMode>('read');
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(
+    initialHashTarget.slug
+  );
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string | null>(
+    initialHashTarget.categorySlug
+  );
+  const [selectedCategoryDisplayName, setSelectedCategoryDisplayName] = useState<
+    string | null
+  >(null);
+  const [mode, setMode] = useState<ViewMode>(
+    initialHashTarget.categorySlug ? 'category' : 'read'
+  );
   const [draftInitialTitle, setDraftInitialTitle] = useState('');
+  const [draftInitialCategory, setDraftInitialCategory] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showFirstWelcome, setShowFirstWelcome] = useState(false);
@@ -279,10 +354,16 @@ export default function App() {
   useEffect(() => {
     const handleUrlChange = () => {
       setUrlLangState(extractLanguageFromUrl());
-      const slugFromHash = parseSlugFromHash(window.location.hash);
-      if (slugFromHash) {
-        setSelectedSlug(slugFromHash);
+      const target = parseTargetFromHash(window.location.hash);
+      if (target.slug) {
+        setSelectedSlug(target.slug);
+        setSelectedCategorySlug(null);
+        setSelectedCategoryDisplayName(null);
         setMode('read');
+      } else if (target.categorySlug) {
+        setSelectedSlug(null);
+        setSelectedCategorySlug(target.categorySlug);
+        setMode('category');
       }
     };
     window.addEventListener('hashchange', handleUrlChange);
@@ -316,6 +397,9 @@ export default function App() {
         setPagesLoaded(false);
         seedAttemptedRef.current = false;
         setSelectedSlug(null);
+        setSelectedCategorySlug(null);
+        setSelectedCategoryDisplayName(null);
+        setDraftInitialCategory('');
         setMode('read');
         setStatusNotice(null);
       }
@@ -411,10 +495,160 @@ export default function App() {
     );
   }, [pages, urlLangState]);
 
+  const categoriesIndex = useMemo<CategoryEntry[]>(() => {
+    const map = new Map<string, CategoryEntry>();
+    for (const p of languageScopedPages) {
+      const pageCategories = extractCategories(p.content);
+      for (const catName of pageCategories) {
+        const catSlug = slugifyWikiTitle(catName);
+        const existing = map.get(catSlug);
+        if (existing) {
+          existing.pages.push(p);
+        } else {
+          map.set(catSlug, {
+            name: catName,
+            slug: catSlug,
+            pages: [p],
+          });
+        }
+      }
+    }
+    const entries = Array.from(map.values());
+    entries.sort((a, b) =>
+      a.name.localeCompare(b.name, locale, { sensitivity: 'base' })
+    );
+    for (const entry of entries) {
+      entry.pages.sort((a, b) =>
+        a.title.localeCompare(b.title, locale, { sensitivity: 'base' })
+      );
+    }
+    return entries;
+  }, [languageScopedPages, locale]);
+
+  const activeCategoryEntry = useMemo<CategoryEntry | null>(() => {
+    if (mode !== 'category' || !selectedCategorySlug) return null;
+    const found = categoriesIndex.find((c) => c.slug === selectedCategorySlug);
+    if (found) return found;
+    return {
+      name: selectedCategoryDisplayName || selectedCategorySlug,
+      slug: selectedCategorySlug,
+      pages: [],
+    };
+  }, [categoriesIndex, mode, selectedCategorySlug, selectedCategoryDisplayName]);
+
   const selectedPage = useMemo(() => {
     if (!selectedSlug) return null;
     return pagesBySlug.get(selectedSlug) ?? null;
   }, [pagesBySlug, selectedSlug]);
+
+  useEffect(() => {
+    const baseTitle =
+      'MinimoWiki – Wiki Minimalista do Ecossistema WazzimaGiygg';
+    const baseDescription =
+      'Crie, edite e organize artigos colaborativos no MinimoWiki, protótipo minimalista em TypeScript e Firebase integrado ao ecossistema WazzimaGiygg.';
+
+    const pageTitle = selectedPage
+      ? `${selectedPage.title} – MinimoWiki (WazzimaGiygg)`
+      : activeCategoryEntry
+        ? `${msg.categoryPrefix}:${activeCategoryEntry.name} – MinimoWiki (WazzimaGiygg)`
+        : baseTitle;
+    const pageDescription = selectedPage
+      ? extractExcerpt(selectedPage.content, 155) || baseDescription
+      : activeCategoryEntry
+        ? `${msg.categoryPrefix}:${activeCategoryEntry.name} — ${msg.categorySubtitlePrefix} (${activeCategoryEntry.pages.length}).`
+        : baseDescription;
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}${
+      selectedPage
+        ? `#/pagina/${encodeURIComponent(selectedPage.slug)}`
+        : activeCategoryEntry
+          ? `#/categoria/${encodeURIComponent(activeCategoryEntry.slug)}`
+          : ''
+    }`;
+
+    document.title = pageTitle;
+
+    const setMetaContent = (
+      selector: string,
+      attrName: 'name' | 'property',
+      attrValue: string,
+      contentValue: string
+    ) => {
+      let el = document.querySelector<HTMLMetaElement>(selector);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attrName, attrValue);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', contentValue);
+    };
+
+    setMetaContent('meta[name="description"]', 'name', 'description', pageDescription);
+    setMetaContent('meta[property="og:title"]', 'property', 'og:title', pageTitle);
+    setMetaContent(
+      'meta[property="og:description"]',
+      'property',
+      'og:description',
+      pageDescription
+    );
+    setMetaContent('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
+    setMetaContent('meta[name="twitter:title"]', 'name', 'twitter:title', pageTitle);
+    setMetaContent(
+      'meta[name="twitter:description"]',
+      'name',
+      'twitter:description',
+      pageDescription
+    );
+
+    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
+
+    const scriptId = 'minimowiki-dynamic-jsonld';
+    let jsonLdScript = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (selectedPage) {
+      if (!jsonLdScript) {
+        jsonLdScript = document.createElement('script');
+        jsonLdScript.id = scriptId;
+        jsonLdScript.type = 'application/ld+json';
+        document.head.appendChild(jsonLdScript);
+      }
+      const articleSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: selectedPage.title,
+        description: pageDescription,
+        inLanguage: getHtmlLangForCode(selectedPage.language ?? urlLangState.lang),
+        author: {
+          '@type': 'Person',
+          name: selectedPage.authorName,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'WazzimaGiygg',
+          url: 'https://wazzimagiygg.com/averdade/',
+        },
+        isPartOf: {
+          '@type': 'WebSite',
+          name: 'MinimoWiki',
+          url: `${window.location.origin}${window.location.pathname}`,
+        },
+        mainEntityOfPage: canonicalUrl,
+        datePublished: selectedPage.createdAt
+          ? selectedPage.createdAt.toDate().toISOString()
+          : undefined,
+        dateModified: selectedPage.updatedAt
+          ? selectedPage.updatedAt.toDate().toISOString()
+          : undefined,
+      };
+      jsonLdScript.textContent = JSON.stringify(articleSchema);
+    } else if (jsonLdScript) {
+      jsonLdScript.remove();
+    }
+  }, [selectedPage, activeCategoryEntry, msg.categoryPrefix, msg.categorySubtitlePrefix, urlLangState.lang]);
 
   const filteredPages = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -440,7 +674,12 @@ export default function App() {
       : { lang: 'PT', hasExplicitUrlLang: false };
 
     setUrlLangState(nextState);
-    const nextHash = buildHash(selectedSlug, nextState);
+    const nextHash = buildHash(
+      mode === 'category'
+        ? { categorySlug: selectedCategorySlug }
+        : { slug: selectedSlug },
+      nextState
+    );
     if (nextHash) {
       window.location.hash = nextHash;
     } else {
@@ -475,7 +714,7 @@ export default function App() {
 
   const handleSignOut = async () => {
     setConfirmingDelete(false);
-    const nextHash = buildHash(null, urlLangState);
+    const nextHash = buildHash({}, urlLangState);
     window.location.hash = nextHash;
     await signOut(auth);
   };
@@ -483,20 +722,38 @@ export default function App() {
   const navigateToSlug = (slug: string | null) => {
     setConfirmingDelete(false);
     setStatusNotice(null);
+    setDraftInitialCategory('');
+    setSelectedCategorySlug(null);
+    setSelectedCategoryDisplayName(null);
     setSelectedSlug(slug);
     setMode('read');
-    window.location.hash = buildHash(slug, urlLangState);
+    window.location.hash = buildHash({ slug }, urlLangState);
+  };
+
+  const openCategory = (categoryNameOrSlug: string) => {
+    const catSlug = slugifyWikiTitle(categoryNameOrSlug);
+    setConfirmingDelete(false);
+    setStatusNotice(null);
+    setDraftInitialCategory('');
+    setSelectedSlug(null);
+    setSelectedCategorySlug(catSlug);
+    setSelectedCategoryDisplayName(categoryNameOrSlug);
+    setMode('category');
+    window.location.hash = buildHash({ categorySlug: catSlug }, urlLangState);
   };
 
   const openView = (nextMode: ViewMode) => {
     setConfirmingDelete(false);
     setStatusNotice(null);
+    setDraftInitialCategory('');
     setSelectedSlug(null);
+    setSelectedCategorySlug(null);
+    setSelectedCategoryDisplayName(null);
     setMode(nextMode);
-    window.location.hash = buildHash(null, urlLangState);
+    window.location.hash = buildHash({}, urlLangState);
   };
 
-  const startCreatePage = (initialTitle = '') => {
+  const startCreatePage = (initialTitle = '', initialCategory = '') => {
     if (!canCreatePages) {
       setStatusNotice(msg.createRestrictedNotice);
       return;
@@ -504,9 +761,12 @@ export default function App() {
     setConfirmingDelete(false);
     setStatusNotice(null);
     setDraftInitialTitle(initialTitle);
+    setDraftInitialCategory(initialCategory);
     setSelectedSlug(null);
+    setSelectedCategorySlug(null);
+    setSelectedCategoryDisplayName(null);
     setMode('create');
-    window.location.hash = buildHash(null, urlLangState);
+    window.location.hash = buildHash({}, urlLangState);
   };
 
   const handleRandomArticle = () => {
@@ -619,6 +879,28 @@ export default function App() {
     } finally {
       setTogglingLock(false);
     }
+  };
+
+  const handleQuickAddCategory = async (rawCategoryName: string) => {
+    if (!user || !selectedPage) return;
+    const { content: nextContent, categoryName } = addCategoryToContent(
+      selectedPage.content,
+      rawCategoryName
+    );
+    if (!categoryName) return;
+
+    if (nextContent !== selectedPage.content) {
+      await updateWikiPage(
+        user,
+        selectedPage,
+        selectedPage.title,
+        nextContent,
+        `+${msg.categoryPrefix}:${categoryName}`,
+        selectedPage.language ?? urlLangState.lang,
+        'edit'
+      );
+    }
+    openCategory(categoryName);
   };
 
   // Unauthenticated / Initial State:
@@ -955,6 +1237,35 @@ export default function App() {
               </ul>
             )}
           </div>
+
+          {categoriesIndex.length > 0 && (
+            <div className="border-t border-[#EAECF0] pt-4 space-y-2.5">
+              <h2 className="text-xs font-semibold text-[#54595D] tabular-nums">
+                {msg.categoriesLabel} ({categoriesIndex.length})
+              </h2>
+              <ul className="space-y-1.5 text-sm">
+                {categoriesIndex.map((cat) => {
+                  const isActive =
+                    mode === 'category' && selectedCategorySlug === cat.slug;
+                  return (
+                    <li key={cat.slug}>
+                      <button
+                        type="button"
+                        onClick={() => openCategory(cat.name)}
+                        className={`text-left w-full truncate hover:underline cursor-pointer tabular-nums ${
+                          isActive
+                            ? 'font-semibold text-[#202122]'
+                            : 'text-[#3366CC]'
+                        }`}
+                      >
+                        {cat.name} ({cat.pages.length})
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </aside>
 
         <main className="flex-1 min-w-0">
@@ -1001,6 +1312,7 @@ export default function App() {
             <WikiEditor
               mode="create"
               initialTitle={draftInitialTitle}
+              initialCategory={draftInitialCategory}
               activeLang={urlLangState.lang}
               msg={msg}
               pagesBySlug={pagesBySlug}
@@ -1008,6 +1320,7 @@ export default function App() {
               onCancel={() => navigateToSlug(null)}
               onNavigateSlug={navigateToSlug}
               onCreateMissingPage={startCreatePage}
+              onNavigateCategory={openCategory}
             />
           )}
 
@@ -1115,6 +1428,115 @@ export default function App() {
                       </div>
                     </article>
                   ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {mode === 'category' && activeCategoryEntry !== null && (
+            <div className="max-w-4xl space-y-6">
+              <div className="border-b border-[#A2A9B1] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
+                <div>
+                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122]">
+                    {msg.categoryPrefix}:{activeCategoryEntry.name}
+                  </h1>
+                  <p className="text-xs text-[#54595D] mt-1 tabular-nums">
+                    {msg.categorySubtitlePrefix} · {activeCategoryEntry.pages.length}
+                  </p>
+                </div>
+                {canCreatePages && (
+                  <button
+                    type="button"
+                    onClick={() => startCreatePage('', activeCategoryEntry.name)}
+                    className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {msg.createPageInCategory}
+                  </button>
+                )}
+              </div>
+
+              {activeCategoryEntry.pages.length === 0 ? (
+                <section className="border border-[#EAECF0] bg-[#F8F9FA] p-6 max-w-2xl space-y-3">
+                  <p className="text-sm text-[#54595D]">
+                    {msg.noPagesInCategory}
+                  </p>
+                  {canCreatePages && (
+                    <button
+                      type="button"
+                      onClick={() => startCreatePage('', activeCategoryEntry.name)}
+                      className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {msg.createPageInCategory}
+                    </button>
+                  )}
+                </section>
+              ) : (
+                <div className="divide-y divide-[#EAECF0] border-t border-b border-[#EAECF0]">
+                  {activeCategoryEntry.pages.map((p) => {
+                    const pageCats = extractCategories(p.content);
+                    return (
+                      <article key={p.id} className="py-4 space-y-1.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h2 className="font-serif text-lg font-normal">
+                            <button
+                              type="button"
+                              onClick={() => navigateToSlug(p.slug)}
+                              className="text-[#3366CC] hover:text-[#447FF5] hover:underline text-left cursor-pointer"
+                            >
+                              {p.title}
+                            </button>
+                          </h2>
+                          <span className="text-xs font-mono text-[#54595D] tabular-nums">
+                            {p.language ?? 'PT'} · v{p.version}
+                          </span>
+                        </div>
+                        <p className="text-sm text-[#202122] leading-relaxed max-w-2xl text-justify">
+                          {extractExcerpt(p.content)}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#54595D] tabular-nums">
+                          <span>
+                            {msg.byLabel} {p.lastEditorName}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {msg.updatedOn} {formatDate(p.updatedAt, locale)}
+                          </span>
+                          {p.isLocked && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{msg.protectedPage}</span>
+                            </>
+                          )}
+                        </div>
+                        {pageCats.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#54595D] pt-0.5">
+                            <span className="font-medium text-[#202122]">
+                              {msg.categoriesLabel}:
+                            </span>
+                            {pageCats.map((cat, idx) => (
+                              <span
+                                key={slugifyWikiTitle(cat)}
+                                className="inline-flex items-center gap-2"
+                              >
+                                {idx > 0 && (
+                                  <span aria-hidden="true" className="text-[#A2A9B1]">
+                                    |
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => openCategory(cat)}
+                                  className="text-[#3366CC] hover:underline cursor-pointer"
+                                >
+                                  {cat}
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1358,6 +1780,13 @@ export default function App() {
                 pagesBySlug={pagesBySlug}
                 onNavigateSlug={navigateToSlug}
                 onCreateMissingPage={startCreatePage}
+                onNavigateCategory={openCategory}
+                onQuickAddCategory={
+                  canEditSelected ? handleQuickAddCategory : undefined
+                }
+                categoriesLabel={msg.categoriesLabel}
+                addCategoryLabel={msg.addCategoryBtn}
+                categoryPlaceholder={msg.categoryInputPlaceholder}
               />
             </article>
           )}
@@ -1397,6 +1826,7 @@ export default function App() {
                 onCancel={() => setMode('read')}
                 onNavigateSlug={navigateToSlug}
                 onCreateMissingPage={startCreatePage}
+                onNavigateCategory={openCategory}
               />
             </div>
           )}
@@ -1440,7 +1870,11 @@ export default function App() {
         </main>
       </div>
 
-      <WikiFooter />
+      <WikiFooter
+        categories={categoriesIndex}
+        footerCategoriesLabel={msg.footerCategoriesLabel}
+        onSelectCategory={openCategory}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ export type InlineToken =
   | { type: 'italic'; value: string }
   | { type: 'code'; value: string }
   | { type: 'wikilink'; target: string; label: string }
+  | { type: 'categorylink'; name: string; label: string }
   | { type: 'extlink'; url: string; label: string }
   | { type: 'image'; url: string; alt: string };
 
@@ -28,6 +29,7 @@ export interface TocEntry {
 export interface ParsedWikiDocument {
   blocks: WikiBlock[];
   toc: TocEntry[];
+  categories: string[];
 }
 
 export function slugifyWikiTitle(input: string): string {
@@ -59,7 +61,7 @@ export function parseInlineTokens(line: string): InlineToken[] {
   let remaining = line;
 
   const pattern =
-    /(!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
+    /(!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
 
   while (remaining.length > 0) {
     const match = pattern.exec(remaining);
@@ -89,27 +91,31 @@ export function parseInlineTokens(line: string): InlineToken[] {
         tokens.push({ type: 'text', value: match[0] });
       }
     } else if (match[6] !== undefined) {
-      const target = match[6].trim();
-      const label = (match[7] ?? match[6]).trim();
+      const name = match[6].trim();
+      const label = (match[7] ?? `Categoria:${name}`).trim();
+      tokens.push({ type: 'categorylink', name, label });
+    } else if (match[8] !== undefined) {
+      const target = match[8].trim();
+      const label = (match[9] ?? match[8]).trim();
       tokens.push({ type: 'wikilink', target, label });
-    } else if (match[8] !== undefined && match[9] !== undefined) {
-      const label = match[8].trim();
-      const url = match[9].trim();
+    } else if (match[10] !== undefined && match[11] !== undefined) {
+      const label = match[10].trim();
+      const url = match[11].trim();
       if (isSafeExternalUrl(url)) {
         tokens.push({ type: 'extlink', url, label });
       } else {
         tokens.push({ type: 'text', value: match[0] });
       }
-    } else if (match[10] !== undefined) {
-      tokens.push({ type: 'bold', value: match[10] });
-    } else if (match[11] !== undefined) {
-      tokens.push({ type: 'bold', value: match[11] });
     } else if (match[12] !== undefined) {
-      tokens.push({ type: 'italic', value: match[12] });
+      tokens.push({ type: 'bold', value: match[12] });
     } else if (match[13] !== undefined) {
-      tokens.push({ type: 'italic', value: match[13] });
+      tokens.push({ type: 'bold', value: match[13] });
     } else if (match[14] !== undefined) {
-      tokens.push({ type: 'code', value: match[14] });
+      tokens.push({ type: 'italic', value: match[14] });
+    } else if (match[15] !== undefined) {
+      tokens.push({ type: 'italic', value: match[15] });
+    } else if (match[16] !== undefined) {
+      tokens.push({ type: 'code', value: match[16] });
     }
 
     remaining = remaining.slice(match.index + match[0].length);
@@ -185,8 +191,146 @@ function parseStandaloneImage(
   return null;
 }
 
-export function parseWikiContent(content: string): ParsedWikiDocument {
+function sanitizeCategoryName(raw: string): string {
+  return raw
+    .replace(/^(?:categoria|category)\s*:\s*/i, '')
+    .replace(/[\[\]|]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripCategoryTagsInLine(line: string): string {
+  const parts = line.split(/(`[^`]+`)/g);
+  return parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part;
+      return part.replace(
+        /\[\[(?:Categoria|Category):([^\]|]+?)(?:\|[^\]]*)?\]\]/gi,
+        ''
+      );
+    })
+    .join('')
+    .trim();
+}
+
+export function extractCategories(content: string): string[] {
+  const withoutFencedCode = content.replace(/```[\s\S]*?```/g, '');
+  const parts = withoutFencedCode.split(/(`[^`]+`)/g);
+  const categories: string[] = [];
+  const seen = new Set<string>();
+  const regex = /\[\[(?:Categoria|Category):([^\]|]+?)(?:\|[^\]]*)?\]\]/gi;
+
+  for (let i = 0; i < parts.length; i += 2) {
+    const segment = parts[i];
+    let m: RegExpExecArray | null;
+    regex.lastIndex = 0;
+    while ((m = regex.exec(segment)) !== null) {
+      const name = sanitizeCategoryName(m[1]);
+      if (!name) continue;
+      const slug = slugifyWikiTitle(name);
+      if (!seen.has(slug)) {
+        seen.add(slug);
+        categories.push(name);
+      }
+    }
+  }
+
+  return categories;
+}
+
+export function addCategoryToContent(
+  content: string,
+  rawCategory: string
+): { content: string; categoryName: string | null } {
+  const categoryName = sanitizeCategoryName(rawCategory);
+  if (!categoryName) {
+    return { content, categoryName: null };
+  }
+  const targetSlug = slugifyWikiTitle(categoryName);
+  const existing = extractCategories(content);
+  if (existing.some((c) => slugifyWikiTitle(c) === targetSlug)) {
+    return { content, categoryName };
+  }
+  const trimmed = content.replace(/\s+$/, '');
+  const separator = trimmed ? '\n\n' : '';
+  return {
+    content: `${trimmed}${separator}[[Categoria:${categoryName}]]`,
+    categoryName,
+  };
+}
+
+export function removeCategoryFromContent(
+  content: string,
+  categoryName: string
+): string {
+  const targetSlug = slugifyWikiTitle(categoryName);
   const lines = content.replace(/\r\n/g, '\n').split('\n');
+  let inCodeBlock = false;
+  const keptLines: string[] = [];
+
+  for (const line of lines) {
+    if (line.trim().startsWith('```')) {
+      inCodeBlock = !inCodeBlock;
+      keptLines.push(line);
+      continue;
+    }
+    if (inCodeBlock) {
+      keptLines.push(line);
+      continue;
+    }
+
+    const parts = line.split(/(`[^`]+`)/g);
+    let removedSomething = false;
+    const rebuilt = parts
+      .map((part, idx) => {
+        if (idx % 2 === 1) return part;
+        return part.replace(
+          /\[\[(?:Categoria|Category):([^\]|]+?)(?:\|[^\]]*)?\]\]/gi,
+          (full, rawName: string) => {
+            if (slugifyWikiTitle(sanitizeCategoryName(rawName)) === targetSlug) {
+              removedSomething = true;
+              return '';
+            }
+            return full;
+          }
+        );
+      })
+      .join('');
+
+    if (removedSomething && rebuilt.trim() === '') {
+      continue;
+    }
+    keptLines.push(removedSomething ? rebuilt.trimEnd() : line);
+  }
+
+  return keptLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export function parseWikiContent(content: string): ParsedWikiDocument {
+  const categories = extractCategories(content);
+  const rawLines = content.replace(/\r\n/g, '\n').split('\n');
+  const lines: string[] = [];
+  let inFenced = false;
+  for (const rawLine of rawLines) {
+    if (rawLine.trim().startsWith('```')) {
+      inFenced = !inFenced;
+      lines.push(rawLine);
+      continue;
+    }
+    if (inFenced) {
+      lines.push(rawLine);
+      continue;
+    }
+    const hadTag = /\[\[(?:Categoria|Category):[^\]|]+(?:\|[^\]]*)?\]\]/i.test(
+      rawLine
+    );
+    const cleaned = stripCategoryTagsInLine(rawLine);
+    if (hadTag && cleaned === '') {
+      continue;
+    }
+    lines.push(hadTag ? cleaned : rawLine);
+  }
+
   const blocks: WikiBlock[] = [];
   const toc: TocEntry[] = [];
   const seenIds = new Map<string, number>();
@@ -335,12 +479,14 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
     }
   }
 
-  return { blocks, toc };
+  return { blocks, toc, categories };
 }
 
 export function extractExcerpt(content: string, maxLength = 150): string {
   const plain = content
     .replace(/```[\s\S]*?```/g, '')
+    .replace(/\[\[(?:Categoria|Category):([^\]|]+?)(?:\|[^\]]*)?\]\]/gi, '')
+    .replace(/\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]/gi, (_, name, label) => label || name)
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
     .replace(/\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]/gi, (_, _u, alt) => alt || '')
     .replace(/\[(esquerda|left|centro|center|direita|right|justificado|justify)\]\s*/gi, '')

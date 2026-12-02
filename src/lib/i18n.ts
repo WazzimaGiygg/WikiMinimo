@@ -167,6 +167,17 @@ export interface TranslationMessages {
   roleAdmin: string;
   welcomeTitle: string;
   welcomeBody: string;
+  // Categories
+  categoriesLabel: string;
+  categoryPrefix: string;
+  categorySubtitlePrefix: string;
+  noPagesInCategory: string;
+  addCategoryBtn: string;
+  categoryInputPlaceholder: string;
+  articleCategoriesHeading: string;
+  noArticleCategories: string;
+  createPageInCategory: string;
+  footerCategoriesLabel: string;
 }
 
 const PT: TranslationMessages = {
@@ -301,6 +312,16 @@ const PT: TranslationMessages = {
   welcomeTitle: 'Boas-vindas ao MinimoWiki!',
   welcomeBody:
     'Este é o seu primeiro acesso. Você já pode criar artigos em "Nova Página", conectar temas usando [[links internos]] e conferir sua mensagem de boas-vindas na aba Discussão da sua Página do usuário.',
+  categoriesLabel: 'Categorias',
+  categoryPrefix: 'Categoria',
+  categorySubtitlePrefix: 'Páginas vinculadas a esta categoria',
+  noPagesInCategory: 'Nenhuma página vinculada a esta categoria ainda.',
+  addCategoryBtn: 'Adicionar categoria',
+  categoryInputPlaceholder: 'Nome da categoria (ex.: Tecnologia)',
+  articleCategoriesHeading: 'Categorias do artigo',
+  noArticleCategories: 'Nenhuma categoria vinculada.',
+  createPageInCategory: 'Criar página nesta categoria',
+  footerCategoriesLabel: 'Categorias',
 };
 
 const EN: TranslationMessages = {
@@ -435,6 +456,16 @@ const EN: TranslationMessages = {
   welcomeTitle: 'Welcome to MinimoWiki!',
   welcomeBody:
     'This is your first sign-in. You can create articles via "New Page", connect topics with [[internal links]], and view your welcome message in the Talk tab of your User page.',
+  categoriesLabel: 'Categories',
+  categoryPrefix: 'Category',
+  categorySubtitlePrefix: 'Pages linked to this category',
+  noPagesInCategory: 'No pages linked to this category yet.',
+  addCategoryBtn: 'Add category',
+  categoryInputPlaceholder: 'Category name (e.g., Technology)',
+  articleCategoriesHeading: 'Article categories',
+  noArticleCategories: 'No categories assigned.',
+  createPageInCategory: 'Create page in this category',
+  footerCategoriesLabel: 'Categories',
 };
 
 const ES: TranslationMessages = {
@@ -528,6 +559,13 @@ const ES: TranslationMessages = {
   welcomeTitle: '¡Te damos la bienvenida a MinimoWiki!',
   welcomeBody:
     'Este es tu primer inicio de sesión. Ya puedes crear artículos en "Nueva Página", conectar temas usando [[enlaces internos]] y revisar tu mensaje de bienvenida en la pestaña Discusión de tu Página de usuario.',
+  categoriesLabel: 'Categorías',
+  categoryPrefix: 'Categoría',
+  categorySubtitlePrefix: 'Páginas vinculadas a esta categoría',
+  noPagesInCategory: 'Aún no hay páginas vinculadas a esta categoría.',
+  addCategoryBtn: 'Añadir categoría',
+  createPageInCategory: 'Crear página en esta categoría',
+  footerCategoriesLabel: 'Categorías',
 };
 
 const FR: TranslationMessages = {
@@ -582,6 +620,9 @@ const FR: TranslationMessages = {
   welcomeTitle: 'Bienvenue sur MinimoWiki !',
   welcomeBody:
     'Ceci est votre première connexion. Vous pouvez créer des articles via « Nouvelle Page » et consulter votre message de bienvenue dans l’onglet Discussion de votre Page utilisateur.',
+  categoriesLabel: 'Catégories',
+  categoryPrefix: 'Catégorie',
+  footerCategoriesLabel: 'Catégories',
 };
 
 const DE: TranslationMessages = {

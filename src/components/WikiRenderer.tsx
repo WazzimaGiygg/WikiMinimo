@@ -12,6 +12,11 @@ interface WikiRendererProps {
   pagesBySlug: Map<string, WikiPage>;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string) => void;
+  onNavigateCategory?: (categoryName: string) => void;
+  onQuickAddCategory?: (categoryName: string) => Promise<void>;
+  categoriesLabel?: string;
+  addCategoryLabel?: string;
+  categoryPlaceholder?: string;
 }
 
 function getAlignClass(align?: TextAlign, defaultJustify = true): string {
@@ -118,8 +123,32 @@ export function WikiRenderer({
   pagesBySlug,
   onNavigateSlug,
   onCreateMissingPage,
+  onNavigateCategory,
+  onQuickAddCategory,
+  categoriesLabel = 'Categorias',
+  addCategoryLabel = 'Adicionar categoria',
+  categoryPlaceholder = 'Nome da categoria...',
 }: WikiRendererProps) {
-  const { blocks, toc } = useMemo(() => parseWikiContent(content), [content]);
+  const { blocks, toc, categories } = useMemo(
+    () => parseWikiContent(content),
+    [content]
+  );
+  const [addingCat, setAddingCat] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [savingCat, setSavingCat] = useState(false);
+
+  const handleQuickAddSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onQuickAddCategory || !newCatName.trim()) return;
+    setSavingCat(true);
+    try {
+      await onQuickAddCategory(newCatName.trim());
+      setNewCatName('');
+      setAddingCat(false);
+    } finally {
+      setSavingCat(false);
+    }
+  };
 
   const renderInlineTokens = (tokens: InlineToken[]) =>
     tokens.map((token, idx) => {
@@ -167,6 +196,17 @@ export function WikiRenderer({
               alt={token.alt}
               inline
             />
+          );
+        case 'categorylink':
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onNavigateCategory?.(token.name)}
+              className="inline font-normal text-[#3366CC] hover:text-[#447FF5] hover:underline underline-offset-2 cursor-pointer"
+            >
+              {token.label}
+            </button>
           );
         case 'wikilink': {
           const targetSlug = slugifyWikiTitle(token.target);
@@ -312,6 +352,82 @@ export function WikiRenderer({
             );
         }
       })}
+
+      {(categories.length > 0 || onQuickAddCategory) && (
+        <nav
+          aria-label={categoriesLabel}
+          className="mt-8 border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-sm space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center gap-y-1.5">
+            <span className="font-semibold text-[#202122] mr-2">
+              {categoriesLabel}:
+            </span>
+            {categories.length === 0 ? (
+              <span className="text-xs text-[#54595D] mr-3">—</span>
+            ) : (
+              categories.map((cat, idx) => (
+                <Fragment key={slugifyWikiTitle(cat)}>
+                  {idx > 0 && (
+                    <span aria-hidden="true" className="text-[#A2A9B1] mx-2">
+                      |
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onNavigateCategory?.(cat)}
+                    className="text-[#3366CC] hover:text-[#447FF5] hover:underline cursor-pointer"
+                  >
+                    {cat}
+                  </button>
+                </Fragment>
+              ))
+            )}
+            {onQuickAddCategory && !addingCat && (
+              <button
+                type="button"
+                onClick={() => setAddingCat(true)}
+                className="ml-3 text-xs text-[#3366CC] hover:underline whitespace-nowrap cursor-pointer"
+              >
+                + {addCategoryLabel}
+              </button>
+            )}
+          </div>
+
+          {onQuickAddCategory && addingCat && (
+            <form
+              onSubmit={(e) => void handleQuickAddSubmit(e)}
+              className="flex flex-wrap items-center gap-2 pt-1"
+            >
+              <input
+                type="text"
+                value={newCatName}
+                onChange={(e) => setNewCatName(e.target.value)}
+                placeholder={categoryPlaceholder}
+                disabled={savingCat}
+                className="border border-[#A2A9B1] bg-white px-2.5 py-1 text-xs text-[#202122] focus:outline-none focus:border-[#3366CC] min-w-[210px]"
+              />
+              <button
+                type="submit"
+                disabled={savingCat || !newCatName.trim()}
+                className="px-3 py-1 text-xs font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {savingCat ? '...' : addCategoryLabel}
+              </button>
+              <button
+                type="button"
+                disabled={savingCat}
+                onClick={() => {
+                  setAddingCat(false);
+                  setNewCatName('');
+                }}
+                className="px-2.5 py-1 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                ×
+              </button>
+            </form>
+          )}
+        </nav>
+      )}
     </div>
   );
 }
