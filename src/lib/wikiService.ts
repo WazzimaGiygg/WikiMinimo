@@ -1,4 +1,9 @@
-import type { User } from 'firebase/auth';
+import {
+  deleteUser,
+  reauthenticateWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -13,9 +18,11 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  auth,
   BLUEPRINT_LIMITS,
   BOOTSTRAPPED_ADMIN_EMAIL,
   db,
+  googleProvider,
   handleFirestoreError,
   OperationType,
 } from './firebase';
@@ -1013,5 +1020,41 @@ export async function deleteWikiPage(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `pages/${page.slug}`);
+  }
+}
+
+export async function deletePersonalAccountData(user: User): Promise<void> {
+  const path = `users/${user.uid}`;
+  try {
+    await deleteDoc(doc(db, 'users', user.uid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+
+  try {
+    window.localStorage.removeItem('minimowiki_first_article_seeded');
+    window.localStorage.removeItem('minimowiki_privacy_consent_v1');
+  } catch {
+    // Ignore storage access errors in restricted frames
+  }
+
+  try {
+    await deleteUser(user);
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    if (code === 'auth/requires-recent-login') {
+      try {
+        await reauthenticateWithPopup(user, googleProvider);
+        await deleteUser(user);
+        return;
+      } catch {
+        await signOut(auth);
+        return;
+      }
+    }
+    await signOut(auth);
   }
 }

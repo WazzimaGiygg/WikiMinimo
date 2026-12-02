@@ -178,6 +178,25 @@ export interface TranslationMessages {
   noArticleCategories: string;
   createPageInCategory: string;
   footerCategoriesLabel: string;
+  // Privacy, LGPD, Marco Civil & GDPR
+  privacyPolicyLink: string;
+  termsMarcoCivilLink: string;
+  cookiePreferencesLink: string;
+  cookieBannerText: string;
+  cookieAcceptEssential: string;
+  cookieConfigureBtn: string;
+  userPrivacyTab: string;
+  userPrivacyHeading: string;
+  userPrivacyIntro: string;
+  exportMyDataBtn: string;
+  exportMyDataDesc: string;
+  deleteAccountHeading: string;
+  deleteAccountDesc: string;
+  deleteAccountBtn: string;
+  confirmDeleteAccountBtn: string;
+  deletingAccount: string;
+  openPrivacyPolicyBtn: string;
+  openTermsBtn: string;
 }
 
 const PT: TranslationMessages = {
@@ -322,6 +341,28 @@ const PT: TranslationMessages = {
   noArticleCategories: 'Nenhuma categoria vinculada.',
   createPageInCategory: 'Criar página nesta categoria',
   footerCategoriesLabel: 'Categorias',
+  privacyPolicyLink: 'Privacidade (LGPD / RGPD)',
+  termsMarcoCivilLink: 'Termos e Marco Civil',
+  cookiePreferencesLink: 'Preferências de armazenamento',
+  cookieBannerText:
+    'O MinimoWiki utiliza apenas armazenamento técnico essencial (sessão Google/Firebase e preferências de idioma), sem cookies de publicidade ou rastreamento, em conformidade com a LGPD, o Marco Civil da Internet e o RGPD europeu.',
+  cookieAcceptEssential: 'Entendido (apenas essenciais)',
+  cookieConfigureBtn: 'Detalhes e Privacidade',
+  userPrivacyTab: 'Privacidade e Dados',
+  userPrivacyHeading: 'Seus direitos e dados pessoais (LGPD / RGPD)',
+  userPrivacyIntro:
+    'Consulte os dados vinculados à sua conta, exporte uma cópia portátil em JSON ou solicite a exclusão do seu perfil privado.',
+  exportMyDataBtn: 'Exportar meus dados (JSON)',
+  exportMyDataDesc:
+    'Baixa um arquivo JSON com seu perfil privado, cargo, histórico de edições, mensagens de discussão e artigos de sua autoria.',
+  deleteAccountHeading: 'Exclusão de perfil e conta (Direito ao apagamento)',
+  deleteAccountDesc:
+    'Remove seu registro de perfil privado (/users) com nome e e-mail e encerra sua conta de acesso. Contribuições colaborativas já publicadas permanecem preservadas no histórico editorial para integridade do Wiki, podendo ter remoção avaliada pelo canal de suporte.',
+  deleteAccountBtn: 'Excluir minha conta e perfil',
+  confirmDeleteAccountBtn: 'Confirmar exclusão definitiva',
+  deletingAccount: 'Excluindo conta...',
+  openPrivacyPolicyBtn: 'Ler Política de Privacidade',
+  openTermsBtn: 'Ler Termos e Marco Civil',
 };
 
 const EN: TranslationMessages = {
@@ -466,6 +507,28 @@ const EN: TranslationMessages = {
   noArticleCategories: 'No categories assigned.',
   createPageInCategory: 'Create page in this category',
   footerCategoriesLabel: 'Categories',
+  privacyPolicyLink: 'Privacy (GDPR / LGPD)',
+  termsMarcoCivilLink: 'Terms & Marco Civil',
+  cookiePreferencesLink: 'Storage preferences',
+  cookieBannerText:
+    'MinimoWiki uses strictly necessary technical storage only (Google/Firebase authentication session and language preferences), with no advertising or tracking cookies, in compliance with EU GDPR, Brazil LGPD, and Marco Civil da Internet.',
+  cookieAcceptEssential: 'Accept essential only',
+  cookieConfigureBtn: 'Privacy & Details',
+  userPrivacyTab: 'Privacy & Data',
+  userPrivacyHeading: 'Your personal data & rights (GDPR / LGPD)',
+  userPrivacyIntro:
+    'Review the personal data associated with your account, download a portable JSON export, or erase your private profile.',
+  exportMyDataBtn: 'Export my data (JSON)',
+  exportMyDataDesc:
+    'Downloads a JSON file containing your private profile, role, edit history, talk messages, and authored articles.',
+  deleteAccountHeading: 'Account & profile erasure (Right to be forgotten)',
+  deleteAccountDesc:
+    'Deletes your private profile record (name and email) and removes your sign-in account. Published collaborative wiki revisions remain in editorial history for encyclopedia integrity and may be reviewed via our support channel.',
+  deleteAccountBtn: 'Delete my account and profile',
+  confirmDeleteAccountBtn: 'Confirm permanent deletion',
+  deletingAccount: 'Deleting account...',
+  openPrivacyPolicyBtn: 'Read Privacy Policy',
+  openTermsBtn: 'Read Terms & Legal Notice',
 };
 
 const ES: TranslationMessages = {
@@ -566,6 +629,12 @@ const ES: TranslationMessages = {
   addCategoryBtn: 'Añadir categoría',
   createPageInCategory: 'Crear página en esta categoría',
   footerCategoriesLabel: 'Categorías',
+  privacyPolicyLink: 'Privacidad (RGPD / LGPD)',
+  termsMarcoCivilLink: 'Términos y Marco Civil',
+  cookiePreferencesLink: 'Preferencias de almacenamiento',
+  userPrivacyTab: 'Privacidad y Datos',
+  exportMyDataBtn: 'Exportar mis datos (JSON)',
+  deleteAccountBtn: 'Eliminar mi cuenta y perfil',
 };
 
 const FR: TranslationMessages = {
@@ -623,6 +692,12 @@ const FR: TranslationMessages = {
   categoriesLabel: 'Catégories',
   categoryPrefix: 'Catégorie',
   footerCategoriesLabel: 'Catégories',
+  privacyPolicyLink: 'Confidentialité (RGPD / LGPD)',
+  termsMarcoCivilLink: 'Conditions et Marco Civil',
+  cookiePreferencesLink: 'Préférences de stockage',
+  userPrivacyTab: 'Confidentialité et Données',
+  exportMyDataBtn: 'Exporter mes données (JSON)',
+  deleteAccountBtn: 'Supprimer mon compte et profil',
 };
 
 const DE: TranslationMessages = {

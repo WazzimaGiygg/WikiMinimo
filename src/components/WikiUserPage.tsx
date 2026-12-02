@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { getLocaleForLang, type TranslationMessages } from '../lib/i18n';
 import {
+  deletePersonalAccountData,
   deleteUserTalkMessage,
   postUserTalkMessage,
   subscribeToUserAccount,
@@ -10,6 +11,7 @@ import {
   subscribeToUserTalkMessages,
   updateUserBio,
 } from '../lib/wikiService';
+import type { LegalTab } from './WikiLegalSection';
 import type {
   TalkMessage,
   UserAccount,
@@ -29,9 +31,10 @@ interface WikiUserPageProps {
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string) => void;
   onOpenAdmin: () => void;
+  onOpenLegal?: (tab: LegalTab) => void;
 }
 
-type UserTab = 'profile' | 'talk' | 'edits';
+type UserTab = 'profile' | 'talk' | 'edits' | 'privacy';
 
 function formatDate(
   ts: UserAccount['createdAt'] | WikiPage['updatedAt'],
@@ -74,6 +77,7 @@ export function WikiUserPage({
   onNavigateSlug,
   onCreateMissingPage,
   onOpenAdmin,
+  onOpenLegal,
 }: WikiUserPageProps) {
   const [activeTab, setActiveTab] = useState<UserTab>('profile');
   const [account, setAccount] = useState<UserAccount | null>(null);
@@ -92,6 +96,9 @@ export function WikiUserPage({
   const [bioDraft, setBioDraft] = useState('');
   const [savingBio, setSavingBio] = useState(false);
   const [bioSavedNotice, setBioSavedNotice] = useState(false);
+  const [confirmingEraseAccount, setConfirmingEraseAccount] = useState(false);
+  const [erasingAccount, setErasingAccount] = useState(false);
+  const [eraseError, setEraseError] = useState<string | null>(null);
 
   const locale = getLocaleForLang(activeLang);
 
@@ -222,6 +229,79 @@ export function WikiUserPage({
     return msg.actionEdit;
   };
 
+  const handleExportPersonalData = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      platform: 'MinimoWiki (Ecossistema WazzimaGiygg)',
+      complianceFrameworks: [
+        'LGPD (Lei nº 13.709/2018)',
+        'Marco Civil da Internet (Lei nº 12.965/2014)',
+        'EU GDPR (Regulation (EU) 2016/679)',
+      ],
+      account: {
+        uid: user.uid,
+        displayName,
+        email: account?.email || user.email || '',
+        bio: account?.bio ?? '',
+        role: userRole,
+        createdAt: account?.createdAt ? account.createdAt.toDate().toISOString() : null,
+        updatedAt: account?.updatedAt ? account.updatedAt.toDate().toISOString() : null,
+      },
+      authoredPages: authoredPages.map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        language: p.language ?? 'PT',
+        version: p.version,
+        createdAt: p.createdAt ? p.createdAt.toDate().toISOString() : null,
+        updatedAt: p.updatedAt ? p.updatedAt.toDate().toISOString() : null,
+      })),
+      editHistory: combinedHistory.map((item) => ({
+        pageId: item.pageId,
+        pageTitle: item.pageTitle,
+        action: item.action,
+        version: item.version,
+        language: item.language,
+        summary: item.summary,
+        createdAt: item.createdAt ? item.createdAt.toDate().toISOString() : null,
+      })),
+      talkMessages: talkMessages.map((m) => ({
+        id: m.id,
+        authorName: m.authorName,
+        topic: m.topic,
+        body: m.body,
+        messageType: m.messageType ?? 'comment',
+        createdAt: m.createdAt ? m.createdAt.toDate().toISOString() : null,
+      })),
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `minimowiki-dados-pessoais-${user.uid}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleConfirmDeleteAccount = async () => {
+    setEraseError(null);
+    setErasingAccount(true);
+    try {
+      await deletePersonalAccountData(user);
+    } catch (err) {
+      setEraseError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível excluir os dados pessoais no momento.'
+      );
+      setErasingAccount(false);
+    }
+  };
+
   return (
     <div className="max-w-4xl space-y-6">
       <header className="space-y-3">
@@ -275,6 +355,17 @@ export function WikiUserPage({
             }`}
           >
             {msg.userEditHistoryTab}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('privacy')}
+            className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'privacy'
+                ? 'border-[#3366CC] font-medium text-[#202122]'
+                : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+            }`}
+          >
+            {msg.userPrivacyTab}
           </button>
         </div>
 
@@ -569,6 +660,120 @@ export function WikiUserPage({
               </table>
             </div>
           )}
+        </section>
+      )}
+
+      {activeTab === 'privacy' && (
+        <section className="space-y-6">
+          <div className="space-y-2">
+            <h2 className="font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+              {msg.userPrivacyHeading}
+            </h2>
+            <p className="text-sm text-[#54595D] leading-relaxed text-justify">
+              {msg.userPrivacyIntro}
+            </p>
+          </div>
+
+          <div className="border border-[#EAECF0] bg-[#F8F9FA] p-5 space-y-2 text-xs text-[#202122]">
+            <div>
+              <strong>UID:</strong> <span className="font-mono">{user.uid}</span>
+            </div>
+            <div>
+              <strong>Nome:</strong> {displayName}
+            </div>
+            <div>
+              <strong>E-mail:</strong> {account?.email || user.email || '—'}
+            </div>
+            <div>
+              <strong>{msg.groupLabel}:</strong> {roleLabels[userRole]}
+            </div>
+            <div className="pt-2 flex flex-wrap gap-3">
+              {onOpenLegal && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal('privacy')}
+                    className="text-[#3366CC] hover:underline cursor-pointer"
+                  >
+                    {msg.openPrivacyPolicyBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenLegal('terms')}
+                    className="text-[#3366CC] hover:underline cursor-pointer"
+                  >
+                    {msg.openTermsBtn}
+                  </button>
+                </>
+              )}
+              <a
+                href="https://support.wazzimagiygg.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#3366CC] hover:underline"
+              >
+                https://support.wazzimagiygg.com/
+              </a>
+            </div>
+          </div>
+
+          <div className="border border-[#EAECF0] bg-white p-5 space-y-3">
+            <h3 className="font-serif text-lg font-normal text-[#202122]">
+              {msg.exportMyDataBtn}
+            </h3>
+            <p className="text-sm text-[#54595D] leading-relaxed text-justify">
+              {msg.exportMyDataDesc}
+            </p>
+            <button
+              type="button"
+              onClick={handleExportPersonalData}
+              className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {msg.exportMyDataBtn}
+            </button>
+          </div>
+
+          <div className="border border-[#BA0000]/30 bg-[#FEE7E6]/30 p-5 space-y-3">
+            <h3 className="font-serif text-lg font-normal text-[#8B0000]">
+              {msg.deleteAccountHeading}
+            </h3>
+            <p className="text-sm text-[#202122] leading-relaxed text-justify">
+              {msg.deleteAccountDesc}
+            </p>
+            {eraseError && (
+              <p role="alert" className="text-xs text-[#BA0000]">
+                {eraseError}
+              </p>
+            )}
+            {!confirmingEraseAccount ? (
+              <button
+                type="button"
+                onClick={() => setConfirmingEraseAccount(true)}
+                className="px-4 py-2 text-sm font-medium border border-[#BA0000] text-[#BA0000] bg-white hover:bg-[#FEE7E6] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {msg.deleteAccountBtn}
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={erasingAccount}
+                  onClick={() => void handleConfirmDeleteAccount()}
+                  className="px-4 py-2 text-sm font-medium bg-[#BA0000] text-white hover:bg-[#8B0000] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  {erasingAccount ? msg.deletingAccount : msg.confirmDeleteAccountBtn}
+                </button>
+                <button
+                  type="button"
+                  disabled={erasingAccount}
+                  onClick={() => setConfirmingEraseAccount(false)}
+                  className="px-4 py-2 text-sm border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  {msg.cancel}
+                </button>
+              </div>
+            )}
+          </div>
         </section>
       )}
     </div>

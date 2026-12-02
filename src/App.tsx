@@ -1,9 +1,18 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { FileText, Lock, Unlock } from 'lucide-react';
+import { FileText, LifeBuoy, Lock, Unlock } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WikiAdminPage } from './components/WikiAdminPage';
 import { WikiEditor } from './components/WikiEditor';
 import { WikiHistory } from './components/WikiHistory';
+import {
+  loadPrivacyConsent,
+  PRIVACY_CONSENT_KEY,
+  savePrivacyConsent,
+  WikiLegalModal,
+  WikiPrivacyNoticeBanner,
+  type LegalTab,
+  type PrivacyConsentRecord,
+} from './components/WikiLegalSection';
 import { WikiLogo } from './components/WikiLogo';
 import { WikiRenderer } from './components/WikiRenderer';
 import { WikiUserPage } from './components/WikiUserPage';
@@ -14,6 +23,7 @@ import {
   getLocaleForLang,
   getMessages,
   SUPPORTED_LANGUAGES,
+  type TranslationMessages,
   type UrlLanguageState,
 } from './lib/i18n';
 import {
@@ -98,6 +108,21 @@ function formatDateTime(ts: WikiPage['updatedAt'], locale: string): string {
 interface HashTarget {
   slug: string | null;
   categorySlug: string | null;
+}
+
+function parseLegalTabFromHash(hash: string): LegalTab | null {
+  const cleaned = hash.replace(/^#\/?/, '').toLowerCase();
+  const firstSegment = cleaned.split('/')[0] ?? '';
+  if (firstSegment === 'privacidade' || firstSegment === 'privacy') {
+    return 'privacy';
+  }
+  if (firstSegment === 'termos' || firstSegment === 'terms') {
+    return 'terms';
+  }
+  if (firstSegment === 'cookies') {
+    return 'cookies';
+  }
+  return null;
 }
 
 function parseTargetFromHash(hash: string): HashTarget {
@@ -189,12 +214,16 @@ interface WikiFooterProps {
   categories?: CategoryEntry[];
   footerCategoriesLabel?: string;
   onSelectCategory?: (categoryName: string) => void;
+  msg: TranslationMessages;
+  onOpenLegal: (tab: LegalTab) => void;
 }
 
 function WikiFooter({
   categories,
   footerCategoriesLabel = 'Categorias',
   onSelectCategory,
+  msg,
+  onOpenLegal,
 }: WikiFooterProps) {
   return (
     <footer className="border-t border-[#EAECF0] bg-[#F8F9FA] mt-auto">
@@ -288,6 +317,47 @@ function WikiFooter({
           >
             <VercelIcon />
           </a>
+          <a
+            href="https://support.wazzimagiygg.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Suporte e Contato WazzimaGiygg"
+            title="https://support.wazzimagiygg.com/"
+            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+          >
+            <LifeBuoy className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+      <div className="border-t border-[#EAECF0]">
+        <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#54595D]">
+          <button
+            type="button"
+            onClick={() => onOpenLegal('privacy')}
+            className="text-[#3366CC] hover:underline cursor-pointer"
+          >
+            {msg.privacyPolicyLink}
+          </button>
+          <span aria-hidden="true" className="text-[#A2A9B1]">
+            ·
+          </span>
+          <button
+            type="button"
+            onClick={() => onOpenLegal('terms')}
+            className="text-[#3366CC] hover:underline cursor-pointer"
+          >
+            {msg.termsMarcoCivilLink}
+          </button>
+          <span aria-hidden="true" className="text-[#A2A9B1]">
+            ·
+          </span>
+          <button
+            type="button"
+            onClick={() => onOpenLegal('cookies')}
+            className="text-[#3366CC] hover:underline cursor-pointer"
+          >
+            {msg.cookiePreferencesLink}
+          </button>
         </div>
       </div>
     </footer>
@@ -335,6 +405,12 @@ export default function App() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [togglingLock, setTogglingLock] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(() =>
+    parseLegalTabFromHash(window.location.hash)
+  );
+  const [privacyConsent, setPrivacyConsent] = useState<PrivacyConsentRecord | null>(
+    () => loadPrivacyConsent()
+  );
   const [asyncError, setAsyncError] = useState<Error | null>(null);
 
   if (asyncError) {
@@ -354,6 +430,10 @@ export default function App() {
   useEffect(() => {
     const handleUrlChange = () => {
       setUrlLangState(extractLanguageFromUrl());
+      const legalTab = parseLegalTabFromHash(window.location.hash);
+      if (legalTab) {
+        setLegalModalTab(legalTab);
+      }
       const target = parseTargetFromHash(window.location.hash);
       if (target.slug) {
         setSelectedSlug(target.slug);
@@ -903,6 +983,19 @@ export default function App() {
     openCategory(categoryName);
   };
 
+  const handleConfirmEssentialConsent = () => {
+    setPrivacyConsent(savePrivacyConsent());
+  };
+
+  const handleResetPrivacyConsent = () => {
+    try {
+      window.localStorage.removeItem(PRIVACY_CONSENT_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
+    setPrivacyConsent(null);
+  };
+
   // Unauthenticated / Initial State:
   // Zero pages displayed, Wikipedia-inspired editorial shell, and ONLY the Google Login button.
   if (!user) {
@@ -958,7 +1051,28 @@ export default function App() {
           </div>
         </main>
 
-        <WikiFooter />
+        {!privacyConsent && (
+          <WikiPrivacyNoticeBanner
+            msg={msg}
+            onAcceptEssential={handleConfirmEssentialConsent}
+            onOpenLegal={(tab) => setLegalModalTab(tab)}
+          />
+        )}
+
+        <WikiFooter msg={msg} onOpenLegal={(tab) => setLegalModalTab(tab)} />
+
+        {legalModalTab && (
+          <WikiLegalModal
+            activeTab={legalModalTab}
+            lang={urlLangState.lang}
+            msg={msg}
+            consentRecord={privacyConsent}
+            onSelectTab={(tab) => setLegalModalTab(tab)}
+            onConfirmEssential={handleConfirmEssentialConsent}
+            onResetConsent={handleResetPrivacyConsent}
+            onClose={() => setLegalModalTab(null)}
+          />
+        )}
       </div>
     );
   }
@@ -1335,6 +1449,7 @@ export default function App() {
               onNavigateSlug={navigateToSlug}
               onCreateMissingPage={startCreatePage}
               onOpenAdmin={() => openView('admin')}
+              onOpenLegal={(tab) => setLegalModalTab(tab)}
             />
           )}
 
@@ -1870,11 +1985,34 @@ export default function App() {
         </main>
       </div>
 
+      {!privacyConsent && (
+        <WikiPrivacyNoticeBanner
+          msg={msg}
+          onAcceptEssential={handleConfirmEssentialConsent}
+          onOpenLegal={(tab) => setLegalModalTab(tab)}
+        />
+      )}
+
       <WikiFooter
         categories={categoriesIndex}
         footerCategoriesLabel={msg.footerCategoriesLabel}
         onSelectCategory={openCategory}
+        msg={msg}
+        onOpenLegal={(tab) => setLegalModalTab(tab)}
       />
+
+      {legalModalTab && (
+        <WikiLegalModal
+          activeTab={legalModalTab}
+          lang={urlLangState.lang}
+          msg={msg}
+          consentRecord={privacyConsent}
+          onSelectTab={(tab) => setLegalModalTab(tab)}
+          onConfirmEssential={handleConfirmEssentialConsent}
+          onResetConsent={handleResetPrivacyConsent}
+          onClose={() => setLegalModalTab(null)}
+        />
+      )}
     </div>
   );
 }
