@@ -320,7 +320,7 @@ service cloud.firestore {
 
     match /user_blocks/{userId} {
       allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isStaff());
-      allow list: if isVerified() && existing().uid is string && existing().blockedUntil is timestamp;
+      allow list: if isVerified() && existing().blockedUntil > timestamp.date(2020, 1, 1);
       allow create: if isValidId(userId)
         && isVerified()
         && canModerateTarget(userId)

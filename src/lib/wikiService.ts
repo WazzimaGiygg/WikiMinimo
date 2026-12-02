@@ -572,13 +572,17 @@ export function subscribeToMyBlock(
   );
 }
 
+const USER_BLOCKS_MIN_TIMESTAMP = Timestamp.fromDate(
+  new Date('2020-01-01T00:00:00.000Z')
+);
+
 export function subscribeToUserBlocks(
   onData: (blocks: UserBlockRecord[]) => void,
   onError?: (err: Error) => void
 ): () => void {
   const blocksQuery = query(
     collection(db, 'user_blocks'),
-    where('blockedUntil', '>', Timestamp.fromMillis(0))
+    where('blockedUntil', '>', USER_BLOCKS_MIN_TIMESTAMP)
   );
 
   return onSnapshot(
