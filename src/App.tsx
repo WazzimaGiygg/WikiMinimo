@@ -145,6 +145,18 @@ function NetlifyIcon() {
   );
 }
 
+function VercelIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="w-5 h-5 shrink-0 fill-current"
+      aria-hidden="true"
+    >
+      <path d="M24 22.525H0l12-21.05 12 21.05z" />
+    </svg>
+  );
+}
+
 function WikiFooter() {
   return (
     <footer className="border-t border-[#EAECF0] bg-[#F8F9FA] mt-auto">
@@ -202,6 +214,16 @@ function WikiFooter() {
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
           >
             <NetlifyIcon />
+          </a>
+          <a
+            href="https://wikiminimo.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="MinimoWiki na Vercel"
+            title="https://wikiminimo.vercel.app/"
+            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+          >
+            <VercelIcon />
           </a>
         </div>
       </div>
