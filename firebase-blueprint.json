@@ -1,0 +1,461 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account record storing verified Google profile details and personal bio.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Publicly attributable display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "User email address (strictly private to owner)."
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000,
+          "description": "Personal Wiki user page presentation text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last login/update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "UserEdit": {
+      "title": "UserEdit",
+      "description": "Immutable per-user edit history entry recorded atomically alongside page mutations.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who performed the edit."
+        },
+        "pageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Slug ID of the edited wiki page."
+        },
+        "pageTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Title of the wiki page at the time of edit."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Resulting page version number."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Edit summary."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["create", "edit", "restore"],
+          "description": "Type of edit action performed."
+        },
+        "language": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10,
+          "pattern": "^[A-Z]{2,10}$",
+          "description": "ISO language code of the edited page."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp of the edit."
+        }
+      },
+      "required": [
+        "uid",
+        "pageId",
+        "pageTitle",
+        "version",
+        "summary",
+        "action",
+        "language",
+        "createdAt"
+      ]
+    },
+    "TalkMessage": {
+      "title": "TalkMessage",
+      "description": "Message posted on a user's Wiki discussion (talk) page without PII.",
+      "type": "object",
+      "properties": {
+        "targetUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user whose talk page holds this message."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the message author."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the message author."
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Subject heading of the discussion message."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000,
+          "description": "Wiki-formatted message body."
+        },
+        "isVisible": {
+          "type": "boolean",
+          "description": "Visibility flag for secure list queries."
+        },
+        "messageType": {
+          "type": "string",
+          "enum": ["comment", "decision"],
+          "description": "Distinguishes regular talk comments from non-removable staff decisions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        }
+      },
+      "required": [
+        "targetUserId",
+        "authorId",
+        "authorName",
+        "topic",
+        "body",
+        "isVisible",
+        "createdAt"
+      ]
+    },
+    "WikiRole": {
+      "title": "WikiRole",
+      "description": "Trusted RBAC role assignment for Wiki users without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown in contributor and admin tables."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["editor", "burocrata", "administrador"],
+          "description": "Wiki privilege level."
+        },
+        "assignedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the staff member who assigned this role."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last role update."
+        }
+      },
+      "required": ["uid", "displayName", "role", "assignedBy", "updatedAt"]
+    },
+    "WikiConfig": {
+      "title": "WikiConfig",
+      "description": "Global Wiki administration settings.",
+      "type": "object",
+      "properties": {
+        "siteSubtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Subtitle displayed under the MinimoWiki header."
+        },
+        "welcomeNotice": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Optional editorial announcement displayed on the main page."
+        },
+        "restrictEditsToStaff": {
+          "type": "boolean",
+          "description": "When true, only administrators and bureaucrats can edit articles."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator or bureaucrat who updated settings."
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the last staff member who updated settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of settings update."
+        }
+      },
+      "required": [
+        "siteSubtitle",
+        "welcomeNotice",
+        "restrictEditsToStaff",
+        "updatedBy",
+        "updatedByName",
+        "updatedAt"
+      ]
+    },
+    "WikiPage": {
+      "title": "WikiPage",
+      "description": "A collaborative wiki article stored in Firestore without PII.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Article title displayed as the H1 heading."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "URL-safe deterministic slug matching the document ID."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000,
+          "description": "Wiki markup / Markdown body text."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Short summary of the latest edit."
+        },
+        "language": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10,
+          "pattern": "^[A-Z]{2,10}$",
+          "description": "Uppercase language code (e.g. PT, EN, ES) for language-filtered search."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable UID of the user who created the page."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the original page author."
+        },
+        "lastEditorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the most recent editor."
+        },
+        "lastEditorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the most recent editor."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Monotonically increasing revision integer starting at 1."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Publication flag used for public read queries."
+        },
+        "isLocked": {
+          "type": "boolean",
+          "description": "Protection flag restricting edits to administrators and bureaucrats."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp of page creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest revision."
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "content",
+        "summary",
+        "authorId",
+        "authorName",
+        "lastEditorId",
+        "lastEditorName",
+        "version",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WikiRevision": {
+      "title": "WikiRevision",
+      "description": "Immutable historical snapshot of a wiki page version.",
+      "type": "object",
+      "properties": {
+        "pageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent page document ID."
+        },
+        "version": {
+          "type": "integer",
+          "description": "Revision version number matching v<version> document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Article title at this revision."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000,
+          "description": "Article content at this revision."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Edit summary for this revision."
+        },
+        "editorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the editor who authored this revision."
+        },
+        "editorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the editor."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Mirrors parent publication flag for secure list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp for this revision."
+        }
+      },
+      "required": [
+        "pageId",
+        "version",
+        "title",
+        "content",
+        "summary",
+        "editorId",
+        "editorName",
+        "isPublished",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account profiles accessible only by the owning user."
+    },
+    "/users/{userId}/edits/{editId}": {
+      "schema": { "$ref": "#/entities/UserEdit" },
+      "description": "Per-user chronological edit history log."
+    },
+    "/user_talks/{targetUserId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TalkMessage" },
+      "description": "User discussion (talk) page messages."
+    },
+    "/roles/{userId}": {
+      "schema": { "$ref": "#/entities/WikiRole" },
+      "description": "Trusted Wiki RBAC role assignments (editor, burocrata, administrador)."
+    },
+    "/wiki_config/{configId}": {
+      "schema": { "$ref": "#/entities/WikiConfig" },
+      "description": "Global Wiki configuration managed by administrators and bureaucrats."
+    },
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/WikiPage" },
+      "description": "Collaborative wiki pages indexed by deterministic slug ID."
+    },
+    "/pages/{pageId}/revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/WikiRevision" },
+      "description": "Immutable revision snapshots for each wiki page."
+    }
+  }
+}

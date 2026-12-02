@@ -1,0 +1,638 @@
+export type SupportedLangCode = 'PT' | 'EN' | 'ES' | 'FR' | 'DE' | 'IT';
+
+export const SUPPORTED_LANGUAGES: { code: SupportedLangCode; label: string; locale: string }[] = [
+  { code: 'PT', label: 'Português', locale: 'pt-BR' },
+  { code: 'EN', label: 'English', locale: 'en-US' },
+  { code: 'ES', label: 'Español', locale: 'es-ES' },
+  { code: 'FR', label: 'Français', locale: 'fr-FR' },
+  { code: 'DE', label: 'Deutsch', locale: 'de-DE' },
+  { code: 'IT', label: 'Italiano', locale: 'it-IT' },
+];
+
+export interface UrlLanguageState {
+  lang: string;
+  hasExplicitUrlLang: boolean;
+}
+
+export function extractLanguageFromUrl(): UrlLanguageState {
+  const combined = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  const segments = combined.split(/[/#?&]+/).filter(Boolean);
+  const lastSegment = segments[segments.length - 1] ?? '';
+  const match = /^idioma:([a-zA-Z]{2,10})$/i.exec(lastSegment);
+  if (match) {
+    return {
+      lang: match[1].toUpperCase(),
+      hasExplicitUrlLang: true,
+    };
+  }
+  return {
+    lang: 'PT',
+    hasExplicitUrlLang: false,
+  };
+}
+
+export function getLocaleForLang(lang: string): string {
+  const upper = lang.toUpperCase();
+  const found = SUPPORTED_LANGUAGES.find((l) => l.code === upper);
+  return found?.locale ?? 'pt-BR';
+}
+
+export function getHtmlLangForCode(lang: string): string {
+  const upper = lang.toUpperCase();
+  if (upper === 'PT') return 'pt-BR';
+  return upper.toLowerCase();
+}
+
+export interface TranslationMessages {
+  subtitleFallback: string;
+  signInWithGoogle: string;
+  signingIn: string;
+  signOut: string;
+  noPagesTitle: string;
+  noPagesLoggedOutBody: string;
+  noPagesLoggedInBody: string;
+  createFirstPage: string;
+  homePage: string;
+  newPage: string;
+  randomArticle: string;
+  recentArticles: string;
+  userPage: string;
+  wikiAdmin: string;
+  searchLabel: string;
+  searchPlaceholder: string;
+  navigationHeading: string;
+  pagesHeading: string;
+  languageHeading: string;
+  allLanguages: string;
+  filteringByLanguage: string;
+  loading: string;
+  loadingPages: string;
+  noPagesYet: string;
+  noPagesFound: string;
+  articleIndex: string;
+  recentArticlesSubtitle: string;
+  noRecentArticles: string;
+  readTab: string;
+  editTab: string;
+  historyTab: string;
+  deletePage: string;
+  confirmDelete: string;
+  deleting: string;
+  cancel: string;
+  fromMinimoWiki: string;
+  authorLabel: string;
+  lastEditedBy: string;
+  onDate: string;
+  protectedPage: string;
+  protectedNotice: string;
+  byLabel: string;
+  updatedOn: string;
+  summaryLabel: string;
+  randomEmptyNotice: string;
+  createRestrictedNotice: string;
+  close: string;
+  // Editor
+  createNewPageTitle: string;
+  editingPrefix: string;
+  articleTitleLabel: string;
+  articleTitlePlaceholder: string;
+  articleLanguageLabel: string;
+  writeCodeTab: string;
+  previewTab: string;
+  sectionBtn: string;
+  boldBtn: string;
+  italicBtn: string;
+  linkBtn: string;
+  listBtn: string;
+  codeBtn: string;
+  editorPlaceholder: string;
+  nothingToPreview: string;
+  linkHint: string;
+  charactersLabel: string;
+  editSummaryLabel: string;
+  editSummaryCreatePlaceholder: string;
+  editSummaryUpdatePlaceholder: string;
+  saving: string;
+  publishPage: string;
+  saveChanges: string;
+  // User page
+  userPrefix: string;
+  userProfileTab: string;
+  userTalkTab: string;
+  userEditHistoryTab: string;
+  groupLabel: string;
+  memberSince: string;
+  pagesCreatedCount: string;
+  editsRecordedCount: string;
+  personalPageHeading: string;
+  editBio: string;
+  createBio: string;
+  bioSaved: string;
+  bioPlaceholder: string;
+  saveUserPage: string;
+  noBioYet: string;
+  userTalkHeading: string;
+  userTalkEmpty: string;
+  newTalkTopicTitle: string;
+  talkTopicPlaceholder: string;
+  talkBodyPlaceholder: string;
+  postMessage: string;
+  postingMessage: string;
+  deleteMessage: string;
+  officialDecisionLabel: string;
+  permanentRecordNote: string;
+  userEditHistoryHeading: string;
+  noUserEdits: string;
+  actionCreate: string;
+  actionEdit: string;
+  actionRestore: string;
+  columnArticle: string;
+  columnAction: string;
+  columnVersion: string;
+  columnLanguage: string;
+  columnSummary: string;
+  columnDate: string;
+  roleEditor: string;
+  roleBureaucrat: string;
+  roleAdmin: string;
+  welcomeTitle: string;
+  welcomeBody: string;
+}
+
+const PT: TranslationMessages = {
+  subtitleFallback: 'De MinimoWiki, a enciclopédia mínima',
+  signInWithGoogle: 'Entrar com Google',
+  signingIn: 'Entrando...',
+  signOut: 'Sair',
+  noPagesTitle: 'Nenhuma página foi criada ainda',
+  noPagesLoggedOutBody:
+    'O MinimoWiki começa em branco. Faça login com sua conta Google no botão acima para começar a criar e organizar artigos.',
+  noPagesLoggedInBody:
+    'Este wiki ainda não possui artigos para o filtro atual. Crie uma nova página para iniciar o acervo colaborativo no Firebase.',
+  createFirstPage: 'Criar primeira página',
+  homePage: 'Página principal',
+  newPage: 'Nova Página',
+  randomArticle: 'Artigo Aleatório',
+  recentArticles: 'Artigos recentes',
+  userPage: 'Página do usuário',
+  wikiAdmin: 'Administração do Wiki',
+  searchLabel: 'Pesquisar',
+  searchPlaceholder: 'Buscar no MinimoWiki...',
+  navigationHeading: 'Navegação',
+  pagesHeading: 'Páginas',
+  languageHeading: 'Idioma na URL',
+  allLanguages: 'Todos',
+  filteringByLanguage: 'Artigos filtrados pelo idioma',
+  loading: 'Carregando...',
+  loadingPages: 'Carregando páginas...',
+  noPagesYet: 'Nenhuma página criada ainda.',
+  noPagesFound: 'Nenhuma página encontrada.',
+  articleIndex: 'Índice de artigos',
+  recentArticlesSubtitle: 'Páginas ordenadas pela edição mais recente no MinimoWiki',
+  noRecentArticles: 'Nenhum artigo publicado encontrado.',
+  readTab: 'Ler',
+  editTab: 'Editar',
+  historyTab: 'Ver histórico',
+  deletePage: 'Excluir página',
+  confirmDelete: 'Confirmar exclusão',
+  deleting: 'Excluindo...',
+  cancel: 'Cancelar',
+  fromMinimoWiki: 'De MinimoWiki',
+  authorLabel: 'Autor',
+  lastEditedBy: 'Última edição por',
+  onDate: 'em',
+  protectedPage: 'Página protegida',
+  protectedNotice:
+    'Esta página está protegida pela administração e só pode ser editada por administradores ou burocratas.',
+  byLabel: 'Por',
+  updatedOn: 'Atualizada em',
+  summaryLabel: 'Resumo',
+  randomEmptyNotice:
+    'Ainda não existem páginas neste idioma para sortear. Crie um artigo para usar o Artigo Aleatório.',
+  createRestrictedNotice:
+    'A criação de novas páginas está restrita a administradores e burocratas no momento.',
+  close: 'Fechar',
+  createNewPageTitle: 'Criar nova página',
+  editingPrefix: 'Editando',
+  articleTitleLabel: 'Título do artigo',
+  articleTitlePlaceholder: 'Ex.: História da Tipografia',
+  articleLanguageLabel: 'Idioma do artigo',
+  writeCodeTab: 'Editar código',
+  previewTab: 'Pré-visualizar',
+  sectionBtn: 'Seção',
+  boldBtn: 'Negrito',
+  italicBtn: 'Itálico',
+  linkBtn: '[[Link]]',
+  listBtn: 'Lista',
+  codeBtn: 'Código',
+  editorPlaceholder:
+    'Escreva o conteúdo do artigo usando sintaxe Wiki (== Seção ==, [[Link interno]], **negrito**, *itálico*)...',
+  nothingToPreview: 'Nada para pré-visualizar ainda.',
+  linkHint: 'Use [[Título]] para criar links entre páginas',
+  charactersLabel: 'caracteres',
+  editSummaryLabel: 'Resumo da edição (opcional)',
+  editSummaryCreatePlaceholder: 'Criação inicial da página',
+  editSummaryUpdatePlaceholder: 'Descreva brevemente o que foi alterado',
+  saving: 'Salvando...',
+  publishPage: 'Publicar página',
+  saveChanges: 'Salvar alterações',
+  userPrefix: 'Usuário',
+  userProfileTab: 'Página de usuário',
+  userTalkTab: 'Discussão',
+  userEditHistoryTab: 'Histórico de edições',
+  groupLabel: 'Grupo',
+  memberSince: 'Membro desde',
+  pagesCreatedCount: 'páginas criadas',
+  editsRecordedCount: 'edições registradas',
+  personalPageHeading: 'Página pessoal',
+  editBio: 'Editar apresentação',
+  createBio: 'Criar apresentação',
+  bioSaved: 'Apresentação atualizada com sucesso.',
+  bioPlaceholder:
+    'Escreva uma breve apresentação sobre você e seus interesses no MinimoWiki (suporta sintaxe Wiki, como [[links]] e **negrito**)...',
+  saveUserPage: 'Salvar página do usuário',
+  noBioYet: 'Esta página de usuário ainda não possui uma apresentação pessoal.',
+  userTalkHeading: 'Página de discussão do usuário',
+  userTalkEmpty: 'Nenhuma mensagem de discussão registrada ainda.',
+  newTalkTopicTitle: 'Novo tópico na discussão',
+  talkTopicPlaceholder: 'Assunto da mensagem',
+  talkBodyPlaceholder: 'Escreva sua mensagem (suporta sintaxe Wiki)...',
+  postMessage: 'Publicar na discussão',
+  postingMessage: 'Publicando...',
+  deleteMessage: 'Remover',
+  officialDecisionLabel: 'Decisão administrativa',
+  permanentRecordNote: 'Registro permanente (não removível)',
+  userEditHistoryHeading: 'Histórico de edições do usuário',
+  noUserEdits: 'Nenhuma edição registrada ainda.',
+  actionCreate: 'Criação',
+  actionEdit: 'Edição',
+  actionRestore: 'Restauração',
+  columnArticle: 'Artigo',
+  columnAction: 'Ação',
+  columnVersion: 'Versão',
+  columnLanguage: 'Idioma',
+  columnSummary: 'Resumo',
+  columnDate: 'Data e hora',
+  roleEditor: 'Editor',
+  roleBureaucrat: 'Burocrata',
+  roleAdmin: 'Administrador',
+  welcomeTitle: 'Boas-vindas ao MinimoWiki!',
+  welcomeBody:
+    'Este é o seu primeiro acesso. Você já pode criar artigos em "Nova Página", conectar temas usando [[links internos]] e conferir sua mensagem de boas-vindas na aba Discussão da sua Página do usuário.',
+};
+
+const EN: TranslationMessages = {
+  subtitleFallback: 'From MinimoWiki, the minimal encyclopedia',
+  signInWithGoogle: 'Sign in with Google',
+  signingIn: 'Signing in...',
+  signOut: 'Sign out',
+  noPagesTitle: 'No pages have been created yet',
+  noPagesLoggedOutBody:
+    'MinimoWiki starts blank. Sign in with your Google account above to start creating and organizing articles.',
+  noPagesLoggedInBody:
+    'This wiki has no articles matching the active filter yet. Create a new page to start the collaborative archive.',
+  createFirstPage: 'Create first page',
+  homePage: 'Main page',
+  newPage: 'New Page',
+  randomArticle: 'Random Article',
+  recentArticles: 'Recent articles',
+  userPage: 'User page',
+  wikiAdmin: 'Wiki Administration',
+  searchLabel: 'Search',
+  searchPlaceholder: 'Search MinimoWiki...',
+  navigationHeading: 'Navigation',
+  pagesHeading: 'Pages',
+  languageHeading: 'URL Language',
+  allLanguages: 'All',
+  filteringByLanguage: 'Articles filtered by language',
+  loading: 'Loading...',
+  loadingPages: 'Loading pages...',
+  noPagesYet: 'No pages created yet.',
+  noPagesFound: 'No pages found.',
+  articleIndex: 'Article index',
+  recentArticlesSubtitle: 'Pages sorted by most recent edit on MinimoWiki',
+  noRecentArticles: 'No published articles found.',
+  readTab: 'Read',
+  editTab: 'Edit',
+  historyTab: 'View history',
+  deletePage: 'Delete page',
+  confirmDelete: 'Confirm deletion',
+  deleting: 'Deleting...',
+  cancel: 'Cancel',
+  fromMinimoWiki: 'From MinimoWiki',
+  authorLabel: 'Author',
+  lastEditedBy: 'Last edited by',
+  onDate: 'on',
+  protectedPage: 'Protected page',
+  protectedNotice:
+    'This page is protected by administration and can only be edited by administrators or bureaucrats.',
+  byLabel: 'By',
+  updatedOn: 'Updated on',
+  summaryLabel: 'Summary',
+  randomEmptyNotice:
+    'There are no pages in this language yet to pick at random. Create an article first.',
+  createRestrictedNotice:
+    'Creating new pages is currently restricted to administrators and bureaucrats.',
+  close: 'Close',
+  createNewPageTitle: 'Create new page',
+  editingPrefix: 'Editing',
+  articleTitleLabel: 'Article title',
+  articleTitlePlaceholder: 'e.g., History of Typography',
+  articleLanguageLabel: 'Article language',
+  writeCodeTab: 'Edit source',
+  previewTab: 'Preview',
+  sectionBtn: 'Section',
+  boldBtn: 'Bold',
+  italicBtn: 'Italic',
+  linkBtn: '[[Link]]',
+  listBtn: 'List',
+  codeBtn: 'Code',
+  editorPlaceholder:
+    'Write article content using Wiki syntax (== Section ==, [[Internal link]], **bold**, *italic*)...',
+  nothingToPreview: 'Nothing to preview yet.',
+  linkHint: 'Use [[Title]] to link between pages',
+  charactersLabel: 'characters',
+  editSummaryLabel: 'Edit summary (optional)',
+  editSummaryCreatePlaceholder: 'Initial page creation',
+  editSummaryUpdatePlaceholder: 'Briefly describe your changes',
+  saving: 'Saving...',
+  publishPage: 'Publish page',
+  saveChanges: 'Save changes',
+  userPrefix: 'User',
+  userProfileTab: 'User page',
+  userTalkTab: 'Talk',
+  userEditHistoryTab: 'Edit history',
+  groupLabel: 'Group',
+  memberSince: 'Member since',
+  pagesCreatedCount: 'pages created',
+  editsRecordedCount: 'recorded edits',
+  personalPageHeading: 'Personal page',
+  editBio: 'Edit presentation',
+  createBio: 'Create presentation',
+  bioSaved: 'Presentation updated successfully.',
+  bioPlaceholder:
+    'Write a short introduction about yourself on MinimoWiki (supports Wiki syntax like [[links]] and **bold**)...',
+  saveUserPage: 'Save user page',
+  noBioYet: 'This user page does not have a personal presentation yet.',
+  userTalkHeading: 'User talk page',
+  userTalkEmpty: 'No discussion messages posted yet.',
+  newTalkTopicTitle: 'New discussion topic',
+  talkTopicPlaceholder: 'Message subject',
+  talkBodyPlaceholder: 'Write your message (supports Wiki syntax)...',
+  postMessage: 'Post to talk page',
+  postingMessage: 'Posting...',
+  deleteMessage: 'Remove',
+  officialDecisionLabel: 'Administrative decision',
+  permanentRecordNote: 'Permanent record (cannot be removed)',
+  userEditHistoryHeading: 'User edit history',
+  noUserEdits: 'No edits recorded yet.',
+  actionCreate: 'Create',
+  actionEdit: 'Edit',
+  actionRestore: 'Restore',
+  columnArticle: 'Article',
+  columnAction: 'Action',
+  columnVersion: 'Version',
+  columnLanguage: 'Language',
+  columnSummary: 'Summary',
+  columnDate: 'Date and time',
+  roleEditor: 'Editor',
+  roleBureaucrat: 'Bureaucrat',
+  roleAdmin: 'Administrator',
+  welcomeTitle: 'Welcome to MinimoWiki!',
+  welcomeBody:
+    'This is your first sign-in. You can create articles via "New Page", connect topics with [[internal links]], and view your welcome message in the Talk tab of your User page.',
+};
+
+const ES: TranslationMessages = {
+  ...EN,
+  subtitleFallback: 'De MinimoWiki, la enciclopedia mínima',
+  signInWithGoogle: 'Iniciar sesión con Google',
+  signingIn: 'Iniciando sesión...',
+  signOut: 'Salir',
+  noPagesTitle: 'Aún no se ha creado ninguna página',
+  noPagesLoggedOutBody:
+    'MinimoWiki comienza en blanco. Inicia sesión con tu cuenta de Google arriba para comenzar a crear y organizar artículos.',
+  noPagesLoggedInBody:
+    'Este wiki aún no tiene artículos para el filtro actual. Crea una nueva página para iniciar el archivo colaborativo.',
+  createFirstPage: 'Crear primera página',
+  homePage: 'Página principal',
+  newPage: 'Nueva Página',
+  randomArticle: 'Artículo Aleatorio',
+  recentArticles: 'Artículos recientes',
+  userPage: 'Página de usuario',
+  wikiAdmin: 'Administración del Wiki',
+  searchLabel: 'Buscar',
+  searchPlaceholder: 'Buscar en MinimoWiki...',
+  navigationHeading: 'Navegación',
+  pagesHeading: 'Páginas',
+  languageHeading: 'Idioma en la URL',
+  allLanguages: 'Todos',
+  filteringByLanguage: 'Artículos filtrados por idioma',
+  loading: 'Cargando...',
+  loadingPages: 'Cargando páginas...',
+  noPagesYet: 'Aún no hay páginas creadas.',
+  noPagesFound: 'No se encontraron páginas.',
+  articleIndex: 'Índice de artículos',
+  recentArticlesSubtitle: 'Páginas ordenadas por la edición más reciente',
+  noRecentArticles: 'No se encontraron artículos publicados.',
+  readTab: 'Leer',
+  editTab: 'Editar',
+  historyTab: 'Ver historial',
+  deletePage: 'Eliminar página',
+  confirmDelete: 'Confirmar eliminación',
+  deleting: 'Eliminando...',
+  cancel: 'Cancelar',
+  fromMinimoWiki: 'De MinimoWiki',
+  authorLabel: 'Autor',
+  lastEditedBy: 'Última edición por',
+  onDate: 'el',
+  protectedPage: 'Página protegida',
+  byLabel: 'Por',
+  updatedOn: 'Actualizada el',
+  summaryLabel: 'Resumen',
+  close: 'Cerrar',
+  createNewPageTitle: 'Crear nueva página',
+  editingPrefix: 'Editando',
+  articleTitleLabel: 'Título del artículo',
+  articleLanguageLabel: 'Idioma del artículo',
+  writeCodeTab: 'Editar código',
+  previewTab: 'Previsualizar',
+  publishPage: 'Publicar página',
+  saveChanges: 'Guardar cambios',
+  userPrefix: 'Usuario',
+  userProfileTab: 'Página de usuario',
+  userTalkTab: 'Discusión',
+  userEditHistoryTab: 'Historial de ediciones',
+  groupLabel: 'Grupo',
+  memberSince: 'Miembro desde',
+  pagesCreatedCount: 'páginas creadas',
+  editsRecordedCount: 'ediciones registradas',
+  personalPageHeading: 'Página personal',
+  userTalkHeading: 'Página de discusión del usuario',
+  userTalkEmpty: 'Aún no hay mensajes de discusión.',
+  newTalkTopicTitle: 'Nuevo tema de discusión',
+  postMessage: 'Publicar en discusión',
+  officialDecisionLabel: 'Decisión administrativa',
+  permanentRecordNote: 'Registro permanente (no eliminable)',
+  userEditHistoryHeading: 'Historial de ediciones del usuario',
+  noUserEdits: 'Aún no hay ediciones registradas.',
+  actionCreate: 'Creación',
+  actionEdit: 'Edición',
+  actionRestore: 'Restauración',
+  columnArticle: 'Artículo',
+  columnAction: 'Acción',
+  columnVersion: 'Versión',
+  columnLanguage: 'Idioma',
+  columnSummary: 'Resumen',
+  columnDate: 'Fecha y hora',
+  roleEditor: 'Editor',
+  roleBureaucrat: 'Burócrata',
+  roleAdmin: 'Administrador',
+  welcomeTitle: '¡Te damos la bienvenida a MinimoWiki!',
+  welcomeBody:
+    'Este es tu primer inicio de sesión. Ya puedes crear artículos en "Nueva Página", conectar temas usando [[enlaces internos]] y revisar tu mensaje de bienvenida en la pestaña Discusión de tu Página de usuario.',
+};
+
+const FR: TranslationMessages = {
+  ...EN,
+  subtitleFallback: 'De MinimoWiki, l’encyclopédie minimale',
+  signInWithGoogle: 'Se connecter avec Google',
+  signingIn: 'Connexion...',
+  signOut: 'Déconnexion',
+  noPagesTitle: 'Aucune page n’a encore été créée',
+  noPagesLoggedOutBody:
+    'MinimoWiki commence à blanc. Connectez-vous avec votre compte Google ci-dessus pour créer et organiser des articles.',
+  createFirstPage: 'Créer la première page',
+  homePage: 'Accueil',
+  newPage: 'Nouvelle Page',
+  randomArticle: 'Article Aléatoire',
+  recentArticles: 'Articles récents',
+  userPage: 'Page utilisateur',
+  wikiAdmin: 'Administration du Wiki',
+  searchLabel: 'Rechercher',
+  searchPlaceholder: 'Rechercher dans MinimoWiki...',
+  navigationHeading: 'Navigation',
+  pagesHeading: 'Pages',
+  languageHeading: 'Langue dans l’URL',
+  allLanguages: 'Toutes',
+  filteringByLanguage: 'Articles filtrés par langue',
+  loading: 'Chargement...',
+  loadingPages: 'Chargement des pages...',
+  articleIndex: 'Index des articles',
+  readTab: 'Lire',
+  editTab: 'Modifier',
+  historyTab: 'Voir l’historique',
+  deletePage: 'Supprimer',
+  confirmDelete: 'Confirmer',
+  cancel: 'Annuler',
+  fromMinimoWiki: 'De MinimoWiki',
+  userPrefix: 'Utilisateur',
+  userProfileTab: 'Page utilisateur',
+  userTalkTab: 'Discussion',
+  userEditHistoryTab: 'Historique des modifications',
+  userTalkHeading: 'Page de discussion utilisateur',
+  officialDecisionLabel: 'Décision administrative',
+  permanentRecordNote: 'Registre permanent (non supprimable)',
+  userEditHistoryHeading: 'Historique des modifications',
+  actionCreate: 'Création',
+  actionEdit: 'Modification',
+  actionRestore: 'Restauration',
+  roleBureaucrat: 'Bureaucrate',
+  roleAdmin: 'Administrateur',
+  welcomeTitle: 'Bienvenue sur MinimoWiki !',
+  welcomeBody:
+    'Ceci est votre première connexion. Vous pouvez créer des articles via « Nouvelle Page » et consulter votre message de bienvenue dans l’onglet Discussion de votre Page utilisateur.',
+};
+
+const DE: TranslationMessages = {
+  ...EN,
+  subtitleFallback: 'Aus MinimoWiki, der minimalen Enzyklopädie',
+  signInWithGoogle: 'Mit Google anmelden',
+  signingIn: 'Anmelden...',
+  signOut: 'Abmelden',
+  noPagesTitle: 'Es wurden noch keine Seiten erstellt',
+  createFirstPage: 'Erste Seite erstellen',
+  homePage: 'Hauptseite',
+  newPage: 'Neue Seite',
+  randomArticle: 'Zufälliger Artikel',
+  recentArticles: 'Neueste Artikel',
+  userPage: 'Benutzerseite',
+  wikiAdmin: 'Wiki-Administration',
+  searchLabel: 'Suchen',
+  searchPlaceholder: 'MinimoWiki durchsuchen...',
+  navigationHeading: 'Navigation',
+  pagesHeading: 'Seiten',
+  languageHeading: 'URL-Sprache',
+  allLanguages: 'Alle',
+  filteringByLanguage: 'Artikel gefiltert nach Sprache',
+  readTab: 'Lesen',
+  editTab: 'Bearbeiten',
+  historyTab: 'Versionsgeschichte',
+  cancel: 'Abbrechen',
+  userPrefix: 'Benutzer',
+  userProfileTab: 'Benutzerseite',
+  userTalkTab: 'Diskussion',
+  userEditHistoryTab: 'Bearbeitungsverlauf',
+  userTalkHeading: 'Benutzer-Diskussionsseite',
+  officialDecisionLabel: 'Verwaltungsentscheidung',
+  permanentRecordNote: 'Dauerhafter Eintrag (nicht entfernbar)',
+  userEditHistoryHeading: 'Bearbeitungsverlauf des Benutzers',
+  roleBureaucrat: 'Bürokrat',
+  welcomeTitle: 'Willkommen bei MinimoWiki!',
+  welcomeBody:
+    'Dies ist Ihre erste Anmeldung. Sie können über „Neue Seite“ Artikel erstellen und Ihre Willkommensnachricht auf der Diskussionsseite Ihres Benutzerprofils ansehen.',
+};
+
+const IT: TranslationMessages = {
+  ...EN,
+  subtitleFallback: 'Da MinimoWiki, l’enciclopedia minima',
+  signInWithGoogle: 'Accedi con Google',
+  signingIn: 'Accesso...',
+  signOut: 'Esci',
+  noPagesTitle: 'Nessuna pagina è stata ancora creata',
+  createFirstPage: 'Crea la prima pagina',
+  homePage: 'Pagina principale',
+  newPage: 'Nuova Pagina',
+  randomArticle: 'Articolo Casuale',
+  recentArticles: 'Articoli recenti',
+  userPage: 'Pagina utente',
+  wikiAdmin: 'Amministrazione Wiki',
+  searchLabel: 'Cerca',
+  searchPlaceholder: 'Cerca su MinimoWiki...',
+  navigationHeading: 'Navigazione',
+  pagesHeading: 'Pagine',
+  languageHeading: 'Lingua nell’URL',
+  allLanguages: 'Tutte',
+  filteringByLanguage: 'Articoli filtrati per lingua',
+  readTab: 'Leggi',
+  editTab: 'Modifica',
+  historyTab: 'Cronologia',
+  cancel: 'Annulla',
+  userPrefix: 'Utente',
+  userProfileTab: 'Pagina utente',
+  userTalkTab: 'Discussione',
+  userEditHistoryTab: 'Cronologia delle modifiche',
+  userTalkHeading: 'Pagina di discussione utente',
+  officialDecisionLabel: 'Decisione amministrativa',
+  permanentRecordNote: 'Registro permanente (non rimovibile)',
+  userEditHistoryHeading: 'Cronologia delle modifiche dell’utente',
+  roleBureaucrat: 'Burocrate',
+  roleAdmin: 'Amministratore',
+  welcomeTitle: 'Benvenuto su MinimoWiki!',
+  welcomeBody:
+    'Questo è il tuo primo accesso. Puoi creare articoli tramite "Nuova Pagina" e leggere il tuo messaggio di benvenuto nella scheda Discussione della tua Pagina utente.',
+};
+
+const DICTIONARIES: Record<string, TranslationMessages> = {
+  PT,
+  EN,
+  ES,
+  FR,
+  DE,
+  IT,
+};
+
+export function getMessages(lang: string): TranslationMessages {
+  const upper = lang.toUpperCase();
+  return DICTIONARIES[upper] ?? EN;
+}

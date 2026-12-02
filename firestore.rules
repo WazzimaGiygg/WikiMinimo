@@ -1,0 +1,368 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && request.auth.token.email == 'mafersao1100@gmail.com';
+    }
+
+    function callerRolePath() {
+      return /databases/$(database)/documents/roles/$(request.auth.uid);
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerified() && exists(callerRolePath()) && get(callerRolePath()).data.role == 'administrador');
+    }
+
+    function isBureaucrat() {
+      return isVerified()
+        && exists(callerRolePath())
+        && get(callerRolePath()).data.role == 'burocrata';
+    }
+
+    function isStaff() {
+      return isAdmin() || isBureaucrat();
+    }
+
+    function isWikiGlobalEditRestricted() {
+      return exists(/databases/$(database)/documents/wiki_config/settings)
+        && get(/databases/$(database)/documents/wiki_config/settings).data.restrictEditsToStaff == true;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'bio', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 2000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserEdit(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'pageId', 'pageTitle', 'version', 'summary', 'action', 'language', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'pageId', 'pageTitle', 'version', 'summary', 'action', 'language', 'createdAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.pageId is string && isValidId(data.pageId)
+        && data.pageTitle is string && data.pageTitle.size() >= 1 && data.pageTitle.size() <= 160
+        && data.version is int && data.version >= 1 && data.version <= 1000000
+        && data.summary is string && data.summary.size() <= 300
+        && data.action is string && data.action in ['create', 'edit', 'restore']
+        && data.language is string && data.language.size() >= 2 && data.language.size() <= 10 && data.language.matches('^[A-Z]{2,10}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTalkMessage(data, targetUserId) {
+      return data.keys().hasAll([
+          'targetUserId', 'authorId', 'authorName', 'topic', 'body', 'isVisible', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'targetUserId', 'authorId', 'authorName', 'topic', 'body', 'isVisible', 'messageType', 'createdAt'
+        ])
+        && data.targetUserId is string && data.targetUserId == targetUserId && isValidId(data.targetUserId)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 160
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 5000
+        && data.isVisible is bool
+        && (!('messageType' in data) || data.messageType in ['comment', 'decision'])
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWikiRole(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'assignedBy', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'assignedBy', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role is string && data.role in ['editor', 'burocrata', 'administrador']
+        && data.assignedBy is string && isValidId(data.assignedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWikiConfig(data) {
+      return data.keys().hasAll([
+          'siteSubtitle', 'welcomeNotice', 'restrictEditsToStaff',
+          'updatedBy', 'updatedByName', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'siteSubtitle', 'welcomeNotice', 'restrictEditsToStaff',
+          'updatedBy', 'updatedByName', 'updatedAt'
+        ])
+        && data.siteSubtitle is string && data.siteSubtitle.size() >= 1 && data.siteSubtitle.size() <= 160
+        && data.welcomeNotice is string && data.welcomeNotice.size() <= 1000
+        && data.restrictEditsToStaff is bool
+        && data.updatedBy is string && isValidId(data.updatedBy)
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWikiPage(data, pageId) {
+      return data.keys().hasAll([
+          'title', 'slug', 'content', 'summary',
+          'authorId', 'authorName', 'lastEditorId', 'lastEditorName',
+          'version', 'isPublished', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'content', 'summary', 'language',
+          'authorId', 'authorName', 'lastEditorId', 'lastEditorName',
+          'version', 'isPublished', 'isLocked', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.slug is string && data.slug == pageId && isValidId(data.slug)
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 50000
+        && data.summary is string && data.summary.size() <= 300
+        && (!('language' in data) || (data.language is string && data.language.size() >= 2 && data.language.size() <= 10 && data.language.matches('^[A-Z]{2,10}$')))
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.lastEditorId is string && isValidId(data.lastEditorId)
+        && data.lastEditorName is string && data.lastEditorName.size() >= 1 && data.lastEditorName.size() <= 80
+        && data.version is int && data.version >= 1 && data.version <= 1000000
+        && data.isPublished is bool
+        && (!('isLocked' in data) || data.isLocked is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWikiRevision(data, pageId, revisionId) {
+      return data.keys().hasAll([
+          'pageId', 'version', 'title', 'content', 'summary',
+          'editorId', 'editorName', 'isPublished', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'pageId', 'version', 'title', 'content', 'summary',
+          'editorId', 'editorName', 'isPublished', 'createdAt'
+        ])
+        && data.pageId is string && data.pageId == pageId && isValidId(data.pageId)
+        && data.version is int && data.version >= 1 && data.version <= 1000000
+        && revisionId == ('v' + string(data.version))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 50000
+        && data.summary is string && data.summary.size() <= 300
+        && data.editorId is string && isValidId(data.editorId) && data.editorId == request.auth.uid
+        && data.editorName is string && data.editorName.size() >= 1 && data.editorName.size() <= 80
+        && data.isPublished is bool
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().email == request.auth.token.email
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'bio', 'updatedAt']);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /edits/{editId} {
+        allow get: if isValidId(userId) && isValidId(editId) && (isOwner(userId) || isStaff());
+        allow list: if isVerified() && isValidId(userId) && existing().uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(editId)
+          && isOwner(userId)
+          && isValidUserEdit(incoming(), userId)
+          && incoming().createdAt == request.time
+          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageId)).data.version == incoming().version;
+        allow update, delete: if false;
+      }
+    }
+
+    match /user_talks/{targetUserId}/messages/{messageId} {
+      allow get: if isVerified()
+        && isValidId(targetUserId)
+        && isValidId(messageId)
+        && existing().isVisible == true;
+      allow list: if isVerified()
+        && isValidId(targetUserId)
+        && existing().isVisible == true;
+      allow create: if isVerified()
+        && isValidId(targetUserId)
+        && isValidId(messageId)
+        && isValidTalkMessage(incoming(), targetUserId)
+        && incoming().authorId == request.auth.uid
+        && incoming().isVisible == true
+        && incoming().createdAt == request.time
+        && (!('messageType' in incoming()) || incoming().messageType == 'comment' || isStaff());
+      allow update: if false;
+      allow delete: if isVerified()
+        && isValidId(targetUserId)
+        && isValidId(messageId)
+        && (!('messageType' in existing()) || existing().messageType != 'decision')
+        && (
+          existing().authorId == request.auth.uid
+          || targetUserId == request.auth.uid
+          || isStaff()
+        );
+    }
+
+    match /roles/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isStaff());
+      allow list: if isVerified() && existing().role in ['editor', 'burocrata', 'administrador'];
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidWikiRole(incoming(), userId)
+        && incoming().assignedBy == userId
+        && incoming().updatedAt == request.time
+        && (
+          incoming().role == 'editor'
+          || (isBootstrappedAdmin() && incoming().role == 'administrador')
+        );
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidWikiRole(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().assignedBy == existing().assignedBy
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+          || (
+            isAdmin()
+            && incoming().assignedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'assignedBy', 'updatedAt'])
+          )
+          || (
+            isBureaucrat()
+            && existing().role != 'administrador'
+            && incoming().role in ['editor', 'burocrata']
+            && incoming().assignedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'assignedBy', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /wiki_config/{configId} {
+      allow get: if isVerified() && configId == 'settings';
+      allow list: if false;
+      allow create, update: if isStaff()
+        && configId == 'settings'
+        && isValidWikiConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /pages/{pageId} {
+      allow get: if isVerified()
+        && isValidId(pageId)
+        && (resource == null || existing().isPublished == true || existing().authorId == request.auth.uid || isStaff());
+      allow list: if isVerified()
+        && (existing().isPublished == true || existing().authorId == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(pageId)
+        && isValidWikiPage(incoming(), pageId)
+        && incoming().authorId == request.auth.uid
+        && incoming().lastEditorId == request.auth.uid
+        && incoming().version == 1
+        && incoming().isPublished == true
+        && (!('isLocked' in incoming()) || incoming().isLocked == false)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!isWikiGlobalEditRestricted() || isStaff())
+        && existsAfter(/databases/$(database)/documents/pages/$(pageId)/revisions/v1);
+      allow update: if isVerified()
+        && isValidId(pageId)
+        && isValidWikiPage(incoming(), pageId)
+        && incoming().authorId == existing().authorId
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastEditorId == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().version == existing().version + 1
+            && existsAfter(/databases/$(database)/documents/pages/$(pageId)/revisions/$('v' + string(incoming().version)))
+            && (isStaff() || ((!('isLocked' in existing()) || existing().isLocked == false) && !isWikiGlobalEditRestricted()))
+            && (!('isLocked' in incoming()) || ('isLocked' in existing() && incoming().isLocked == existing().isLocked) || (!('isLocked' in existing()) && incoming().isLocked == false))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'summary', 'language', 'lastEditorId', 'lastEditorName', 'version', 'updatedAt'
+            ])
+          )
+          || (
+            isStaff()
+            && incoming().version == existing().version
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'isLocked', 'lastEditorId', 'lastEditorName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified()
+        && isValidId(pageId)
+        && (existing().authorId == request.auth.uid || isStaff());
+
+      match /revisions/{revisionId} {
+        allow get: if isVerified()
+          && isValidId(pageId)
+          && isValidId(revisionId)
+          && get(/databases/$(database)/documents/pages/$(pageId)).data.isPublished == true;
+        allow list: if isVerified()
+          && existing().isPublished == true;
+        allow create: if isVerified()
+          && isValidId(pageId)
+          && isValidId(revisionId)
+          && isValidWikiRevision(incoming(), pageId, revisionId)
+          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.version == incoming().version
+          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.isPublished == incoming().isPublished;
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(pageId)
+          && isValidId(revisionId)
+          && !existsAfter(/databases/$(database)/documents/pages/$(pageId))
+          && (
+            get(/databases/$(database)/documents/pages/$(pageId)).data.authorId == request.auth.uid
+            || isStaff()
+          );
+      }
+    }
+  }
+}

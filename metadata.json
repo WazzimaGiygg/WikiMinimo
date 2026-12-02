@@ -1,0 +1,6 @@
+{
+  "name": "MinimoWiki",
+  "description": "Uma wiki mínima baseada em TypeScript e Firebase, com design inspirado na Wikipédia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

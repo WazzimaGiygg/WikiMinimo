@@ -1,0 +1,321 @@
+import { useRef, useState } from 'react';
+import { BLUEPRINT_LIMITS } from '../lib/firebase';
+import { SUPPORTED_LANGUAGES, type TranslationMessages } from '../lib/i18n';
+import { slugifyWikiTitle } from '../lib/wikiParser';
+import type { WikiPage } from '../types/wiki';
+import { WikiRenderer } from './WikiRenderer';
+
+interface WikiEditorProps {
+  mode: 'create' | 'edit';
+  initialTitle?: string;
+  activeLang: string;
+  msg: TranslationMessages;
+  existingPage?: WikiPage | null;
+  pagesBySlug: Map<string, WikiPage>;
+  onSave: (
+    title: string,
+    content: string,
+    summary: string,
+    language: string
+  ) => Promise<void>;
+  onCancel: () => void;
+  onNavigateSlug: (slug: string) => void;
+  onCreateMissingPage: (title: string) => void;
+}
+
+export function WikiEditor({
+  mode,
+  initialTitle = '',
+  activeLang,
+  msg,
+  existingPage,
+  pagesBySlug,
+  onSave,
+  onCancel,
+  onNavigateSlug,
+  onCreateMissingPage,
+}: WikiEditorProps) {
+  const [title, setTitle] = useState(existingPage?.title ?? initialTitle);
+  const [content, setContent] = useState(existingPage?.content ?? '');
+  const [summary, setSummary] = useState('');
+  const [language, setLanguage] = useState(
+    (existingPage?.language ?? activeLang).toUpperCase()
+  );
+  const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const previewSlug =
+    mode === 'edit' && existingPage
+      ? existingPage.slug
+      : slugifyWikiTitle(title || 'nova-pagina');
+
+  const languageOptions = SUPPORTED_LANGUAGES.some((l) => l.code === language)
+    ? SUPPORTED_LANGUAGES
+    : [
+        ...SUPPORTED_LANGUAGES,
+        { code: language as 'PT', label: language, locale: 'pt-BR' },
+      ];
+
+  const insertSnippet = (before: string, after = '', placeholder = '') => {
+    const el = textareaRef.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = content.slice(start, end) || placeholder;
+    const updated =
+      content.slice(0, start) + before + selected + after + content.slice(end);
+    setContent(updated.slice(0, BLUEPRINT_LIMITS.CONTENT_MAX));
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorPos = start + before.length + selected.length;
+      el.setSelectionRange(cursorPos, cursorPos);
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    if (!title.trim()) {
+      setErrorMessage('Informe um título para a página.');
+      return;
+    }
+    if (!content.trim()) {
+      setErrorMessage('Escreva o conteúdo do artigo antes de publicar.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(title, content, summary, language);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Não foi possível salvar a página.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="max-w-4xl space-y-6">
+      <div className="border-b border-[#A2A9B1] pb-2 flex flex-wrap items-baseline justify-between gap-4">
+        <h1 className="font-serif text-[1.9rem] font-normal text-[#202122]">
+          {mode === 'create'
+            ? msg.createNewPageTitle
+            : `${msg.editingPrefix}: ${existingPage?.title ?? title}`}
+        </h1>
+        <span className="text-xs font-mono text-[#54595D] tabular-nums">
+          /{previewSlug}
+        </span>
+      </div>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-4 py-3 text-sm"
+        >
+          {errorMessage}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div className="sm:col-span-3 space-y-1.5">
+          <label
+            htmlFor="wiki-title-input"
+            className="block text-xs font-semibold text-[#54595D]"
+          >
+            {msg.articleTitleLabel}
+          </label>
+          <input
+            id="wiki-title-input"
+            type="text"
+            value={title}
+            maxLength={BLUEPRINT_LIMITS.TITLE_MAX}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={msg.articleTitlePlaceholder}
+            className="w-full border border-[#A2A9B1] bg-white px-3.5 py-2.5 text-base font-serif text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="wiki-language-select"
+            className="block text-xs font-semibold text-[#54595D]"
+          >
+            {msg.articleLanguageLabel}
+          </label>
+          <select
+            id="wiki-language-select"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            className="w-full border border-[#A2A9B1] bg-white px-3 py-2.5 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+          >
+            {languageOptions.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.code} · {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="border border-[#A2A9B1] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAECF0] bg-[#F8F9FA] px-3 py-2">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('write')}
+              className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'write'
+                  ? 'bg-white text-[#202122] border border-[#A2A9B1]'
+                  : 'text-[#54595D] hover:text-[#202122]'
+              }`}
+            >
+              {msg.writeCodeTab}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('preview')}
+              className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'preview'
+                  ? 'bg-white text-[#202122] border border-[#A2A9B1]'
+                  : 'text-[#54595D] hover:text-[#202122]'
+              }`}
+            >
+              {msg.previewTab}
+            </button>
+          </div>
+
+          {activeTab === 'write' && (
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => insertSnippet('\n== ', ' ==\n', 'Seção')}
+                className="px-2.5 py-1 text-xs text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {msg.sectionBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => insertSnippet('**', '**', 'texto')}
+                className="px-2.5 py-1 text-xs font-semibold text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {msg.boldBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => insertSnippet('*', '*', 'texto')}
+                className="px-2.5 py-1 text-xs italic text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {msg.italicBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => insertSnippet('[[', ']]', 'Nome da Página')}
+                className="px-2.5 py-1 text-xs text-[#3366CC] hover:bg-[#EAECF0] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {msg.linkBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => insertSnippet('\n- ', '', 'Item da lista')}
+                className="px-2.5 py-1 text-xs text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {msg.listBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => insertSnippet('`', '`', 'código')}
+                className="px-2.5 py-1 text-xs font-mono text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {msg.codeBtn}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {activeTab === 'write' ? (
+          <textarea
+            ref={textareaRef}
+            value={content}
+            maxLength={BLUEPRINT_LIMITS.CONTENT_MAX}
+            onChange={(e) => setContent(e.target.value)}
+            rows={16}
+            placeholder={msg.editorPlaceholder}
+            className="w-full p-4 font-mono text-sm leading-relaxed text-[#202122] focus:outline-none resize-y min-h-[340px]"
+          />
+        ) : (
+          <div className="p-6 min-h-[340px]">
+            {content.trim() ? (
+              <WikiRenderer
+                content={content}
+                pagesBySlug={pagesBySlug}
+                onNavigateSlug={onNavigateSlug}
+                onCreateMissingPage={onCreateMissingPage}
+              />
+            ) : (
+              <p className="text-sm text-[#54595D] italic">
+                {msg.nothingToPreview}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="border-t border-[#EAECF0] bg-[#F8F9FA] px-3 py-1.5 flex items-center justify-between text-xs text-[#54595D] tabular-nums">
+          <span>{msg.linkHint}</span>
+          <span>
+            {content.length.toLocaleString('pt-BR')} /{' '}
+            {BLUEPRINT_LIMITS.CONTENT_MAX.toLocaleString('pt-BR')}{' '}
+            {msg.charactersLabel}
+          </span>
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <label
+          htmlFor="wiki-summary-input"
+          className="block text-xs font-semibold text-[#54595D]"
+        >
+          {msg.editSummaryLabel}
+        </label>
+        <input
+          id="wiki-summary-input"
+          type="text"
+          value={summary}
+          maxLength={BLUEPRINT_LIMITS.SUMMARY_MAX}
+          onChange={(e) => setSummary(e.target.value)}
+          placeholder={
+            mode === 'create'
+              ? msg.editSummaryCreatePlaceholder
+              : msg.editSummaryUpdatePlaceholder
+          }
+          className="w-full border border-[#A2A9B1] bg-white px-3.5 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+        />
+      </div>
+
+      <div className="flex items-center gap-3 pt-2">
+        <button
+          type="submit"
+          disabled={saving}
+          className="px-5 py-2.5 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          {saving
+            ? msg.saving
+            : mode === 'create'
+              ? msg.publishPage
+              : msg.saveChanges}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+          className="px-5 py-2.5 text-sm font-medium border border-[#A2A9B1] bg-[#F8F9FA] text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          {msg.cancel}
+        </button>
+      </div>
+    </form>
+  );
+}
