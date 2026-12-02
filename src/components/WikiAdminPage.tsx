@@ -1,16 +1,20 @@
 import type { User } from 'firebase/auth';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import {
   assignUserRole,
+  blockUserForDuration,
   deleteWikiPage,
   publishStaffDecision,
   saveWikiConfig,
   subscribeToAllRoles,
   subscribeToPageRevisions,
+  subscribeToUserBlocks,
   togglePageLock,
+  unblockUser,
 } from '../lib/wikiService';
 import type {
+  UserBlockRecord,
   WikiConfig,
   WikiPage,
   WikiRevision,
@@ -52,6 +56,17 @@ export function WikiAdminPage({
   const [decisionBody, setDecisionBody] = useState('');
   const [publishingDecision, setPublishingDecision] = useState(false);
 
+  const [activeBlocks, setActiveBlocks] = useState<UserBlockRecord[]>([]);
+  const [blockTarget, setBlockTarget] = useState<WikiRoleRecord | null>(null);
+  const [blockPreset, setBlockPreset] = useState<
+    '1h' | '24h' | '3d' | '7d' | '30d' | 'custom'
+  >('24h');
+  const [customAmount, setCustomAmount] = useState('48');
+  const [customUnit, setCustomUnit] = useState<'hours' | 'days'>('hours');
+  const [blockReason, setBlockReason] = useState('');
+  const [applyingBlock, setApplyingBlock] = useState(false);
+  const [unblockingUid, setUnblockingUid] = useState<string | null>(null);
+
   const [siteSubtitle, setSiteSubtitle] = useState(wikiConfig.siteSubtitle);
   const [welcomeNotice, setWelcomeNotice] = useState(wikiConfig.welcomeNotice);
   const [restrictEditsToStaff, setRestrictEditsToStaff] = useState(
@@ -74,7 +89,7 @@ export function WikiAdminPage({
 
   useEffect(() => {
     setRolesLoading(true);
-    const unsub = subscribeToAllRoles(
+    const unsubRoles = subscribeToAllRoles(
       (items) => {
         setRoles(items);
         setRolesLoading(false);
@@ -84,8 +99,27 @@ export function WikiAdminPage({
         setRolesLoading(false);
       }
     );
-    return () => unsub();
+    const unsubBlocks = subscribeToUserBlocks(
+      (items) => {
+        setActiveBlocks(items);
+      },
+      (err) => {
+        setAdminError(err.message);
+      }
+    );
+    return () => {
+      unsubRoles();
+      unsubBlocks();
+    };
   }, []);
+
+  const blocksByUid = useMemo(() => {
+    const map = new Map<string, UserBlockRecord>();
+    for (const b of activeBlocks) {
+      map.set(b.uid, b);
+    }
+    return map;
+  }, [activeBlocks]);
 
   const isAdmin = userRole === 'administrador';
   const lockedPagesCount = pages.filter((p) => p.isLocked).length;
@@ -165,6 +199,95 @@ export function WikiAdminPage({
       );
     } finally {
       setPublishingDecision(false);
+    }
+  };
+
+  const resolveBlockDuration = (): { ms: number; label: string } | null => {
+    switch (blockPreset) {
+      case '1h':
+        return { ms: 60 * 60 * 1000, label: '1 hora' };
+      case '24h':
+        return { ms: 24 * 60 * 60 * 1000, label: '24 horas' };
+      case '3d':
+        return { ms: 3 * 24 * 60 * 60 * 1000, label: '3 dias' };
+      case '7d':
+        return { ms: 7 * 24 * 60 * 60 * 1000, label: '7 dias' };
+      case '30d':
+        return { ms: 30 * 24 * 60 * 60 * 1000, label: '30 dias' };
+      case 'custom': {
+        const parsed = Number(customAmount);
+        if (!Number.isFinite(parsed) || parsed <= 0) return null;
+        const whole = Math.floor(parsed);
+        if (whole <= 0) return null;
+        if (customUnit === 'hours') {
+          const hours = Math.min(whole, 3650 * 24);
+          return {
+            ms: hours * 60 * 60 * 1000,
+            label: `${hours} ${hours === 1 ? 'hora' : 'horas'}`,
+          };
+        }
+        const days = Math.min(whole, 3650);
+        return {
+          ms: days * 24 * 60 * 60 * 1000,
+          label: `${days} ${days === 1 ? 'dia' : 'dias'}`,
+        };
+      }
+    }
+  };
+
+  const handleApplyBlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!blockTarget) return;
+    setAdminError(null);
+    setAdminStatus(null);
+    const duration = resolveBlockDuration();
+    if (!duration) {
+      setAdminError('Informe uma duração numérica válida maior que zero.');
+      return;
+    }
+    setApplyingBlock(true);
+    try {
+      await blockUserForDuration(
+        user,
+        userRole,
+        blockTarget,
+        duration.ms,
+        duration.label,
+        blockReason
+      );
+      setAdminStatus(
+        `${blockTarget.displayName} bloqueado(a) temporariamente por ${duration.label}, com aviso registrado na página de discussão.`
+      );
+      setBlockTarget(null);
+      setBlockReason('');
+    } catch (err) {
+      setAdminError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível aplicar o bloqueio temporário.'
+      );
+    } finally {
+      setApplyingBlock(false);
+    }
+  };
+
+  const handleUnblockUser = async (target: WikiRoleRecord) => {
+    setAdminError(null);
+    setAdminStatus(null);
+    setUnblockingUid(target.uid);
+    try {
+      await unblockUser(user, userRole, target);
+      setAdminStatus(
+        `Bloqueio de ${target.displayName} encerrado e registrado na página de discussão.`
+      );
+    } catch (err) {
+      setAdminError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível remover o bloqueio do usuário.'
+      );
+    } finally {
+      setUnblockingUid(null);
     }
   };
 
@@ -267,7 +390,7 @@ export function WikiAdminPage({
         </div>
       )}
 
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <section className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
           <p className="text-xs text-[#54595D]">Artigos publicados</p>
           <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
@@ -284,6 +407,12 @@ export function WikiAdminPage({
           <p className="text-xs text-[#54595D]">Usuários registrados</p>
           <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
             {roles.length}
+          </p>
+        </div>
+        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
+          <p className="text-xs text-[#54595D]">Bloqueios ativos</p>
+          <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
+            {activeBlocks.length}
           </p>
         </div>
       </section>
@@ -374,13 +503,13 @@ export function WikiAdminPage({
               <thead>
                 <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
                   <th className="py-2.5 px-4">Colaborador</th>
-                  <th className="py-2.5 px-4">Identificador</th>
                   <th className="py-2.5 px-4">Cargo atual</th>
+                  <th className="py-2.5 px-4">Bloqueio</th>
                   <th className="py-2.5 px-4 text-right whitespace-nowrap">
                     Atribuir cargo
                   </th>
                   <th className="py-2.5 px-4 text-right whitespace-nowrap">
-                    Decisão
+                    Ações
                   </th>
                 </tr>
               </thead>
@@ -389,22 +518,52 @@ export function WikiAdminPage({
                   const isSelf = r.uid === user.uid;
                   const canManageTarget =
                     !isSelf && (isAdmin || r.role !== 'administrador');
+                  const canBlockTarget =
+                    !isSelf &&
+                    (isAdmin
+                      ? r.role !== 'administrador'
+                      : r.role === 'editor');
+                  const activeBlock = blocksByUid.get(r.uid) ?? null;
 
                   return (
                     <tr key={r.uid} className="hover:bg-[#F8F9FA]/60">
                       <td className="py-2.5 px-4 text-[#202122]">
-                        {r.displayName}
-                        {isSelf && (
-                          <span className="text-xs text-[#54595D] ml-1.5">
-                            (você)
-                          </span>
-                        )}
+                        <div>
+                          {r.displayName}
+                          {isSelf && (
+                            <span className="text-xs text-[#54595D] ml-1.5">
+                              (você)
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-mono text-[11px] text-[#54595D] tabular-nums">
+                          {r.uid.slice(0, 12)}…
+                        </div>
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-xs text-[#54595D] tabular-nums">
-                        {r.uid.slice(0, 10)}…
-                      </td>
-                      <td className="py-2.5 px-4 text-[#202122]">
+                      <td className="py-2.5 px-4 text-[#202122] whitespace-nowrap">
                         {ROLE_LABELS[r.role]}
+                      </td>
+                      <td className="py-2.5 px-4 text-xs">
+                        {activeBlock ? (
+                          <div className="space-y-0.5">
+                            <span className="font-medium text-[#BA0000]">
+                              Bloqueado ({activeBlock.durationLabel})
+                            </span>
+                            <div className="text-[#54595D] tabular-nums">
+                              Até{' '}
+                              {activeBlock.blockedUntil
+                                ? activeBlock.blockedUntil
+                                    .toDate()
+                                    .toLocaleString('pt-BR', {
+                                      dateStyle: 'short',
+                                      timeStyle: 'short',
+                                    })
+                                : '—'}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-[#54595D]">Ativo</span>
+                        )}
                       </td>
                       <td className="py-2.5 px-4 text-right whitespace-nowrap">
                         {canManageTarget ? (
@@ -434,10 +593,39 @@ export function WikiAdminPage({
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                      <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
+                        {canBlockTarget && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDecisionTarget(null);
+                                setBlockTarget(r);
+                                setBlockPreset('24h');
+                                setBlockReason(activeBlock?.reason ?? '');
+                              }}
+                              className="text-xs text-[#BA0000] hover:underline cursor-pointer"
+                            >
+                              {activeBlock ? 'Alterar bloqueio' : 'Bloquear'}
+                            </button>
+                            {activeBlock && (
+                              <button
+                                type="button"
+                                disabled={unblockingUid === r.uid}
+                                onClick={() => void handleUnblockUser(r)}
+                                className="text-xs text-[#3366CC] hover:underline disabled:opacity-50 cursor-pointer"
+                              >
+                                {unblockingUid === r.uid
+                                  ? 'Removendo...'
+                                  : 'Desbloquear'}
+                              </button>
+                            )}
+                          </>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
+                            setBlockTarget(null);
                             setDecisionTarget(r);
                             setDecisionTopic('');
                             setDecisionBody('');
@@ -498,6 +686,117 @@ export function WikiAdminPage({
                 type="button"
                 disabled={publishingDecision}
                 onClick={() => setDecisionTarget(null)}
+                className="px-4 py-2 text-sm font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
+
+        {blockTarget && (
+          <form
+            onSubmit={(e) => void handleApplyBlock(e)}
+            className="border border-[#BA0000]/40 bg-[#F8F9FA] p-5 max-w-2xl space-y-4"
+          >
+            <div className="flex items-baseline justify-between gap-4">
+              <h3 className="font-serif text-lg font-normal text-[#202122]">
+                Bloqueio temporário para {blockTarget.displayName}
+              </h3>
+              <span className="text-xs text-[#54595D]">
+                Impede edições e comentários até expirar
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="block-duration-select"
+                className="block text-xs font-semibold text-[#54595D]"
+              >
+                Duração do bloqueio
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  id="block-duration-select"
+                  value={blockPreset}
+                  onChange={(e) =>
+                    setBlockPreset(
+                      e.target.value as
+                        | '1h'
+                        | '24h'
+                        | '3d'
+                        | '7d'
+                        | '30d'
+                        | 'custom'
+                    )
+                  }
+                  className="border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                >
+                  <option value="1h">1 hora</option>
+                  <option value="24h">24 horas</option>
+                  <option value="3d">3 dias</option>
+                  <option value="7d">7 dias</option>
+                  <option value="30d">30 dias</option>
+                  <option value="custom">Duração personalizada</option>
+                </select>
+
+                {blockPreset === 'custom' && (
+                  <>
+                    <input
+                      type="number"
+                      min={1}
+                      max={3650}
+                      value={customAmount}
+                      onChange={(e) => setCustomAmount(e.target.value)}
+                      aria-label="Quantidade de tempo"
+                      className="w-24 border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                    />
+                    <select
+                      value={customUnit}
+                      onChange={(e) =>
+                        setCustomUnit(e.target.value as 'hours' | 'days')
+                      }
+                      aria-label="Unidade de tempo"
+                      className="border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                    >
+                      <option value="hours">horas</option>
+                      <option value="days">dias</option>
+                    </select>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="block-reason-input"
+                className="block text-xs font-semibold text-[#54595D]"
+              >
+                Motivo do bloqueio
+              </label>
+              <textarea
+                id="block-reason-input"
+                value={blockReason}
+                maxLength={BLUEPRINT_LIMITS.BLOCK_REASON_MAX}
+                onChange={(e) => setBlockReason(e.target.value)}
+                rows={3}
+                placeholder="Descreva o motivo do bloqueio (será exibido ao usuário e registrado permanentemente na discussão)..."
+                className="w-full border border-[#A2A9B1] bg-white p-3 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+              />
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="submit"
+                disabled={applyingBlock}
+                className="px-4 py-2 text-sm font-medium bg-[#BA0000] text-white hover:bg-[#8B0000] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {applyingBlock ? 'Aplicando...' : 'Aplicar bloqueio temporário'}
+              </button>
+              <button
+                type="button"
+                disabled={applyingBlock}
+                onClick={() => setBlockTarget(null)}
                 className="px-4 py-2 text-sm font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Cancelar

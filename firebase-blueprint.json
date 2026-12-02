@@ -426,6 +426,77 @@
         "isPublished",
         "createdAt"
       ]
+    },
+    "UserBlock": {
+      "title": "UserBlock",
+      "description": "Timed moderation block restricting a user from creating, editing, or deleting Wiki content until blockedUntil expires.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target user UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the blocked user."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Moderation reason for the timed block."
+        },
+        "durationLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Human-readable block duration label."
+        },
+        "blockedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator or bureaucrat who applied the block."
+        },
+        "blockedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the moderator who applied the block."
+        },
+        "blockedUntil": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiration timestamp after which the timed block ends."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when the block record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest block update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "reason",
+        "durationLabel",
+        "blockedBy",
+        "blockedByName",
+        "blockedUntil",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -444,6 +515,10 @@
     "/roles/{userId}": {
       "schema": { "$ref": "#/entities/WikiRole" },
       "description": "Trusted Wiki RBAC role assignments (editor, burocrata, administrador)."
+    },
+    "/user_blocks/{userId}": {
+      "schema": { "$ref": "#/entities/UserBlock" },
+      "description": "Timed user blocks enforced server-side in Firestore Security Rules."
     },
     "/wiki_config/{configId}": {
       "schema": { "$ref": "#/entities/WikiConfig" },

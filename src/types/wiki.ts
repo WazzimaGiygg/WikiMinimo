@@ -43,6 +43,18 @@ export interface WikiRoleRecord {
   updatedAt: Timestamp | null;
 }
 
+export interface UserBlockRecord {
+  uid: string;
+  displayName: string;
+  reason: string;
+  durationLabel: string;
+  blockedBy: string;
+  blockedByName: string;
+  blockedUntil: Timestamp | null;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
 export interface WikiConfig {
   siteSubtitle: string;
   welcomeNotice: string;

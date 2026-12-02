@@ -13,6 +13,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
   writeBatch,
@@ -30,6 +31,7 @@ import { slugifyWikiTitle } from './wikiParser';
 import type {
   TalkMessage,
   UserAccount,
+  UserBlockRecord,
   UserEditRecord,
   WikiConfig,
   WikiPage,
@@ -516,6 +518,234 @@ export async function assignUserRole(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export function isUserBlockActive(block: UserBlockRecord | null): boolean {
+  if (!block || !block.blockedUntil) return false;
+  return block.blockedUntil.toMillis() > Date.now();
+}
+
+function parseUserBlockDoc(
+  uid: string,
+  data: Record<string, unknown>
+): UserBlockRecord {
+  return {
+    uid: String(data.uid ?? uid),
+    displayName: String(data.displayName ?? 'Colaborador'),
+    reason: String(data.reason ?? ''),
+    durationLabel: String(data.durationLabel ?? ''),
+    blockedBy: String(data.blockedBy ?? ''),
+    blockedByName: String(data.blockedByName ?? ''),
+    blockedUntil: (data.blockedUntil as Timestamp | null) ?? null,
+    createdAt: (data.createdAt as Timestamp | null) ?? null,
+    updatedAt: (data.updatedAt as Timestamp | null) ?? null,
+  };
+}
+
+export function subscribeToMyBlock(
+  uid: string,
+  onData: (block: UserBlockRecord | null) => void,
+  onError?: (err: Error) => void
+): () => void {
+  const path = `user_blocks/${uid}`;
+  return onSnapshot(
+    doc(db, 'user_blocks', uid),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      const parsed = parseUserBlockDoc(
+        uid,
+        snap.data() as Record<string, unknown>
+      );
+      onData(isUserBlockActive(parsed) ? parsed : null);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.GET, path);
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) onError(wrapped);
+      }
+    }
+  );
+}
+
+export function subscribeToUserBlocks(
+  onData: (blocks: UserBlockRecord[]) => void,
+  onError?: (err: Error) => void
+): () => void {
+  const blocksQuery = query(
+    collection(db, 'user_blocks'),
+    where('blockedUntil', '>', Timestamp.fromMillis(0))
+  );
+
+  return onSnapshot(
+    blocksQuery,
+    (snapshot) => {
+      const items: UserBlockRecord[] = snapshot.docs
+        .map((d) =>
+          parseUserBlockDoc(d.id, d.data() as Record<string, unknown>)
+        )
+        .filter((b) => isUserBlockActive(b));
+      items.sort((a, b) => {
+        const tA = a.blockedUntil ? a.blockedUntil.toMillis() : 0;
+        const tB = b.blockedUntil ? b.blockedUntil.toMillis() : 0;
+        return tB - tA;
+      });
+      onData(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'user_blocks');
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) onError(wrapped);
+      }
+    }
+  );
+}
+
+export async function blockUserForDuration(
+  actor: User,
+  actorRole: WikiRoleName,
+  target: WikiRoleRecord,
+  durationMs: number,
+  rawDurationLabel: string,
+  rawReason: string
+): Promise<void> {
+  const reason = clampString(rawReason, BLUEPRINT_LIMITS.BLOCK_REASON_MAX);
+  const durationLabel = clampString(
+    rawDurationLabel,
+    BLUEPRINT_LIMITS.BLOCK_DURATION_LABEL_MAX
+  );
+
+  if (!reason) {
+    throw new Error('Informe o motivo do bloqueio temporário.');
+  }
+  if (!durationLabel || !Number.isFinite(durationMs) || durationMs <= 0) {
+    throw new Error('Informe uma duração válida para o bloqueio.');
+  }
+
+  const maxMs = 3650 * 24 * 60 * 60 * 1000;
+  const clampedDurationMs = Math.min(durationMs, maxMs);
+  // Add small buffer (5s) so client timestamp stays strictly > server request.time
+  const blockedUntilDate = new Date(Date.now() + clampedDurationMs + 5000);
+  const blockedUntil = Timestamp.fromDate(blockedUntilDate);
+
+  const actorName = getSafeAuthorName(actor);
+  const targetName =
+    clampString(target.displayName, BLUEPRINT_LIMITS.DISPLAY_NAME_MAX) ||
+    'Colaborador';
+  const blockRef = doc(db, 'user_blocks', target.uid);
+  const messageId = createUniqueMessageId('dec');
+  const talkRef = doc(db, 'user_talks', target.uid, 'messages', messageId);
+
+  let existingCreatedAt: Timestamp | null = null;
+  try {
+    const snap = await getDoc(blockRef);
+    if (snap.exists()) {
+      existingCreatedAt = (snap.data().createdAt as Timestamp | null) ?? null;
+    }
+  } catch {
+    // Proceed cleanly if doc does not exist
+  }
+
+  const batch = writeBatch(db);
+  if (existingCreatedAt) {
+    batch.update(blockRef, {
+      displayName: targetName,
+      reason,
+      durationLabel,
+      blockedBy: actor.uid,
+      blockedByName: actorName,
+      blockedUntil,
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.set(blockRef, {
+      uid: target.uid,
+      displayName: targetName,
+      reason,
+      durationLabel,
+      blockedBy: actor.uid,
+      blockedByName: actorName,
+      blockedUntil,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  const formattedExpiry = blockedUntilDate.toLocaleString('pt-BR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+
+  batch.set(talkRef, {
+    targetUserId: target.uid,
+    authorId: actor.uid,
+    authorName: actorName,
+    topic: clampString(
+      `Bloqueio temporário (${durationLabel})`,
+      BLUEPRINT_LIMITS.TALK_TOPIC_MAX
+    ),
+    body: clampString(
+      `**Decisão administrativa (${ROLE_DISPLAY_PT[actorRole]}):** ${actorName}\n\nSua conta foi bloqueada temporariamente por **${durationLabel}** (até **${formattedExpiry}**).\n\n**Motivo:** ${reason}\n\nDurante o bloqueio, não é possível criar, editar ou excluir páginas ou publicar mensagens de discussão.`,
+      BLUEPRINT_LIMITS.TALK_BODY_MAX
+    ),
+    isVisible: true,
+    messageType: 'decision',
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.WRITE,
+      `user_blocks/${target.uid}`
+    );
+  }
+}
+
+export async function unblockUser(
+  actor: User,
+  actorRole: WikiRoleName,
+  target: WikiRoleRecord
+): Promise<void> {
+  const actorName = getSafeAuthorName(actor);
+  const blockRef = doc(db, 'user_blocks', target.uid);
+  const messageId = createUniqueMessageId('dec');
+  const talkRef = doc(db, 'user_talks', target.uid, 'messages', messageId);
+
+  const batch = writeBatch(db);
+  batch.delete(blockRef);
+  batch.set(talkRef, {
+    targetUserId: target.uid,
+    authorId: actor.uid,
+    authorName: actorName,
+    topic: clampString(
+      'Desbloqueio de conta',
+      BLUEPRINT_LIMITS.TALK_TOPIC_MAX
+    ),
+    body: clampString(
+      `**Decisão administrativa (${ROLE_DISPLAY_PT[actorRole]}):** ${actorName}\n\nO bloqueio temporário da sua conta foi encerrado antecipadamente. As permissões de edição normais foram restabelecidas.`,
+      BLUEPRINT_LIMITS.TALK_BODY_MAX
+    ),
+    isVisible: true,
+    messageType: 'decision',
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.DELETE,
+      `user_blocks/${target.uid}`
+    );
   }
 }
 

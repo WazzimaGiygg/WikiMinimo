@@ -197,6 +197,12 @@ export interface TranslationMessages {
   deletingAccount: string;
   openPrivacyPolicyBtn: string;
   openTermsBtn: string;
+  // User timed blocks
+  blockedAccountTitle: string;
+  blockedAccountNotice: string;
+  blockedUntilLabel: string;
+  blockedReasonLabel: string;
+  blockedByLabel: string;
 }
 
 const PT: TranslationMessages = {
@@ -363,6 +369,12 @@ const PT: TranslationMessages = {
   deletingAccount: 'Excluindo conta...',
   openPrivacyPolicyBtn: 'Ler Política de Privacidade',
   openTermsBtn: 'Ler Termos e Marco Civil',
+  blockedAccountTitle: 'Conta bloqueada temporariamente',
+  blockedAccountNotice:
+    'Sua conta está impedida de criar, editar ou excluir artigos e publicar mensagens de discussão até o término do prazo abaixo.',
+  blockedUntilLabel: 'Bloqueio válido até',
+  blockedReasonLabel: 'Motivo',
+  blockedByLabel: 'Aplicado por',
 };
 
 const EN: TranslationMessages = {
@@ -529,6 +541,12 @@ const EN: TranslationMessages = {
   deletingAccount: 'Deleting account...',
   openPrivacyPolicyBtn: 'Read Privacy Policy',
   openTermsBtn: 'Read Terms & Legal Notice',
+  blockedAccountTitle: 'Account temporarily blocked',
+  blockedAccountNotice:
+    'Your account is temporarily restricted from creating, editing, or deleting articles and posting talk messages until the expiration time below.',
+  blockedUntilLabel: 'Blocked until',
+  blockedReasonLabel: 'Reason',
+  blockedByLabel: 'Applied by',
 };
 
 const ES: TranslationMessages = {
@@ -635,6 +653,9 @@ const ES: TranslationMessages = {
   userPrivacyTab: 'Privacidad y Datos',
   exportMyDataBtn: 'Exportar mis datos (JSON)',
   deleteAccountBtn: 'Eliminar mi cuenta y perfil',
+  blockedAccountTitle: 'Cuenta bloqueada temporalmente',
+  blockedUntilLabel: 'Bloqueo válido hasta',
+  blockedReasonLabel: 'Motivo',
 };
 
 const FR: TranslationMessages = {
@@ -698,6 +719,9 @@ const FR: TranslationMessages = {
   userPrivacyTab: 'Confidentialité et Données',
   exportMyDataBtn: 'Exporter mes données (JSON)',
   deleteAccountBtn: 'Supprimer mon compte et profil',
+  blockedAccountTitle: 'Compte temporairement bloqué',
+  blockedUntilLabel: 'Bloqué jusqu’au',
+  blockedReasonLabel: 'Motif',
 };
 
 const DE: TranslationMessages = {

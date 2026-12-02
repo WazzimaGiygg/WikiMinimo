@@ -6,6 +6,7 @@ import { WikiRenderer } from './WikiRenderer';
 interface WikiHistoryProps {
   page: WikiPage;
   pagesBySlug: Map<string, WikiPage>;
+  canRestore?: boolean;
   onRestore: (revision: WikiRevision) => Promise<void>;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string) => void;
@@ -26,6 +27,7 @@ function formatTimestamp(ts: WikiRevision['createdAt']): string {
 export function WikiHistory({
   page,
   pagesBySlug,
+  canRestore = true,
   onRestore,
   onNavigateSlug,
   onCreateMissingPage,
@@ -111,7 +113,7 @@ export function WikiHistory({
                     >
                       {selectedRevision?.id === rev.id ? 'Ocultar' : 'Ver'}
                     </button>
-                    {rev.version !== page.version && (
+                    {canRestore && rev.version !== page.version && (
                       <button
                         type="button"
                         disabled={restoringVersion === rev.version}

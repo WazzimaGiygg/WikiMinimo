@@ -24,6 +24,7 @@ import { WikiRenderer } from './WikiRenderer';
 interface WikiUserPageProps {
   user: User;
   userRole: WikiRoleName;
+  isBlocked?: boolean;
   activeLang: string;
   msg: TranslationMessages;
   pages: WikiPage[];
@@ -70,6 +71,7 @@ function formatDateTime(
 export function WikiUserPage({
   user,
   userRole,
+  isBlocked = false,
   activeLang,
   msg,
   pages,
@@ -394,7 +396,7 @@ export function WikiUserPage({
             <h2 className="font-serif text-[1.45rem] font-normal text-[#202122]">
               {msg.personalPageHeading}
             </h2>
-            {!editingBio && (
+            {!editingBio && !isBlocked && (
               <button
                 type="button"
                 onClick={() => {
@@ -493,7 +495,8 @@ export function WikiUserPage({
                         <h3 className="font-serif text-lg font-normal text-[#202122]">
                           {m.topic}
                         </h3>
-                        {!isDecision &&
+                        {!isBlocked &&
+                          !isDecision &&
                           (m.authorId === user.uid ||
                             m.targetUserId === user.uid ||
                             isStaff) && (
@@ -544,43 +547,51 @@ export function WikiUserPage({
               {msg.newTalkTopicTitle}
             </h3>
 
-            {talkError && (
-              <div
-                role="alert"
-                className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2.5 text-xs"
-              >
-                {talkError}
-              </div>
-            )}
+            {isBlocked ? (
+              <p className="text-sm text-[#8B0000] leading-relaxed">
+                {msg.blockedAccountNotice}
+              </p>
+            ) : (
+              <>
+                {talkError && (
+                  <div
+                    role="alert"
+                    className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2.5 text-xs"
+                  >
+                    {talkError}
+                  </div>
+                )}
 
-            <form
-              onSubmit={(e) => void handlePostTalk(e)}
-              className="space-y-3"
-            >
-              <input
-                type="text"
-                value={talkTopic}
-                maxLength={BLUEPRINT_LIMITS.TALK_TOPIC_MAX}
-                onChange={(e) => setTalkTopic(e.target.value)}
-                placeholder={msg.talkTopicPlaceholder}
-                className="w-full border border-[#A2A9B1] bg-white px-3.5 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
-              />
-              <textarea
-                value={talkBody}
-                maxLength={BLUEPRINT_LIMITS.TALK_BODY_MAX}
-                onChange={(e) => setTalkBody(e.target.value)}
-                rows={4}
-                placeholder={msg.talkBodyPlaceholder}
-                className="w-full border border-[#A2A9B1] bg-white p-3.5 font-mono text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
-              />
-              <button
-                type="submit"
-                disabled={postingTalk}
-                className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {postingTalk ? msg.postingMessage : msg.postMessage}
-              </button>
-            </form>
+                <form
+                  onSubmit={(e) => void handlePostTalk(e)}
+                  className="space-y-3"
+                >
+                  <input
+                    type="text"
+                    value={talkTopic}
+                    maxLength={BLUEPRINT_LIMITS.TALK_TOPIC_MAX}
+                    onChange={(e) => setTalkTopic(e.target.value)}
+                    placeholder={msg.talkTopicPlaceholder}
+                    className="w-full border border-[#A2A9B1] bg-white px-3.5 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+                  />
+                  <textarea
+                    value={talkBody}
+                    maxLength={BLUEPRINT_LIMITS.TALK_BODY_MAX}
+                    onChange={(e) => setTalkBody(e.target.value)}
+                    rows={4}
+                    placeholder={msg.talkBodyPlaceholder}
+                    className="w-full border border-[#A2A9B1] bg-white p-3.5 font-mono text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={postingTalk}
+                    className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {postingTalk ? msg.postingMessage : msg.postMessage}
+                  </button>
+                </form>
+              </>
+            )}
           </section>
         </div>
       )}

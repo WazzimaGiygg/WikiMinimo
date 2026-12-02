@@ -1,5 +1,5 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { FileText, LifeBuoy, Lock, Unlock } from 'lucide-react';
+import { FileText, LifeBuoy, Lock, ShieldAlert, Unlock } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WikiAdminPage } from './components/WikiAdminPage';
 import { WikiEditor } from './components/WikiEditor';
@@ -36,7 +36,9 @@ import {
   createWikiPage,
   DEFAULT_WIKI_CONFIG,
   deleteWikiPage,
+  isUserBlockActive,
   seedFirstWikiArticle,
+  subscribeToMyBlock,
   subscribeToMyRole,
   subscribeToPageRevisions,
   subscribeToWikiConfig,
@@ -46,6 +48,7 @@ import {
   updateWikiPage,
 } from './lib/wikiService';
 import type {
+  UserBlockRecord,
   ViewMode,
   WikiConfig,
   WikiPage,
@@ -375,6 +378,8 @@ export default function App() {
   );
 
   const [userRole, setUserRole] = useState<WikiRoleName>('editor');
+  const [myBlock, setMyBlock] = useState<UserBlockRecord | null>(null);
+  const [blockTick, setBlockTick] = useState(0);
   const [wikiConfig, setWikiConfig] = useState<WikiConfig>(DEFAULT_WIKI_CONFIG);
   const [configLoaded, setConfigLoaded] = useState(false);
   const [pages, setPages] = useState<WikiPage[]>([]);
@@ -471,6 +476,7 @@ export default function App() {
       } else {
         setShowFirstWelcome(false);
         setUserRole('editor');
+        setMyBlock(null);
         setWikiConfig(DEFAULT_WIKI_CONFIG);
         setConfigLoaded(false);
         setPages([]);
@@ -506,6 +512,12 @@ export default function App() {
       (err) => setAsyncError(err)
     );
 
+    const unsubBlock = subscribeToMyBlock(
+      user.uid,
+      (block) => setMyBlock(block),
+      (err) => setAsyncError(err)
+    );
+
     const unsubConfig = subscribeToWikiConfig(
       (config) => {
         setWikiConfig(config);
@@ -517,12 +529,36 @@ export default function App() {
     return () => {
       unsubPages();
       unsubRole();
+      unsubBlock();
       unsubConfig();
     };
   }, [authReady, user]);
 
+  useEffect(() => {
+    if (!myBlock?.blockedUntil) return;
+    const remainingMs = myBlock.blockedUntil.toMillis() - Date.now();
+    if (remainingMs <= 0) return;
+    const timerDelay = Math.min(remainingMs + 500, 2_147_483_647);
+    const timer = window.setTimeout(() => {
+      setBlockTick((t) => t + 1);
+    }, timerDelay);
+    return () => window.clearTimeout(timer);
+  }, [myBlock, blockTick]);
+
   const isStaff = userRole === 'administrador' || userRole === 'burocrata';
-  const canCreatePages = !wikiConfig.restrictEditsToStaff || isStaff;
+  const isBlocked = useMemo(() => {
+    void blockTick;
+    return isUserBlockActive(myBlock);
+  }, [myBlock, blockTick]);
+  const canCreatePages =
+    !isBlocked && (!wikiConfig.restrictEditsToStaff || isStaff);
+
+  useEffect(() => {
+    if (isBlocked && (mode === 'create' || mode === 'edit')) {
+      setMode('read');
+      setStatusNotice(msg.blockedAccountNotice);
+    }
+  }, [isBlocked, mode, msg.blockedAccountNotice]);
 
   useEffect(() => {
     if (
@@ -834,6 +870,10 @@ export default function App() {
   };
 
   const startCreatePage = (initialTitle = '', initialCategory = '') => {
+    if (isBlocked) {
+      setStatusNotice(msg.blockedAccountNotice);
+      return;
+    }
     if (!canCreatePages) {
       setStatusNotice(msg.createRestrictedNotice);
       return;
@@ -870,7 +910,10 @@ export default function App() {
     summary: string,
     language: string
   ) => {
-    if (!user) return;
+    if (!user || isBlocked) {
+      if (isBlocked) setStatusNotice(msg.blockedAccountNotice);
+      return;
+    }
     const slug = await createWikiPage(user, title, content, summary, language);
     navigateToSlug(slug);
   };
@@ -881,7 +924,10 @@ export default function App() {
     summary: string,
     language: string
   ) => {
-    if (!user || !selectedPage) return;
+    if (!user || !selectedPage || isBlocked) {
+      if (isBlocked) setStatusNotice(msg.blockedAccountNotice);
+      return;
+    }
     await updateWikiPage(
       user,
       selectedPage,
@@ -895,7 +941,10 @@ export default function App() {
   };
 
   const handleRestoreRevision = async (revision: WikiRevision) => {
-    if (!user || !selectedPage) return;
+    if (!user || !selectedPage || isBlocked) {
+      if (isBlocked) setStatusNotice(msg.blockedAccountNotice);
+      return;
+    }
     await updateWikiPage(
       user,
       selectedPage,
@@ -909,7 +958,7 @@ export default function App() {
   };
 
   const handleDeleteCurrentPage = async () => {
-    if (!selectedPage) return;
+    if (!selectedPage || isBlocked) return;
     setDeleting(true);
     try {
       const revisions = await new Promise<WikiRevision[]>((resolve, reject) => {
@@ -945,7 +994,7 @@ export default function App() {
   };
 
   const handleToggleLockCurrentPage = async () => {
-    if (!user || !selectedPage || !isStaff) return;
+    if (!user || !selectedPage || !isStaff || isBlocked) return;
     setTogglingLock(true);
     setStatusNotice(null);
     const nextLocked = !selectedPage.isLocked;
@@ -962,7 +1011,7 @@ export default function App() {
   };
 
   const handleQuickAddCategory = async (rawCategoryName: string) => {
-    if (!user || !selectedPage) return;
+    if (!user || !selectedPage || isBlocked) return;
     const { content: nextContent, categoryName } = addCategoryToContent(
       selectedPage.content,
       rawCategoryName
@@ -1078,11 +1127,14 @@ export default function App() {
   }
 
   const canEditSelected =
+    !isBlocked &&
     selectedPage !== null &&
     (isStaff || (!selectedPage.isLocked && !wikiConfig.restrictEditsToStaff));
 
   const canDeleteSelected =
-    selectedPage !== null && (selectedPage.authorId === user.uid || isStaff);
+    !isBlocked &&
+    selectedPage !== null &&
+    (selectedPage.authorId === user.uid || isStaff);
 
   return (
     <div className="min-h-screen bg-white text-[#202122] flex flex-col">
@@ -1383,6 +1435,33 @@ export default function App() {
         </aside>
 
         <main className="flex-1 min-w-0">
+          {isBlocked && myBlock && (
+            <section
+              role="alert"
+              className="max-w-4xl mb-6 border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-5 py-4 space-y-2"
+            >
+              <div className="flex items-center gap-2 font-serif text-lg font-normal">
+                <ShieldAlert className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <h2>{msg.blockedAccountTitle}</h2>
+              </div>
+              <p className="text-sm text-[#202122] leading-relaxed">
+                {msg.blockedAccountNotice}
+              </p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#202122] tabular-nums">
+                <span>
+                  <strong>{msg.blockedUntilLabel}:</strong>{' '}
+                  {formatDateTime(myBlock.blockedUntil, locale)}
+                </span>
+                <span>
+                  <strong>{msg.blockedByLabel}:</strong> {myBlock.blockedByName}
+                </span>
+                <span>
+                  <strong>{msg.blockedReasonLabel}:</strong> {myBlock.reason}
+                </span>
+              </div>
+            </section>
+          )}
+
           {showFirstWelcome && (
             <section
               role="status"
@@ -1422,7 +1501,7 @@ export default function App() {
             </div>
           )}
 
-          {mode === 'create' && (
+          {mode === 'create' && canCreatePages && (
             <WikiEditor
               mode="create"
               initialTitle={draftInitialTitle}
@@ -1442,6 +1521,7 @@ export default function App() {
             <WikiUserPage
               user={user}
               userRole={userRole}
+              isBlocked={isBlocked}
               activeLang={urlLangState.lang}
               msg={msg}
               pages={pages}
@@ -1976,6 +2056,7 @@ export default function App() {
               <WikiHistory
                 page={selectedPage}
                 pagesBySlug={pagesBySlug}
+                canRestore={canEditSelected}
                 onRestore={handleRestoreRevision}
                 onNavigateSlug={navigateToSlug}
                 onCreateMissingPage={startCreatePage}
