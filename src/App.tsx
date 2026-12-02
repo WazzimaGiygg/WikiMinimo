@@ -1,5 +1,5 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { FileText } from 'lucide-react';
+import { FileText, Lock, Unlock } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WikiAdminPage } from './components/WikiAdminPage';
 import { WikiEditor } from './components/WikiEditor';
@@ -27,6 +27,7 @@ import {
   subscribeToWikiConfig,
   subscribeToWikiPages,
   syncUserAccount,
+  togglePageLock,
   updateWikiPage,
 } from './lib/wikiService';
 import type {
@@ -258,6 +259,7 @@ export default function App() {
   const [showFirstWelcome, setShowFirstWelcome] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [togglingLock, setTogglingLock] = useState(false);
   const [asyncError, setAsyncError] = useState<Error | null>(null);
 
   if (asyncError) {
@@ -599,6 +601,23 @@ export default function App() {
     } finally {
       setDeleting(false);
       setConfirmingDelete(false);
+    }
+  };
+
+  const handleToggleLockCurrentPage = async () => {
+    if (!user || !selectedPage || !isStaff) return;
+    setTogglingLock(true);
+    setStatusNotice(null);
+    const nextLocked = !selectedPage.isLocked;
+    try {
+      await togglePageLock(user, userRole, selectedPage, nextLocked);
+      setStatusNotice(
+        nextLocked ? msg.pageProtectedNotice : msg.pageUnprotectedNotice
+      );
+    } catch (err) {
+      setAsyncError(err instanceof Error ? err : new Error(String(err)));
+    } finally {
+      setTogglingLock(false);
     }
   };
 
@@ -1076,7 +1095,7 @@ export default function App() {
                           {p.language ?? 'PT'} · v{p.version}
                         </span>
                       </div>
-                      <p className="text-sm text-[#202122] leading-relaxed max-w-2xl">
+                      <p className="text-sm text-[#202122] leading-relaxed max-w-2xl text-justify">
                         {extractExcerpt(p.content)}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[#54595D] tabular-nums">
@@ -1176,7 +1195,7 @@ export default function App() {
                             {p.title}
                           </button>
                         </h3>
-                        <p className="text-sm text-[#202122] leading-relaxed max-w-2xl">
+                        <p className="text-sm text-[#202122] leading-relaxed max-w-2xl text-justify">
                           {extractExcerpt(p.content)}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-[#54595D] tabular-nums">
@@ -1240,35 +1259,61 @@ export default function App() {
                     </button>
                   </div>
 
-                  {canDeleteSelected && (
-                    <div className="pb-2 flex items-center gap-3">
-                      {!confirmingDelete ? (
+                  {(isStaff || canDeleteSelected) && (
+                    <div className="pb-2 flex flex-wrap items-center gap-4">
+                      {isStaff && (
                         <button
                           type="button"
-                          onClick={() => setConfirmingDelete(true)}
-                          className="text-xs text-[#BA0000] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                          disabled={togglingLock}
+                          onClick={() => void handleToggleLockCurrentPage()}
+                          className="inline-flex items-center gap-1 text-xs text-[#3366CC] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          {msg.deletePage}
+                          {selectedPage.isLocked ? (
+                            <Unlock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>
+                            {togglingLock
+                              ? msg.updatingProtection
+                              : selectedPage.isLocked
+                                ? msg.unprotectPage
+                                : msg.protectPage}
+                          </span>
                         </button>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            disabled={deleting}
-                            onClick={() => void handleDeleteCurrentPage()}
-                            className="text-xs font-medium text-[#BA0000] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
-                          >
-                            {deleting ? msg.deleting : msg.confirmDelete}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={deleting}
-                            onClick={() => setConfirmingDelete(false)}
-                            className="text-xs text-[#54595D] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                          >
-                            {msg.cancel}
-                          </button>
-                        </>
+                      )}
+
+                      {canDeleteSelected && (
+                        <div className="flex items-center gap-3">
+                          {!confirmingDelete ? (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmingDelete(true)}
+                              className="text-xs text-[#BA0000] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              {msg.deletePage}
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={deleting}
+                                onClick={() => void handleDeleteCurrentPage()}
+                                className="text-xs font-medium text-[#BA0000] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                              >
+                                {deleting ? msg.deleting : msg.confirmDelete}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deleting}
+                                onClick={() => setConfirmingDelete(false)}
+                                className="text-xs text-[#54595D] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                              >
+                                {msg.cancel}
+                              </button>
+                            </>
+                          )}
+                        </div>
                       )}
                     </div>
                   )}
@@ -1292,15 +1337,19 @@ export default function App() {
                   {selectedPage.isLocked && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span>{msg.protectedPage}</span>
+                      <span className="inline-flex items-center gap-1 font-medium text-[#202122]">
+                        <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        {msg.protectedPage}
+                      </span>
                     </>
                   )}
                 </div>
               </header>
 
-              {selectedPage.isLocked && !isStaff && (
-                <div className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-2.5 text-xs text-[#54595D]">
-                  {msg.protectedNotice}
+              {selectedPage.isLocked && (
+                <div className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-2.5 text-xs text-[#54595D] flex items-center gap-2">
+                  <Lock className="w-3.5 h-3.5 shrink-0 text-[#54595D]" aria-hidden="true" />
+                  <span>{msg.protectedNotice}</span>
                 </div>
               )}
 

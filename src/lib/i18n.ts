@@ -75,6 +75,11 @@ export interface TranslationMessages {
   readTab: string;
   editTab: string;
   historyTab: string;
+  protectPage: string;
+  unprotectPage: string;
+  updatingProtection: string;
+  pageProtectedNotice: string;
+  pageUnprotectedNotice: string;
   deletePage: string;
   confirmDelete: string;
   deleting: string;
@@ -103,6 +108,11 @@ export interface TranslationMessages {
   boldBtn: string;
   italicBtn: string;
   linkBtn: string;
+  imageBtn: string;
+  imageUrlPlaceholder: string;
+  imageCaptionPlaceholder: string;
+  insertImageBtn: string;
+  invalidImageUrlMsg: string;
   listBtn: string;
   codeBtn: string;
   editorPlaceholder: string;
@@ -193,6 +203,13 @@ const PT: TranslationMessages = {
   readTab: 'Ler',
   editTab: 'Editar',
   historyTab: 'Ver histórico',
+  protectPage: 'Proteger página',
+  unprotectPage: 'Desproteger página',
+  updatingProtection: 'Atualizando...',
+  pageProtectedNotice:
+    'Página protegida contra edições de editores comuns.',
+  pageUnprotectedNotice:
+    'Proteção removida. A página voltou a aceitar edições normais.',
   deletePage: 'Excluir página',
   confirmDelete: 'Confirmar exclusão',
   deleting: 'Excluindo...',
@@ -223,12 +240,17 @@ const PT: TranslationMessages = {
   boldBtn: 'Negrito',
   italicBtn: 'Itálico',
   linkBtn: '[[Link]]',
+  imageBtn: 'Imagem',
+  imageUrlPlaceholder: 'https://exemplo.com/imagem.jpg',
+  imageCaptionPlaceholder: 'Legenda ou descrição da imagem (opcional)',
+  insertImageBtn: 'Inserir imagem',
+  invalidImageUrlMsg: 'Informe uma URL externa válida iniciada por http:// ou https://.',
   listBtn: 'Lista',
   codeBtn: 'Código',
   editorPlaceholder:
-    'Escreva o conteúdo do artigo usando sintaxe Wiki (== Seção ==, [[Link interno]], **negrito**, *itálico*)...',
+    'Escreva o conteúdo do artigo usando sintaxe Wiki (== Seção ==, [[Link interno]], ![Legenda](https://...), **negrito**, *itálico*)...',
   nothingToPreview: 'Nada para pré-visualizar ainda.',
-  linkHint: 'Use [[Título]] para criar links entre páginas',
+  linkHint: 'Use [[Título]] para links internos e ![Legenda](https://...) para imagens externas',
   charactersLabel: 'caracteres',
   editSummaryLabel: 'Resumo da edição (opcional)',
   editSummaryCreatePlaceholder: 'Criação inicial da página',
@@ -315,6 +337,13 @@ const EN: TranslationMessages = {
   readTab: 'Read',
   editTab: 'Edit',
   historyTab: 'View history',
+  protectPage: 'Protect page',
+  unprotectPage: 'Unprotect page',
+  updatingProtection: 'Updating...',
+  pageProtectedNotice:
+    'Page protected against edits by standard editors.',
+  pageUnprotectedNotice:
+    'Protection removed. Standard editing is enabled again.',
   deletePage: 'Delete page',
   confirmDelete: 'Confirm deletion',
   deleting: 'Deleting...',
@@ -345,12 +374,17 @@ const EN: TranslationMessages = {
   boldBtn: 'Bold',
   italicBtn: 'Italic',
   linkBtn: '[[Link]]',
+  imageBtn: 'Image',
+  imageUrlPlaceholder: 'https://example.com/image.jpg',
+  imageCaptionPlaceholder: 'Image caption or alt text (optional)',
+  insertImageBtn: 'Insert image',
+  invalidImageUrlMsg: 'Enter a valid external URL starting with http:// or https://.',
   listBtn: 'List',
   codeBtn: 'Code',
   editorPlaceholder:
-    'Write article content using Wiki syntax (== Section ==, [[Internal link]], **bold**, *italic*)...',
+    'Write article content using Wiki syntax (== Section ==, [[Internal link]], ![Caption](https://...), **bold**, *italic*)...',
   nothingToPreview: 'Nothing to preview yet.',
-  linkHint: 'Use [[Title]] to link between pages',
+  linkHint: 'Use [[Title]] for internal links and ![Caption](https://...) for external images',
   charactersLabel: 'characters',
   editSummaryLabel: 'Edit summary (optional)',
   editSummaryCreatePlaceholder: 'Initial page creation',
@@ -438,6 +472,9 @@ const ES: TranslationMessages = {
   readTab: 'Leer',
   editTab: 'Editar',
   historyTab: 'Ver historial',
+  protectPage: 'Proteger página',
+  unprotectPage: 'Desproteger página',
+  updatingProtection: 'Actualizando...',
   deletePage: 'Eliminar página',
   confirmDelete: 'Confirmar eliminación',
   deleting: 'Eliminando...',
@@ -522,6 +559,9 @@ const FR: TranslationMessages = {
   readTab: 'Lire',
   editTab: 'Modifier',
   historyTab: 'Voir l’historique',
+  protectPage: 'Protéger la page',
+  unprotectPage: 'Déprotéger la page',
+  updatingProtection: 'Mise à jour...',
   deletePage: 'Supprimer',
   confirmDelete: 'Confirmer',
   cancel: 'Annuler',

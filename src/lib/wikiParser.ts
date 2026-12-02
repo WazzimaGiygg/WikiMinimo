@@ -4,14 +4,18 @@ export type InlineToken =
   | { type: 'italic'; value: string }
   | { type: 'code'; value: string }
   | { type: 'wikilink'; target: string; label: string }
-  | { type: 'extlink'; url: string; label: string };
+  | { type: 'extlink'; url: string; label: string }
+  | { type: 'image'; url: string; alt: string };
+
+export type TextAlign = 'left' | 'center' | 'right' | 'justify';
 
 export type WikiBlock =
-  | { type: 'heading'; level: 2 | 3; text: string; id: string }
-  | { type: 'paragraph'; tokens: InlineToken[] }
-  | { type: 'blockquote'; tokens: InlineToken[] }
-  | { type: 'ul'; items: InlineToken[][] }
-  | { type: 'ol'; items: InlineToken[][] }
+  | { type: 'heading'; level: 2 | 3; text: string; id: string; align?: TextAlign }
+  | { type: 'paragraph'; tokens: InlineToken[]; align?: TextAlign }
+  | { type: 'blockquote'; tokens: InlineToken[]; align?: TextAlign }
+  | { type: 'ul'; items: InlineToken[][]; align?: TextAlign }
+  | { type: 'ol'; items: InlineToken[][]; align?: TextAlign }
+  | { type: 'image'; url: string; alt: string; align?: TextAlign }
   | { type: 'codeblock'; language: string; code: string }
   | { type: 'hr' };
 
@@ -55,7 +59,7 @@ export function parseInlineTokens(line: string): InlineToken[] {
   let remaining = line;
 
   const pattern =
-    /(\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/;
+    /(!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
 
   while (remaining.length > 0) {
     const match = pattern.exec(remaining);
@@ -68,34 +72,117 @@ export function parseInlineTokens(line: string): InlineToken[] {
       tokens.push({ type: 'text', value: remaining.slice(0, match.index) });
     }
 
-    if (match[2] !== undefined) {
-      const target = match[2].trim();
-      const label = (match[3] ?? match[2]).trim();
+    if (match[3] !== undefined) {
+      const alt = (match[2] ?? '').trim();
+      const url = match[3].trim();
+      if (isSafeExternalUrl(url)) {
+        tokens.push({ type: 'image', url, alt });
+      } else {
+        tokens.push({ type: 'text', value: match[0] });
+      }
+    } else if (match[4] !== undefined) {
+      const url = match[4].trim();
+      const alt = (match[5] ?? '').trim();
+      if (isSafeExternalUrl(url)) {
+        tokens.push({ type: 'image', url, alt });
+      } else {
+        tokens.push({ type: 'text', value: match[0] });
+      }
+    } else if (match[6] !== undefined) {
+      const target = match[6].trim();
+      const label = (match[7] ?? match[6]).trim();
       tokens.push({ type: 'wikilink', target, label });
-    } else if (match[4] !== undefined && match[5] !== undefined) {
-      const label = match[4].trim();
-      const url = match[5].trim();
+    } else if (match[8] !== undefined && match[9] !== undefined) {
+      const label = match[8].trim();
+      const url = match[9].trim();
       if (isSafeExternalUrl(url)) {
         tokens.push({ type: 'extlink', url, label });
       } else {
         tokens.push({ type: 'text', value: match[0] });
       }
-    } else if (match[6] !== undefined) {
-      tokens.push({ type: 'bold', value: match[6] });
-    } else if (match[7] !== undefined) {
-      tokens.push({ type: 'bold', value: match[7] });
-    } else if (match[8] !== undefined) {
-      tokens.push({ type: 'italic', value: match[8] });
-    } else if (match[9] !== undefined) {
-      tokens.push({ type: 'italic', value: match[9] });
     } else if (match[10] !== undefined) {
-      tokens.push({ type: 'code', value: match[10] });
+      tokens.push({ type: 'bold', value: match[10] });
+    } else if (match[11] !== undefined) {
+      tokens.push({ type: 'bold', value: match[11] });
+    } else if (match[12] !== undefined) {
+      tokens.push({ type: 'italic', value: match[12] });
+    } else if (match[13] !== undefined) {
+      tokens.push({ type: 'italic', value: match[13] });
+    } else if (match[14] !== undefined) {
+      tokens.push({ type: 'code', value: match[14] });
     }
 
     remaining = remaining.slice(match.index + match[0].length);
   }
 
   return tokens;
+}
+
+function normalizeAlignToken(raw: string): TextAlign | undefined {
+  const lower = raw.trim().toLowerCase();
+  if (lower === 'left' || lower === 'esquerda') return 'left';
+  if (lower === 'center' || lower === 'centro') return 'center';
+  if (lower === 'right' || lower === 'direita') return 'right';
+  if (lower === 'justify' || lower === 'justificado') return 'justify';
+  return undefined;
+}
+
+function extractBlockAlignment(rawText: string): {
+  align?: TextAlign;
+  text: string;
+} {
+  const bracketMatch =
+    /^\[(esquerda|left|centro|center|direita|right|justificado|justify)\]\s*([\s\S]*)$/i.exec(
+      rawText.trim()
+    );
+  if (bracketMatch) {
+    return {
+      align: normalizeAlignToken(bracketMatch[1]),
+      text: bracketMatch[2].trim(),
+    };
+  }
+
+  const htmlAlignMatch =
+    /^<(?:p|div)\s+(?:align=["']?(left|center|right|justify)["']?|style=["']\s*text-align:\s*(left|center|right|justify)\s*;?\s*["'])\s*>([\s\S]*?)<\/(?:p|div)>$/i.exec(
+      rawText.trim()
+    );
+  if (htmlAlignMatch) {
+    const rawAlign = htmlAlignMatch[1] || htmlAlignMatch[2] || '';
+    return {
+      align: normalizeAlignToken(rawAlign),
+      text: htmlAlignMatch[3].trim(),
+    };
+  }
+
+  return { text: rawText };
+}
+
+function parseStandaloneImage(
+  rawText: string
+): { url: string; alt: string } | null {
+  const trimmed = rawText.trim();
+  const mdMatch = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(trimmed);
+  if (mdMatch) {
+    const url = mdMatch[2].trim();
+    if (isSafeExternalUrl(url)) {
+      return { url, alt: mdMatch[1].trim() };
+    }
+    return null;
+  }
+
+  const wikiMatch =
+    /^\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]$/i.exec(
+      trimmed
+    );
+  if (wikiMatch) {
+    const url = wikiMatch[1].trim();
+    if (isSafeExternalUrl(url)) {
+      return { url, alt: (wikiMatch[2] ?? '').trim() };
+    }
+    return null;
+  }
+
+  return null;
 }
 
 export function parseWikiContent(content: string): ParsedWikiDocument {
@@ -173,9 +260,11 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
         quoteLines.push(lines[i].trim().slice(2));
         i++;
       }
+      const { align, text } = extractBlockAlignment(quoteLines.join(' '));
       blocks.push({
         type: 'blockquote',
-        tokens: parseInlineTokens(quoteLines.join(' ')),
+        tokens: parseInlineTokens(text),
+        align,
       });
       continue;
     }
@@ -202,6 +291,20 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
       continue;
     }
 
+    // Standalone external image block
+    const alignedCandidate = extractBlockAlignment(trimmed);
+    const standaloneImg = parseStandaloneImage(alignedCandidate.text);
+    if (standaloneImg) {
+      blocks.push({
+        type: 'image',
+        url: standaloneImg.url,
+        alt: standaloneImg.alt,
+        align: alignedCandidate.align,
+      });
+      i++;
+      continue;
+    }
+
     // Paragraph (join consecutive plain lines)
     const paraLines: string[] = [];
     while (i < lines.length) {
@@ -214,7 +317,8 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
         /^#{1,3}\s+/.test(next) ||
         next.startsWith('> ') ||
         /^[-*]\s+/.test(next) ||
-        /^\d+\.\s+/.test(next)
+        /^\d+\.\s+/.test(next) ||
+        parseStandaloneImage(extractBlockAlignment(next).text) !== null
       ) {
         break;
       }
@@ -222,9 +326,11 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
       i++;
     }
     if (paraLines.length > 0) {
+      const { align, text } = extractBlockAlignment(paraLines.join(' '));
       blocks.push({
         type: 'paragraph',
-        tokens: parseInlineTokens(paraLines.join(' ')),
+        tokens: parseInlineTokens(text),
+        align,
       });
     }
   }
@@ -235,6 +341,10 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
 export function extractExcerpt(content: string, maxLength = 150): string {
   const plain = content
     .replace(/```[\s\S]*?```/g, '')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]/gi, (_, _u, alt) => alt || '')
+    .replace(/\[(esquerda|left|centro|center|direita|right|justificado|justify)\]\s*/gi, '')
+    .replace(/<\/?(?:p|div)[^>]*>/gi, ' ')
     .replace(/={2,3}\s*(.+?)\s*={2,3}/g, '$1')
     .replace(/^#{1,3}\s+/gm, '')
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => label || target)

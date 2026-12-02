@@ -42,6 +42,10 @@ export function WikiEditor({
     (existingPage?.language ?? activeLang).toUpperCase()
   );
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
+  const [showImageForm, setShowImageForm] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageCaption, setImageCaption] = useState('');
+  const [imageError, setImageError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -70,6 +74,41 @@ export function WikiEditor({
     requestAnimationFrame(() => {
       el.focus();
       const cursorPos = start + before.length + selected.length;
+      el.setSelectionRange(cursorPos, cursorPos);
+    });
+  };
+
+  const handleInsertExternalImage = () => {
+    setImageError(null);
+    const trimmedUrl = imageUrl.trim();
+    let isValid = false;
+    try {
+      const parsed = new URL(trimmedUrl);
+      isValid = parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      isValid = false;
+    }
+
+    if (!isValid) {
+      setImageError(msg.invalidImageUrlMsg);
+      return;
+    }
+
+    const cleanCaption = imageCaption.trim().replace(/[\[\]]/g, '');
+    const snippet = `\n![${cleanCaption}](${trimmedUrl})\n`;
+    const el = textareaRef.current;
+    const start = el ? el.selectionStart : content.length;
+    const end = el ? el.selectionEnd : content.length;
+    const updated = content.slice(0, start) + snippet + content.slice(end);
+    setContent(updated.slice(0, BLUEPRINT_LIMITS.CONTENT_MAX));
+    setImageUrl('');
+    setImageCaption('');
+    setShowImageForm(false);
+
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      const cursorPos = Math.min(updated.length, start + snippet.length);
       el.setSelectionRange(cursorPos, cursorPos);
     });
   };
@@ -220,6 +259,20 @@ export function WikiEditor({
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  setImageError(null);
+                  setShowImageForm((prev) => !prev);
+                }}
+                className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                  showImageForm
+                    ? 'bg-[#EAECF0] font-semibold text-[#202122]'
+                    : 'text-[#3366CC] hover:bg-[#EAECF0]'
+                }`}
+              >
+                {msg.imageBtn}
+              </button>
+              <button
+                type="button"
                 onClick={() => insertSnippet('\n- ', '', 'Item da lista')}
                 className="px-2.5 py-1 text-xs text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap shrink-0 cursor-pointer"
               >
@@ -235,6 +288,49 @@ export function WikiEditor({
             </div>
           )}
         </div>
+
+        {activeTab === 'write' && showImageForm && (
+          <div className="border-b border-[#EAECF0] bg-[#F8F9FA] px-3 py-3 space-y-2">
+            {imageError && (
+              <p className="text-xs text-[#BA0000]">{imageError}</p>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+              <input
+                type="url"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder={msg.imageUrlPlaceholder}
+                className="sm:col-span-3 border border-[#A2A9B1] bg-white px-2.5 py-1.5 text-xs text-[#202122] focus:outline-none focus:border-[#3366CC]"
+              />
+              <input
+                type="text"
+                value={imageCaption}
+                onChange={(e) => setImageCaption(e.target.value)}
+                placeholder={msg.imageCaptionPlaceholder}
+                className="sm:col-span-2 border border-[#A2A9B1] bg-white px-2.5 py-1.5 text-xs text-[#202122] focus:outline-none focus:border-[#3366CC]"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleInsertExternalImage}
+                className="px-3 py-1 text-xs font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {msg.insertImageBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowImageForm(false);
+                  setImageError(null);
+                }}
+                className="px-3 py-1 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {msg.cancel}
+              </button>
+            </div>
+          </div>
+        )}
 
         {activeTab === 'write' ? (
           <textarea

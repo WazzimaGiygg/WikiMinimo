@@ -1,8 +1,9 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   parseWikiContent,
   slugifyWikiTitle,
   type InlineToken,
+  type TextAlign,
 } from '../lib/wikiParser';
 import type { WikiPage } from '../types/wiki';
 
@@ -11,6 +12,105 @@ interface WikiRendererProps {
   pagesBySlug: Map<string, WikiPage>;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string) => void;
+}
+
+function getAlignClass(align?: TextAlign, defaultJustify = true): string {
+  switch (align) {
+    case 'left':
+      return 'text-left';
+    case 'center':
+      return 'text-center';
+    case 'right':
+      return 'text-right';
+    case 'justify':
+      return 'text-justify';
+    default:
+      return defaultJustify ? 'text-justify' : '';
+  }
+}
+
+function ExternalWikiImage({
+  url,
+  alt,
+  align,
+  inline = false,
+}: {
+  url: string;
+  alt: string;
+  align?: TextAlign;
+  inline?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (inline) {
+    if (failed) {
+      return (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#3366CC] hover:underline"
+        >
+          {alt || url}
+        </a>
+      );
+    }
+    return (
+      <img
+        src={url}
+        alt={alt}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className="inline-block max-h-12 max-w-full align-middle border border-[#EAECF0] bg-[#F8F9FA] mx-1"
+      />
+    );
+  }
+
+  const alignWrapper =
+    align === 'center'
+      ? 'flex justify-center'
+      : align === 'right'
+        ? 'flex justify-end'
+        : 'flex justify-start';
+
+  if (failed) {
+    return (
+      <figure className={`my-4 ${alignWrapper}`}>
+        <div className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] max-w-lg">
+          <span>{alt ? `${alt} — ` : ''}</span>
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#3366CC] hover:underline break-all"
+          >
+            {url}
+          </a>
+        </div>
+      </figure>
+    );
+  }
+
+  return (
+    <figure className={`my-4 ${alignWrapper}`}>
+      <div className="inline-block border border-[#EAECF0] bg-[#F8F9FA] p-2 max-w-full">
+        <img
+          src={url}
+          alt={alt}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="max-w-full max-h-[520px] object-contain block mx-auto bg-white"
+        />
+        {alt && (
+          <figcaption className="mt-2 px-1 text-xs text-[#54595D] leading-snug text-center max-w-xl mx-auto">
+            {alt}
+          </figcaption>
+        )}
+      </div>
+    </figure>
+  );
 }
 
 export function WikiRenderer({
@@ -58,6 +158,15 @@ export function WikiRenderer({
             >
               {token.label}
             </a>
+          );
+        case 'image':
+          return (
+            <ExternalWikiImage
+              key={idx}
+              url={token.url}
+              alt={token.alt}
+              inline
+            />
           );
         case 'wikilink': {
           const targetSlug = slugifyWikiTitle(token.target);
@@ -124,7 +233,7 @@ export function WikiRenderer({
                 <h2
                   key={index}
                   id={block.id}
-                  className="font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1 pt-4"
+                  className={`font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1 pt-4 ${getAlignClass(block.align, false)}`}
                 >
                   {block.text}
                 </h2>
@@ -134,14 +243,17 @@ export function WikiRenderer({
               <h3
                 key={index}
                 id={block.id}
-                className="font-sans text-[1.1rem] font-semibold text-[#202122] pt-2"
+                className={`font-sans text-[1.1rem] font-semibold text-[#202122] pt-2 ${getAlignClass(block.align, false)}`}
               >
                 {block.text}
               </h3>
             );
           case 'paragraph':
             return (
-              <p key={index} className="text-[#202122]">
+              <p
+                key={index}
+                className={`text-[#202122] ${getAlignClass(block.align, true)}`}
+              >
                 {renderInlineTokens(block.tokens)}
               </p>
             );
@@ -149,7 +261,7 @@ export function WikiRenderer({
             return (
               <blockquote
                 key={index}
-                className="bg-[#F8F9FA] border border-[#EAECF0] px-5 py-3.5 text-[#54595D] italic"
+                className={`bg-[#F8F9FA] border border-[#EAECF0] px-5 py-3.5 text-[#54595D] italic ${getAlignClass(block.align, true)}`}
               >
                 {renderInlineTokens(block.tokens)}
               </blockquote>
@@ -158,7 +270,7 @@ export function WikiRenderer({
             return (
               <ul
                 key={index}
-                className="list-disc pl-6 space-y-1.5 text-[#202122]"
+                className={`list-disc pl-6 space-y-1.5 text-[#202122] ${getAlignClass(block.align, true)}`}
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={itemIdx}>{renderInlineTokens(item)}</li>
@@ -169,12 +281,21 @@ export function WikiRenderer({
             return (
               <ol
                 key={index}
-                className="list-decimal pl-6 space-y-1.5 text-[#202122] tabular-nums"
+                className={`list-decimal pl-6 space-y-1.5 text-[#202122] tabular-nums ${getAlignClass(block.align, true)}`}
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={itemIdx}>{renderInlineTokens(item)}</li>
                 ))}
               </ol>
+            );
+          case 'image':
+            return (
+              <ExternalWikiImage
+                key={index}
+                url={block.url}
+                alt={block.alt}
+                align={block.align}
+              />
             );
           case 'codeblock':
             return (
