@@ -21,10 +21,16 @@ import type {
 } from '../types/wiki';
 import { WikiRenderer } from './WikiRenderer';
 
+export type UserTab = 'profile' | 'talk' | 'edits' | 'privacy';
+
 interface WikiUserPageProps {
   user: User;
   userRole: WikiRoleName;
   isBlocked?: boolean;
+  onlyPrivacyMode?: boolean;
+  requestedTab?: UserTab;
+  categoriesEnabled?: boolean;
+  canCreateMissingPages?: boolean;
   activeLang: string;
   msg: TranslationMessages;
   pages: WikiPage[];
@@ -34,8 +40,6 @@ interface WikiUserPageProps {
   onOpenAdmin: () => void;
   onOpenLegal?: (tab: LegalTab) => void;
 }
-
-type UserTab = 'profile' | 'talk' | 'edits' | 'privacy';
 
 function formatDate(
   ts: UserAccount['createdAt'] | WikiPage['updatedAt'],
@@ -72,6 +76,10 @@ export function WikiUserPage({
   user,
   userRole,
   isBlocked = false,
+  onlyPrivacyMode = false,
+  requestedTab,
+  categoriesEnabled = true,
+  canCreateMissingPages = true,
   activeLang,
   msg,
   pages,
@@ -81,7 +89,9 @@ export function WikiUserPage({
   onOpenAdmin,
   onOpenLegal,
 }: WikiUserPageProps) {
-  const [activeTab, setActiveTab] = useState<UserTab>('profile');
+  const [activeTab, setActiveTab] = useState<UserTab>(
+    onlyPrivacyMode ? 'privacy' : (requestedTab ?? 'profile')
+  );
   const [account, setAccount] = useState<UserAccount | null>(null);
   const [userEdits, setUserEdits] = useState<UserEditRecord[]>([]);
   const [editsLoaded, setEditsLoaded] = useState(false);
@@ -103,6 +113,14 @@ export function WikiUserPage({
   const [eraseError, setEraseError] = useState<string | null>(null);
 
   const locale = getLocaleForLang(activeLang);
+
+  useEffect(() => {
+    if (onlyPrivacyMode) {
+      setActiveTab('privacy');
+    } else if (requestedTab) {
+      setActiveTab(requestedTab);
+    }
+  }, [onlyPrivacyMode, requestedTab]);
 
   useEffect(() => {
     const unsubAcc = subscribeToUserAccount(user.uid, (acc) => {
@@ -309,9 +327,11 @@ export function WikiUserPage({
       <header className="space-y-3">
         <div className="border-b border-[#A2A9B1] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
           <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122]">
-            {activeTab === 'talk'
-              ? `${msg.userPrefix} ${msg.userTalkTab}: ${displayName}`
-              : `${msg.userPrefix}: ${displayName}`}
+            {onlyPrivacyMode
+              ? msg.userPrivacyHeading
+              : activeTab === 'talk'
+                ? `${msg.userPrefix} ${msg.userTalkTab}: ${displayName}`
+                : `${msg.userPrefix}: ${displayName}`}
           </h1>
           {isStaff && (
             <button
@@ -325,39 +345,43 @@ export function WikiUserPage({
         </div>
 
         <div className="flex items-center gap-6 border-b border-[#EAECF0] text-sm">
-          <button
-            type="button"
-            onClick={() => setActiveTab('profile')}
-            className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'profile'
-                ? 'border-[#3366CC] font-medium text-[#202122]'
-                : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
-            }`}
-          >
-            {msg.userProfileTab}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('talk')}
-            className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'talk'
-                ? 'border-[#3366CC] font-medium text-[#202122]'
-                : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
-            }`}
-          >
-            {msg.userTalkTab}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('edits')}
-            className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'edits'
-                ? 'border-[#3366CC] font-medium text-[#202122]'
-                : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
-            }`}
-          >
-            {msg.userEditHistoryTab}
-          </button>
+          {!onlyPrivacyMode && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab('profile')}
+                className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'profile'
+                    ? 'border-[#3366CC] font-medium text-[#202122]'
+                    : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                }`}
+              >
+                {msg.userProfileTab}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('talk')}
+                className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'talk'
+                    ? 'border-[#3366CC] font-medium text-[#202122]'
+                    : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                }`}
+              >
+                {msg.userTalkTab}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('edits')}
+                className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'edits'
+                    ? 'border-[#3366CC] font-medium text-[#202122]'
+                    : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                }`}
+              >
+                {msg.userEditHistoryTab}
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab('privacy')}
@@ -379,16 +403,26 @@ export function WikiUserPage({
           <span>
             {msg.memberSince} {formatDate(account?.createdAt ?? null, locale)}
           </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            {authoredPages.length} {msg.pagesCreatedCount}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            {combinedHistory.length} {msg.editsRecordedCount}
-          </span>
+          {!onlyPrivacyMode && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>
+                {authoredPages.length} {msg.pagesCreatedCount}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {combinedHistory.length} {msg.editsRecordedCount}
+              </span>
+            </>
+          )}
         </div>
       </header>
+
+      {onlyPrivacyMode && (
+        <div className="border border-[#A2A9B1] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] leading-relaxed">
+          A extensão de Página do usuário está desativada no momento (ativa apenas para burocratas). Em conformidade com a LGPD, o Marco Civil da Internet e o RGPD europeu, seus recursos de exportação JSON, exclusão de conta e informações legais permanecem disponíveis.
+        </div>
+      )}
 
       {activeTab === 'profile' && (
         <section className="space-y-4">
@@ -456,6 +490,9 @@ export function WikiUserPage({
             <WikiRenderer
               content={account.bio}
               pagesBySlug={pagesBySlug}
+              currentLang={activeLang}
+              categoriesEnabled={categoriesEnabled}
+              canCreateMissingPages={canCreateMissingPages}
               onNavigateSlug={onNavigateSlug}
               onCreateMissingPage={onCreateMissingPage}
             />
@@ -532,6 +569,9 @@ export function WikiUserPage({
                       <WikiRenderer
                         content={m.body}
                         pagesBySlug={pagesBySlug}
+                        currentLang={activeLang}
+                        categoriesEnabled={categoriesEnabled}
+                        canCreateMissingPages={canCreateMissingPages}
                         onNavigateSlug={onNavigateSlug}
                         onCreateMissingPage={onCreateMissingPage}
                       />

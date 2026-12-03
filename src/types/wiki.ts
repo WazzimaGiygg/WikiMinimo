@@ -95,6 +95,69 @@ export interface WikiRevision {
   createdAt: Timestamp | null;
 }
 
+export type SockpuppetVerdict =
+  | 'investigating'
+  | 'confirmed'
+  | 'inconclusive'
+  | 'unrelated';
+
+export interface AccountCheckRecord {
+  uid: string;
+  displayName: string;
+  deviceTokenHash: string;
+  environmentHash: string;
+  userAgentSummary: string;
+  timezone: string;
+  browserLocale: string;
+  checkStatus: 'active';
+  accountCreatedAt: Timestamp | null;
+  lastSeenAt: Timestamp | null;
+}
+
+export interface SockpuppetCaseRecord {
+  caseId: string;
+  primaryUid: string;
+  primaryName: string;
+  suspectedUid: string;
+  suspectedName: string;
+  verdict: SockpuppetVerdict;
+  confidenceScore: number;
+  evidenceSummary: string;
+  checkedBy: string;
+  checkedByName: string;
+  checkedByRole: 'burocrata' | 'administrador';
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export type WikiExtensionKey =
+  | 'categories'
+  | 'newPageLink'
+  | 'randomArticleLink'
+  | 'recentArticlesLink'
+  | 'userPageLink'
+  | 'sidebarCategoriesList'
+  | 'sidebarPagesList'
+  | 'sidebarLanguagesList'
+  | 'navigationMenu'
+  | 'searchBox';
+
+export interface WikiExtensionsConfig {
+  categories: boolean;
+  newPageLink: boolean;
+  randomArticleLink: boolean;
+  recentArticlesLink: boolean;
+  userPageLink: boolean;
+  sidebarCategoriesList: boolean;
+  sidebarPagesList: boolean;
+  sidebarLanguagesList: boolean;
+  navigationMenu: boolean;
+  searchBox: boolean;
+  updatedBy: string;
+  updatedByName: string;
+  updatedAt: Timestamp | null;
+}
+
 export type ViewMode =
   | 'read'
   | 'create'

@@ -1,0 +1,332 @@
+import type { User } from 'firebase/auth';
+import { Lock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { saveWikiExtensions } from '../lib/wikiService';
+import type {
+  WikiExtensionKey,
+  WikiExtensionsConfig,
+  WikiRoleName,
+} from '../types/wiki';
+
+interface WikiExtensionsPanelProps {
+  user: User;
+  userRole: WikiRoleName;
+  extensionsConfig: WikiExtensionsConfig;
+  onNotify: (message: string) => void;
+  onError: (message: string) => void;
+}
+
+interface ExtensionItemMeta {
+  key: WikiExtensionKey;
+  label: string;
+  description: string;
+  note?: string;
+}
+
+const EXTENSION_ITEMS: ExtensionItemMeta[] = [
+  {
+    key: 'categories',
+    label: 'Categorias',
+    description:
+      'Ativa o sistema completo de categorias nos artigos, no editor, no rodapé do site e nas páginas de listagem por categoria.',
+  },
+  {
+    key: 'newPageLink',
+    label: 'Link "Nova Página"',
+    description:
+      'Ativa os links e botões "Nova Página", "Criar primeira página" e criação por links vermelhos.',
+  },
+  {
+    key: 'randomArticleLink',
+    label: 'Link "Artigo Aleatório"',
+    description:
+      'Ativa o link "Artigo Aleatório" no cabeçalho e no menu lateral para sortear páginas publicadas.',
+  },
+  {
+    key: 'recentArticlesLink',
+    label: 'Link "Artigos recentes"',
+    description:
+      'Ativa o link e a listagem cronológica de "Artigos recentes".',
+  },
+  {
+    key: 'userPageLink',
+    label: 'Página do usuário (exceto para o burocrata)',
+    description:
+      'Ativa o link e as abas editoriais da "Página do usuário" (apresentação pessoal, discussão e histórico de edições) para editores comuns.',
+    note: 'Para burocratas permanece sempre ativa. Os recursos LGPD nunca são desativados.',
+  },
+  {
+    key: 'sidebarCategoriesList',
+    label: 'Lista das categorias no menu esquerdo',
+    description:
+      'Exibe a lista de categorias na barra lateral esquerda (depende também da extensão "Categorias" ativa).',
+  },
+  {
+    key: 'sidebarPagesList',
+    label: 'Lista de páginas no menu esquerdo',
+    description:
+      'Exibe a lista de páginas publicadas na barra lateral esquerda.',
+  },
+  {
+    key: 'sidebarLanguagesList',
+    label: 'Lista de idiomas no menu esquerdo',
+    description:
+      'Exibe o seletor "Idioma na URL" (PT, EN, ES, FR, DE, IT e Todos) na barra lateral esquerda.',
+  },
+  {
+    key: 'navigationMenu',
+    label: 'Menu de navegação',
+    description:
+      'Exibe os menus de navegação no cabeçalho superior e na seção "Navegação" do menu lateral esquerdo.',
+    note: 'O acesso administrativo da equipe e o portal LGPD permanecem disponíveis mesmo com o menu desativado.',
+  },
+  {
+    key: 'searchBox',
+    label: 'Caixa de busca',
+    description:
+      'Exibe o campo de pesquisa na barra lateral esquerda para filtrar artigos.',
+  },
+];
+
+const NON_DISABLEABLE_LGPD_ITEMS = [
+  {
+    id: 'lgpd-export',
+    label: 'Exportar meus dados (JSON)',
+    description:
+      'Direito de portabilidade e acesso aos dados pessoais (Art. 18 LGPD / Art. 20 RGPD).',
+  },
+  {
+    id: 'lgpd-delete',
+    label: 'Pedido de exclusão de perfil e conta',
+    description:
+      'Direito ao apagamento dos dados privados cadastrais e encerramento da conta (Art. 18, VI LGPD / Art. 17 RGPD).',
+  },
+  {
+    id: 'lgpd-legal',
+    label: 'Política de Privacidade, Termos (Marco Civil) e Preferências',
+    description:
+      'Informações legais obrigatórias, transparência sobre armazenamento essencial e canal oficial de suporte.',
+  },
+];
+
+export function WikiExtensionsPanel({
+  user,
+  userRole,
+  extensionsConfig,
+  onNotify,
+  onError,
+}: WikiExtensionsPanelProps) {
+  const [draft, setDraft] = useState<Record<WikiExtensionKey, boolean>>({
+    categories: extensionsConfig.categories,
+    newPageLink: extensionsConfig.newPageLink,
+    randomArticleLink: extensionsConfig.randomArticleLink,
+    recentArticlesLink: extensionsConfig.recentArticlesLink,
+    userPageLink: extensionsConfig.userPageLink,
+    sidebarCategoriesList: extensionsConfig.sidebarCategoriesList,
+    sidebarPagesList: extensionsConfig.sidebarPagesList,
+    sidebarLanguagesList: extensionsConfig.sidebarLanguagesList,
+    navigationMenu: extensionsConfig.navigationMenu,
+    searchBox: extensionsConfig.searchBox,
+  });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setDraft({
+      categories: extensionsConfig.categories,
+      newPageLink: extensionsConfig.newPageLink,
+      randomArticleLink: extensionsConfig.randomArticleLink,
+      recentArticlesLink: extensionsConfig.recentArticlesLink,
+      userPageLink: extensionsConfig.userPageLink,
+      sidebarCategoriesList: extensionsConfig.sidebarCategoriesList,
+      sidebarPagesList: extensionsConfig.sidebarPagesList,
+      sidebarLanguagesList: extensionsConfig.sidebarLanguagesList,
+      navigationMenu: extensionsConfig.navigationMenu,
+      searchBox: extensionsConfig.searchBox,
+    });
+  }, [extensionsConfig]);
+
+  const activeCount = EXTENSION_ITEMS.filter((item) => draft[item.key]).length;
+
+  const handleToggle = (key: WikiExtensionKey) => {
+    setDraft((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
+
+  const handleEnableAll = () => {
+    setDraft({
+      categories: true,
+      newPageLink: true,
+      randomArticleLink: true,
+      recentArticlesLink: true,
+      userPageLink: true,
+      sidebarCategoriesList: true,
+      sidebarPagesList: true,
+      sidebarLanguagesList: true,
+      navigationMenu: true,
+      searchBox: true,
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    onError('');
+    setSaving(true);
+    try {
+      await saveWikiExtensions(user, userRole, draft);
+      onNotify(
+        'Extensões do MinimoWiki atualizadas. Todos os visitantes passam a carregar a nova configuração imediatamente.'
+      );
+    } catch (err) {
+      onError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível salvar as configurações de extensões.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="border border-[#A2A9B1] bg-[#F8F9FA] px-4 py-3 text-xs text-[#202122] space-y-1">
+        <p className="font-semibold">
+          Sistema de Extensões Carregadas na Entrada do Site
+        </p>
+        <p className="text-[#54595D] leading-relaxed">
+          As extensões abaixo são carregadas automaticamente assim que qualquer usuário acessa o MinimoWiki. O acesso ao site só é liberado após o carregamento deste módulo. Burocratas e administradores podem ativar ou desativar extensões em tempo real.
+        </p>
+        {extensionsConfig.updatedByName && (
+          <p className="text-[#54595D] pt-1 tabular-nums">
+            Última alteração por <strong>{extensionsConfig.updatedByName}</strong>
+            {extensionsConfig.updatedAt
+              ? ` em ${extensionsConfig.updatedAt.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`
+              : ''}
+            .
+          </p>
+        )}
+      </div>
+
+      <form onSubmit={(e) => void handleSave(e)} className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] pb-2">
+          <div>
+            <h2 className="font-serif text-[1.45rem] font-normal text-[#202122]">
+              Extensões configuráveis ({activeCount}/{EXTENSION_ITEMS.length}{' '}
+              ativas)
+            </h2>
+            <p className="text-xs text-[#54595D] mt-0.5">
+              Marque ou desmarque as extensões desejadas e clique em "Salvar extensões".
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleEnableAll}
+            className="px-3 py-1.5 text-xs font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+          >
+            Ativar todas
+          </button>
+        </div>
+
+        <div className="border border-[#EAECF0] bg-white divide-y divide-[#EAECF0]">
+          {EXTENSION_ITEMS.map((item) => {
+            const isEnabled = draft[item.key];
+            const inputId = `ext-toggle-${item.key}`;
+            return (
+              <label
+                key={item.key}
+                htmlFor={inputId}
+                className="flex items-start justify-between gap-4 px-4 py-3.5 hover:bg-[#F8F9FA]/70 cursor-pointer"
+              >
+                <div className="space-y-1 max-w-2xl">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-[#202122]">
+                      {item.label}
+                    </span>
+                    <span
+                      className={`text-xs font-medium ${
+                        isEnabled ? 'text-[#14532D]' : 'text-[#BA0000]'
+                      }`}
+                    >
+                      {isEnabled ? 'Ativa' : 'Desativada'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#54595D] leading-relaxed">
+                    {item.description}
+                  </p>
+                  {item.note && (
+                    <p className="text-[11px] text-[#3366CC]">{item.note}</p>
+                  )}
+                </div>
+
+                <input
+                  id={inputId}
+                  type="checkbox"
+                  checked={isEnabled}
+                  onChange={() => handleToggle(item.key)}
+                  className="mt-1 h-4 w-4 accent-[#3366CC] shrink-0 cursor-pointer"
+                />
+              </label>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {saving ? 'Salvando extensões...' : 'Salvar extensões'}
+          </button>
+        </div>
+      </form>
+
+      <section className="space-y-3">
+        <div className="border-b border-[#EAECF0] pb-1">
+          <h2 className="font-serif text-[1.35rem] font-normal text-[#202122]">
+            Recursos obrigatórios de privacidade e LGPD (não desativáveis)
+          </h2>
+          <p className="text-xs text-[#54595D] mt-0.5">
+            Em conformidade com a LGPD, o Marco Civil da Internet e o RGPD europeu, os recursos abaixo permanecem permanentemente ativos para todos os usuários.
+          </p>
+        </div>
+
+        <div className="border border-[#EAECF0] bg-[#F8F9FA] divide-y divide-[#EAECF0]">
+          {NON_DISABLEABLE_LGPD_ITEMS.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-start justify-between gap-4 px-4 py-3.5"
+            >
+              <div className="space-y-1 max-w-2xl">
+                <div className="flex items-center gap-2">
+                  <Lock
+                    className="w-3.5 h-3.5 text-[#54595D] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="text-sm font-medium text-[#202122]">
+                    {item.label}
+                  </span>
+                  <span className="text-xs text-[#14532D] font-medium">
+                    Sempre ativa
+                  </span>
+                </div>
+                <p className="text-xs text-[#54595D] leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked
+                disabled
+                aria-label={`${item.label} (obrigatório pela LGPD)`}
+                className="mt-1 h-4 w-4 accent-[#3366CC] shrink-0 opacity-60 cursor-not-allowed"
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

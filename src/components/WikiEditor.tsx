@@ -3,6 +3,7 @@ import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { SUPPORTED_LANGUAGES, type TranslationMessages } from '../lib/i18n';
 import {
   addCategoryToContent,
+  buildWikiPageSlug,
   extractCategories,
   removeCategoryFromContent,
   slugifyWikiTitle,
@@ -18,6 +19,8 @@ interface WikiEditorProps {
   msg: TranslationMessages;
   existingPage?: WikiPage | null;
   pagesBySlug: Map<string, WikiPage>;
+  categoriesEnabled?: boolean;
+  canCreateMissingPages?: boolean;
   onSave: (
     title: string,
     content: string,
@@ -38,6 +41,8 @@ export function WikiEditor({
   msg,
   existingPage,
   pagesBySlug,
+  categoriesEnabled = true,
+  canCreateMissingPages = true,
   onSave,
   onCancel,
   onNavigateSlug,
@@ -74,7 +79,7 @@ export function WikiEditor({
   const previewSlug =
     mode === 'edit' && existingPage
       ? existingPage.slug
-      : slugifyWikiTitle(title || 'nova-pagina');
+      : buildWikiPageSlug(title || 'nova-pagina', language);
 
   const languageOptions = SUPPORTED_LANGUAGES.some((l) => l.code === language)
     ? SUPPORTED_LANGUAGES
@@ -380,6 +385,9 @@ export function WikiEditor({
               <WikiRenderer
                 content={content}
                 pagesBySlug={pagesBySlug}
+                currentLang={language}
+                categoriesEnabled={categoriesEnabled}
+                canCreateMissingPages={canCreateMissingPages}
                 onNavigateSlug={onNavigateSlug}
                 onCreateMissingPage={onCreateMissingPage}
                 onNavigateCategory={onNavigateCategory}
@@ -403,6 +411,7 @@ export function WikiEditor({
         </div>
       </div>
 
+      {categoriesEnabled && (
       <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4 space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <span className="text-xs font-semibold text-[#54595D]">
@@ -462,6 +471,7 @@ export function WikiEditor({
           </button>
         </div>
       </div>
+      )}
 
       <div className="space-y-1.5">
         <label

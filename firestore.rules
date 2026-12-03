@@ -149,6 +149,55 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAccountCheck(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'deviceTokenHash', 'environmentHash',
+          'userAgentSummary', 'timezone', 'browserLocale', 'checkStatus',
+          'accountCreatedAt', 'lastSeenAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'deviceTokenHash', 'environmentHash',
+          'userAgentSummary', 'timezone', 'browserLocale', 'checkStatus',
+          'accountCreatedAt', 'lastSeenAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.deviceTokenHash is string && data.deviceTokenHash.size() == 64 && data.deviceTokenHash.matches('^[a-f0-9]{64}$')
+        && data.environmentHash is string && data.environmentHash.size() == 64 && data.environmentHash.matches('^[a-f0-9]{64}$')
+        && data.userAgentSummary is string && data.userAgentSummary.size() >= 1 && data.userAgentSummary.size() <= 80
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 60
+        && data.browserLocale is string && data.browserLocale.size() >= 1 && data.browserLocale.size() <= 30
+        && data.checkStatus is string && data.checkStatus == 'active'
+        && data.accountCreatedAt is timestamp
+        && data.lastSeenAt is timestamp;
+    }
+
+    function isValidSockpuppetCase(data, caseId) {
+      return data.keys().hasAll([
+          'caseId', 'primaryUid', 'primaryName', 'suspectedUid', 'suspectedName',
+          'verdict', 'confidenceScore', 'evidenceSummary',
+          'checkedBy', 'checkedByName', 'checkedByRole', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'caseId', 'primaryUid', 'primaryName', 'suspectedUid', 'suspectedName',
+          'verdict', 'confidenceScore', 'evidenceSummary',
+          'checkedBy', 'checkedByName', 'checkedByRole', 'createdAt', 'updatedAt'
+        ])
+        && data.caseId is string && data.caseId == caseId && isValidId(data.caseId)
+        && data.primaryUid is string && isValidId(data.primaryUid)
+        && data.primaryName is string && data.primaryName.size() >= 1 && data.primaryName.size() <= 80
+        && data.suspectedUid is string && isValidId(data.suspectedUid) && data.suspectedUid != data.primaryUid
+        && data.suspectedName is string && data.suspectedName.size() >= 1 && data.suspectedName.size() <= 80
+        && data.verdict is string && data.verdict in ['investigating', 'confirmed', 'inconclusive', 'unrelated']
+        && data.confidenceScore is int && data.confidenceScore >= 0 && data.confidenceScore <= 100
+        && data.evidenceSummary is string && data.evidenceSummary.size() >= 1 && data.evidenceSummary.size() <= 1000
+        && data.checkedBy is string && isValidId(data.checkedBy) && data.checkedBy == request.auth.uid
+        && data.checkedByName is string && data.checkedByName.size() >= 1 && data.checkedByName.size() <= 80
+        && data.checkedByRole is string && data.checkedByRole in ['burocrata', 'administrador']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidWikiConfig(data) {
       return data.keys().hasAll([
           'siteSubtitle', 'welcomeNotice', 'restrictEditsToStaff',
@@ -161,6 +210,34 @@ service cloud.firestore {
         && data.siteSubtitle is string && data.siteSubtitle.size() >= 1 && data.siteSubtitle.size() <= 160
         && data.welcomeNotice is string && data.welcomeNotice.size() <= 1000
         && data.restrictEditsToStaff is bool
+        && data.updatedBy is string && isValidId(data.updatedBy)
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWikiExtensions(data) {
+      return data.keys().hasAll([
+          'categories', 'newPageLink', 'randomArticleLink', 'recentArticlesLink',
+          'userPageLink', 'sidebarCategoriesList', 'sidebarPagesList',
+          'sidebarLanguagesList', 'navigationMenu', 'searchBox',
+          'updatedBy', 'updatedByName', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'categories', 'newPageLink', 'randomArticleLink', 'recentArticlesLink',
+          'userPageLink', 'sidebarCategoriesList', 'sidebarPagesList',
+          'sidebarLanguagesList', 'navigationMenu', 'searchBox',
+          'updatedBy', 'updatedByName', 'updatedAt'
+        ])
+        && data.categories is bool
+        && data.newPageLink is bool
+        && data.randomArticleLink is bool
+        && data.recentArticlesLink is bool
+        && data.userPageLink is bool
+        && data.sidebarCategoriesList is bool
+        && data.sidebarPagesList is bool
+        && data.sidebarLanguagesList is bool
+        && data.navigationMenu is bool
+        && data.searchBox is bool
         && data.updatedBy is string && isValidId(data.updatedBy)
         && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
         && data.updatedAt is timestamp;
@@ -342,6 +419,52 @@ service cloud.firestore {
         && canModerateTarget(userId);
     }
 
+    match /account_checks/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isStaff());
+      allow list: if isStaff() && existing().checkStatus == 'active';
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidAccountCheck(incoming(), userId)
+        && incoming().accountCreatedAt == request.time
+        && incoming().lastSeenAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidAccountCheck(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().accountCreatedAt == existing().accountCreatedAt
+        && incoming().lastSeenAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'deviceTokenHash', 'environmentHash',
+          'userAgentSummary', 'timezone', 'browserLocale', 'lastSeenAt'
+        ]);
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /sockpuppet_cases/{caseId} {
+      allow get: if isStaff() && isValidId(caseId);
+      allow list: if isStaff() && existing().verdict in ['investigating', 'confirmed', 'inconclusive', 'unrelated'];
+      allow create: if isStaff()
+        && isValidId(caseId)
+        && isValidSockpuppetCase(incoming(), caseId)
+        && incoming().checkedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isStaff()
+        && isValidId(caseId)
+        && isValidSockpuppetCase(incoming(), caseId)
+        && incoming().caseId == existing().caseId
+        && incoming().primaryUid == existing().primaryUid
+        && incoming().suspectedUid == existing().suspectedUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().checkedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'verdict', 'confidenceScore', 'evidenceSummary',
+          'checkedBy', 'checkedByName', 'checkedByRole', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(caseId);
+    }
+
     match /wiki_config/{configId} {
       allow get: if isVerified() && configId == 'settings';
       allow list: if false;
@@ -350,6 +473,30 @@ service cloud.firestore {
         && isValidWikiConfig(incoming())
         && incoming().updatedBy == request.auth.uid
         && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /wiki_extensions/{configId} {
+      allow get: if isValidId(configId) && configId == 'settings';
+      allow list: if false;
+      allow create: if isValidId(configId)
+        && configId == 'settings'
+        && isStaff()
+        && isValidWikiExtensions(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(configId)
+        && configId == 'settings'
+        && isStaff()
+        && isValidWikiExtensions(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'categories', 'newPageLink', 'randomArticleLink', 'recentArticlesLink',
+          'userPageLink', 'sidebarCategoriesList', 'sidebarPagesList',
+          'sidebarLanguagesList', 'navigationMenu', 'searchBox',
+          'updatedBy', 'updatedByName', 'updatedAt'
+        ]);
       allow delete: if false;
     }
 

@@ -203,6 +203,13 @@ export interface TranslationMessages {
   blockedUntilLabel: string;
   blockedReasonLabel: string;
   blockedByLabel: string;
+  // Extensions loader
+  extensionsLoadingTitle: string;
+  extensionsLoadingDesc: string;
+  extensionsErrorTitle: string;
+  extensionsErrorDesc: string;
+  extensionsRetryBtn: string;
+  privacyDataLgpdLink: string;
 }
 
 const PT: TranslationMessages = {
@@ -375,6 +382,14 @@ const PT: TranslationMessages = {
   blockedUntilLabel: 'Bloqueio válido até',
   blockedReasonLabel: 'Motivo',
   blockedByLabel: 'Aplicado por',
+  extensionsLoadingTitle: 'Carregando extensões do MinimoWiki...',
+  extensionsLoadingDesc:
+    'Aguarde enquanto o sistema verifica e carrega as extensões configuradas pela administração antes de liberar o acesso ao site.',
+  extensionsErrorTitle: 'Não foi possível carregar as extensões',
+  extensionsErrorDesc:
+    'O acesso ao MinimoWiki exige o carregamento prévio das extensões do sistema. Tente novamente em instantes.',
+  extensionsRetryBtn: 'Tentar carregar novamente',
+  privacyDataLgpdLink: 'Privacidade e Dados (LGPD)',
 };
 
 const EN: TranslationMessages = {
@@ -547,6 +562,14 @@ const EN: TranslationMessages = {
   blockedUntilLabel: 'Blocked until',
   blockedReasonLabel: 'Reason',
   blockedByLabel: 'Applied by',
+  extensionsLoadingTitle: 'Loading MinimoWiki extensions...',
+  extensionsLoadingDesc:
+    'Please wait while system extensions configured by site administration are loaded before entering the wiki.',
+  extensionsErrorTitle: 'Unable to load site extensions',
+  extensionsErrorDesc:
+    'Site entry requires loading system extensions first. Please try again.',
+  extensionsRetryBtn: 'Retry loading extensions',
+  privacyDataLgpdLink: 'Privacy & Data (GDPR / LGPD)',
 };
 
 const ES: TranslationMessages = {
@@ -656,6 +679,10 @@ const ES: TranslationMessages = {
   blockedAccountTitle: 'Cuenta bloqueada temporalmente',
   blockedUntilLabel: 'Bloqueo válido hasta',
   blockedReasonLabel: 'Motivo',
+  extensionsLoadingTitle: 'Cargando extensiones de MinimoWiki...',
+  extensionsErrorTitle: 'No se pudieron cargar las extensiones',
+  extensionsRetryBtn: 'Reintentar carga',
+  privacyDataLgpdLink: 'Privacidad y Datos (RGPD / LGPD)',
 };
 
 const FR: TranslationMessages = {
@@ -722,6 +749,10 @@ const FR: TranslationMessages = {
   blockedAccountTitle: 'Compte temporairement bloqué',
   blockedUntilLabel: 'Bloqué jusqu’au',
   blockedReasonLabel: 'Motif',
+  extensionsLoadingTitle: 'Chargement des extensions MinimoWiki...',
+  extensionsErrorTitle: 'Impossible de charger les extensions',
+  extensionsRetryBtn: 'Réessayer',
+  privacyDataLgpdLink: 'Confidentialité et Données (RGPD)',
 };
 
 const DE: TranslationMessages = {

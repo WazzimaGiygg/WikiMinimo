@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import {
   parseWikiContent,
+  resolveWikiLinkPage,
   slugifyWikiTitle,
   type InlineToken,
   type TextAlign,
@@ -10,6 +11,9 @@ import type { WikiPage } from '../types/wiki';
 interface WikiRendererProps {
   content: string;
   pagesBySlug: Map<string, WikiPage>;
+  currentLang?: string;
+  categoriesEnabled?: boolean;
+  canCreateMissingPages?: boolean;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string) => void;
   onNavigateCategory?: (categoryName: string) => void;
@@ -121,6 +125,9 @@ function ExternalWikiImage({
 export function WikiRenderer({
   content,
   pagesBySlug,
+  currentLang = 'PT',
+  categoriesEnabled = true,
+  canCreateMissingPages = true,
   onNavigateSlug,
   onCreateMissingPage,
   onNavigateCategory,
@@ -198,6 +205,9 @@ export function WikiRenderer({
             />
           );
         case 'categorylink':
+          if (!categoriesEnabled) {
+            return <Fragment key={idx}>{token.label}</Fragment>;
+          }
           return (
             <button
               key={idx}
@@ -209,8 +219,23 @@ export function WikiRenderer({
             </button>
           );
         case 'wikilink': {
-          const targetSlug = slugifyWikiTitle(token.target);
-          const exists = pagesBySlug.has(targetSlug);
+          const { targetSlug, page: resolvedPage } = resolveWikiLinkPage(
+            token.target,
+            pagesBySlug,
+            currentLang
+          );
+          const exists = resolvedPage !== undefined;
+          if (!exists && !canCreateMissingPages) {
+            return (
+              <span
+                key={idx}
+                title={`${token.target} (extensão Nova Página desativada)`}
+                className="text-[#54595D]"
+              >
+                {token.label}
+              </span>
+            );
+          }
           return (
             <button
               key={idx}
@@ -353,7 +378,7 @@ export function WikiRenderer({
         }
       })}
 
-      {(categories.length > 0 || onQuickAddCategory) && (
+      {categoriesEnabled && (categories.length > 0 || onQuickAddCategory) && (
         <nav
           aria-label={categoriesLabel}
           className="mt-8 border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-sm space-y-2.5"

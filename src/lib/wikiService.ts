@@ -9,6 +9,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   onSnapshot,
   query,
   serverTimestamp,
@@ -27,13 +28,19 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase';
-import { slugifyWikiTitle } from './wikiParser';
+import { buildDeterministicCaseId } from './sockpuppetCheck';
+import { buildWikiPageSlug } from './wikiParser';
 import type {
+  AccountCheckRecord,
+  SockpuppetCaseRecord,
+  SockpuppetVerdict,
   TalkMessage,
   UserAccount,
   UserBlockRecord,
   UserEditRecord,
   WikiConfig,
+  WikiExtensionKey,
+  WikiExtensionsConfig,
   WikiPage,
   WikiRevision,
   WikiRoleName,
@@ -44,6 +51,22 @@ export const DEFAULT_WIKI_CONFIG: WikiConfig = {
   siteSubtitle: 'De MinimoWiki, a enciclopédia mínima',
   welcomeNotice: '',
   restrictEditsToStaff: false,
+  updatedBy: '',
+  updatedByName: '',
+  updatedAt: null,
+};
+
+export const DEFAULT_WIKI_EXTENSIONS: WikiExtensionsConfig = {
+  categories: true,
+  newPageLink: true,
+  randomArticleLink: true,
+  recentArticlesLink: true,
+  userPageLink: true,
+  sidebarCategoriesList: true,
+  sidebarPagesList: true,
+  sidebarLanguagesList: true,
+  navigationMenu: true,
+  searchBox: true,
   updatedBy: '',
   updatedByName: '',
   updatedAt: null,
@@ -156,7 +179,227 @@ export async function syncUserAccount(user: User): Promise<boolean> {
     handleFirestoreError(error, OperationType.WRITE, rolePath);
   }
 
+  try {
+    await recordAccountCheckSignal(user, displayName);
+  } catch {
+    // Non-blocking: login continues even if browser blocks storage or crypto APIs
+  }
+
   return isFirstLogin;
+}
+
+const DEVICE_TOKEN_STORAGE_KEY = 'minimowiki_device_id_v1';
+let memoryFallbackDeviceToken: string | null = null;
+
+function sha256FallbackHex(input: string): string {
+  const utf8 = unescape(encodeURIComponent(input));
+  const bytes: number[] = [];
+  for (let i = 0; i < utf8.length; i += 1) {
+    bytes.push(utf8.charCodeAt(i));
+  }
+  const bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while ((bytes.length % 64) !== 56) {
+    bytes.push(0);
+  }
+  const highBits = Math.floor(bitLen / 0x100000000);
+  const lowBits = bitLen >>> 0;
+  for (let i = 3; i >= 0; i -= 1) bytes.push((highBits >>> (i * 8)) & 0xff);
+  for (let i = 3; i >= 0; i -= 1) bytes.push((lowBits >>> (i * 8)) & 0xff);
+
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1,
+    0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+    0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147,
+    0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
+    0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+    0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  const H = [
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ];
+  const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n));
+
+  for (let offset = 0; offset < bytes.length; offset += 64) {
+    const W = new Array<number>(64);
+    for (let i = 0; i < 16; i += 1) {
+      const idx = offset + i * 4;
+      W[i] =
+        ((bytes[idx] << 24) |
+          (bytes[idx + 1] << 16) |
+          (bytes[idx + 2] << 8) |
+          bytes[idx + 3]) >>>
+        0;
+    }
+    for (let i = 16; i < 64; i += 1) {
+      const s0 =
+        rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+      const s1 =
+        rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+    }
+
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i += 1) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0;
+    H[1] = (H[1] + b) >>> 0;
+    H[2] = (H[2] + c) >>> 0;
+    H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0;
+    H[5] = (H[5] + f) >>> 0;
+    H[6] = (H[6] + g) >>> 0;
+    H[7] = (H[7] + h) >>> 0;
+  }
+
+  return H.map((word) => word.toString(16).padStart(8, '0')).join('');
+}
+
+async function computeSha256Hex(value: string): Promise<string> {
+  try {
+    if (
+      typeof window !== 'undefined' &&
+      window.crypto &&
+      window.crypto.subtle
+    ) {
+      const encoded = new TextEncoder().encode(value);
+      const buffer = await window.crypto.subtle.digest('SHA-256', encoded);
+      return Array.from(new Uint8Array(buffer))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {
+    // Fall through to deterministic JS SHA-256
+  }
+  return sha256FallbackHex(value);
+}
+
+function getOrCreateLocalDeviceToken(): string {
+  try {
+    const existing = window.localStorage.getItem(DEVICE_TOKEN_STORAGE_KEY);
+    if (existing && existing.length >= 16) {
+      return existing;
+    }
+    const generated =
+      typeof window.crypto?.randomUUID === 'function'
+        ? window.crypto.randomUUID()
+        : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+    window.localStorage.setItem(DEVICE_TOKEN_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    if (!memoryFallbackDeviceToken) {
+      memoryFallbackDeviceToken = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
+    }
+    return memoryFallbackDeviceToken;
+  }
+}
+
+function getCoarseUserAgentSummary(): string {
+  if (typeof navigator === 'undefined') return 'Navegador padrão';
+  const ua = navigator.userAgent || '';
+  let browser = 'Navegador';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/OPR\//i.test(ua)) browser = 'Opera';
+  else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
+
+  let os = 'Desktop';
+  if (/Android/i.test(ua)) os = 'Android';
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+  else if (/Windows/i.test(ua)) os = 'Windows';
+  else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+  else if (/Linux/i.test(ua)) os = 'Linux';
+
+  return clampString(`${browser} / ${os}`, BLUEPRINT_LIMITS.USER_AGENT_SUMMARY_MAX) || 'Navegador';
+}
+
+async function recordAccountCheckSignal(
+  user: User,
+  displayName: string
+): Promise<void> {
+  const path = `account_checks/${user.uid}`;
+  const checkRef = doc(db, 'account_checks', user.uid);
+
+  const deviceToken = getOrCreateLocalDeviceToken();
+  const userAgentSummary = getCoarseUserAgentSummary();
+  const timezone =
+    clampString(
+      Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      BLUEPRINT_LIMITS.TIMEZONE_MAX
+    ) || 'UTC';
+  const browserLocale =
+    clampString(
+      (typeof navigator !== 'undefined' ? navigator.language : '') || 'pt-BR',
+      BLUEPRINT_LIMITS.BROWSER_LOCALE_MAX
+    ) || 'pt-BR';
+
+  const screenDesc =
+    typeof window !== 'undefined' && window.screen
+      ? `${window.screen.width}x${window.screen.height}x${window.screen.colorDepth}`
+      : 'unknown';
+  const cores =
+    typeof navigator !== 'undefined' && navigator.hardwareConcurrency
+      ? String(navigator.hardwareConcurrency)
+      : 'unknown';
+
+  const deviceTokenHash = await computeSha256Hex(
+    `minimowiki_device_v1:${deviceToken}`
+  );
+  const environmentHash = await computeSha256Hex(
+    `minimowiki_env_v1:${userAgentSummary}|${timezone}|${browserLocale}|${screenDesc}|${cores}`
+  );
+
+  try {
+    const snap = await getDoc(checkRef);
+    if (!snap.exists()) {
+      await setDoc(checkRef, {
+        uid: user.uid,
+        displayName,
+        deviceTokenHash,
+        environmentHash,
+        userAgentSummary,
+        timezone,
+        browserLocale,
+        checkStatus: 'active',
+        accountCreatedAt: serverTimestamp(),
+        lastSeenAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(checkRef, {
+        displayName,
+        deviceTokenHash,
+        environmentHash,
+        userAgentSummary,
+        timezone,
+        browserLocale,
+        lastSeenAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
 }
 
 export function subscribeToUserAccount(
@@ -753,6 +996,244 @@ export async function unblockUser(
   }
 }
 
+export function subscribeToAccountChecks(
+  onData: (checks: AccountCheckRecord[]) => void,
+  onError?: (err: Error) => void
+): () => void {
+  const checksQuery = query(
+    collection(db, 'account_checks'),
+    where('checkStatus', '==', 'active')
+  );
+
+  return onSnapshot(
+    checksQuery,
+    (snapshot) => {
+      const items: AccountCheckRecord[] = snapshot.docs.map((d) => {
+        const data = d.data();
+        return {
+          uid: String(data.uid ?? d.id),
+          displayName: String(data.displayName ?? 'Colaborador'),
+          deviceTokenHash: String(data.deviceTokenHash ?? ''),
+          environmentHash: String(data.environmentHash ?? ''),
+          userAgentSummary: String(data.userAgentSummary ?? 'Navegador'),
+          timezone: String(data.timezone ?? 'UTC'),
+          browserLocale: String(data.browserLocale ?? 'pt-BR'),
+          checkStatus: 'active',
+          accountCreatedAt: data.accountCreatedAt ?? null,
+          lastSeenAt: data.lastSeenAt ?? null,
+        };
+      });
+      items.sort((a, b) => {
+        const tA = a.lastSeenAt ? a.lastSeenAt.toMillis() : 0;
+        const tB = b.lastSeenAt ? b.lastSeenAt.toMillis() : 0;
+        return tB - tA;
+      });
+      onData(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'account_checks');
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) onError(wrapped);
+      }
+    }
+  );
+}
+
+const VALID_SOCKPUPPET_VERDICTS: SockpuppetVerdict[] = [
+  'investigating',
+  'confirmed',
+  'inconclusive',
+  'unrelated',
+];
+
+export function subscribeToSockpuppetCases(
+  onData: (cases: SockpuppetCaseRecord[]) => void,
+  onError?: (err: Error) => void
+): () => void {
+  const casesQuery = query(
+    collection(db, 'sockpuppet_cases'),
+    where('verdict', 'in', VALID_SOCKPUPPET_VERDICTS)
+  );
+
+  return onSnapshot(
+    casesQuery,
+    (snapshot) => {
+      const items: SockpuppetCaseRecord[] = snapshot.docs.map((d) => {
+        const data = d.data();
+        const verdictVal = data.verdict;
+        const verdict: SockpuppetVerdict = VALID_SOCKPUPPET_VERDICTS.includes(
+          verdictVal
+        )
+          ? (verdictVal as SockpuppetVerdict)
+          : 'investigating';
+        const roleVal = data.checkedByRole;
+        const checkedByRole: 'burocrata' | 'administrador' =
+          roleVal === 'administrador' ? 'administrador' : 'burocrata';
+        return {
+          caseId: String(data.caseId ?? d.id),
+          primaryUid: String(data.primaryUid ?? ''),
+          primaryName: String(data.primaryName ?? 'Colaborador'),
+          suspectedUid: String(data.suspectedUid ?? ''),
+          suspectedName: String(data.suspectedName ?? 'Colaborador'),
+          verdict,
+          confidenceScore: Math.max(
+            0,
+            Math.min(100, Math.round(Number(data.confidenceScore ?? 0)))
+          ),
+          evidenceSummary: String(data.evidenceSummary ?? ''),
+          checkedBy: String(data.checkedBy ?? ''),
+          checkedByName: String(data.checkedByName ?? 'Moderador'),
+          checkedByRole,
+          createdAt: data.createdAt ?? null,
+          updatedAt: data.updatedAt ?? null,
+        };
+      });
+      items.sort((a, b) => {
+        const tA = a.updatedAt ? a.updatedAt.toMillis() : 0;
+        const tB = b.updatedAt ? b.updatedAt.toMillis() : 0;
+        return tB - tA;
+      });
+      onData(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'sockpuppet_cases');
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) onError(wrapped);
+      }
+    }
+  );
+}
+
+export async function saveSockpuppetCase(params: {
+  actor: User;
+  actorRole: WikiRoleName;
+  primaryUid: string;
+  primaryName: string;
+  suspectedUid: string;
+  suspectedName: string;
+  verdict: SockpuppetVerdict;
+  confidenceScore: number;
+  evidenceSummary: string;
+  notifyConfirmedOnTalk?: boolean;
+}): Promise<string> {
+  const {
+    actor,
+    actorRole,
+    primaryUid,
+    primaryName,
+    suspectedUid,
+    suspectedName,
+    verdict,
+    confidenceScore,
+    evidenceSummary,
+    notifyConfirmedOnTalk = false,
+  } = params;
+
+  if (actorRole !== 'burocrata' && actorRole !== 'administrador') {
+    throw new Error('Apenas administradores e burocratas podem registrar verificações.');
+  }
+  if (!primaryUid || !suspectedUid || primaryUid === suspectedUid) {
+    throw new Error('Selecione duas contas distintas para comparação.');
+  }
+
+  const clampedSummary = clampString(
+    evidenceSummary,
+    BLUEPRINT_LIMITS.EVIDENCE_SUMMARY_MAX
+  );
+  if (!clampedSummary) {
+    throw new Error('Descreva o resumo técnico ou justificativa da verificação.');
+  }
+
+  const safePrimaryName =
+    clampString(primaryName, BLUEPRINT_LIMITS.DISPLAY_NAME_MAX) || 'Conta A';
+  const safeSuspectedName =
+    clampString(suspectedName, BLUEPRINT_LIMITS.DISPLAY_NAME_MAX) || 'Conta B';
+  const actorName = getSafeAuthorName(actor);
+  const safeScore = Math.max(0, Math.min(100, Math.round(confidenceScore)));
+  const caseId = buildDeterministicCaseId(primaryUid, suspectedUid);
+  const caseRef = doc(db, 'sockpuppet_cases', caseId);
+
+  let exists = false;
+  try {
+    const snap = await getDoc(caseRef);
+    exists = snap.exists();
+  } catch {
+    exists = false;
+  }
+
+  const batch = writeBatch(db);
+  if (exists) {
+    batch.update(caseRef, {
+      verdict,
+      confidenceScore: safeScore,
+      evidenceSummary: clampedSummary,
+      checkedBy: actor.uid,
+      checkedByName: actorName,
+      checkedByRole: actorRole,
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    batch.set(caseRef, {
+      caseId,
+      primaryUid,
+      primaryName: safePrimaryName,
+      suspectedUid,
+      suspectedName: safeSuspectedName,
+      verdict,
+      confidenceScore: safeScore,
+      evidenceSummary: clampedSummary,
+      checkedBy: actor.uid,
+      checkedByName: actorName,
+      checkedByRole: actorRole,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  if (notifyConfirmedOnTalk && verdict === 'confirmed') {
+    const messageId = createUniqueMessageId('dec');
+    const talkRef = doc(db, 'user_talks', suspectedUid, 'messages', messageId);
+    batch.set(talkRef, {
+      targetUserId: suspectedUid,
+      authorId: actor.uid,
+      authorName: actorName,
+      topic: clampString(
+        'Verificação de conta: uso irregular de conta fantoche',
+        BLUEPRINT_LIMITS.TALK_TOPIC_MAX
+      ),
+      body: clampString(
+        `**Decisão administrativa (${ROLE_DISPLAY_PT[actorRole]}):** ${actorName}\n\nEm verificação técnica na administração do MinimoWiki (índice ${safeScore}%), esta conta foi identificada como possível conta fantoche vinculada a **${safePrimaryName}**.\n\n**Resumo:** ${clampedSummary}`,
+        BLUEPRINT_LIMITS.TALK_BODY_MAX
+      ),
+      isVisible: true,
+      messageType: 'decision',
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+    return caseId;
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      exists ? OperationType.UPDATE : OperationType.CREATE,
+      `sockpuppet_cases/${caseId}`
+    );
+  }
+}
+
+export async function deleteSockpuppetCase(caseId: string): Promise<void> {
+  const path = `sockpuppet_cases/${caseId}`;
+  try {
+    await deleteDoc(doc(db, 'sockpuppet_cases', caseId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 export function subscribeToWikiConfig(
   onData: (config: WikiConfig) => void,
   onError?: (err: Error) => void
@@ -809,6 +1290,142 @@ export async function saveWikiConfig(
       siteSubtitle,
       welcomeNotice,
       restrictEditsToStaff,
+      updatedBy: actor.uid,
+      updatedByName,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+function parseWikiExtensionsData(
+  data: Record<string, unknown> | undefined
+): WikiExtensionsConfig {
+  if (!data) return DEFAULT_WIKI_EXTENSIONS;
+  return {
+    categories:
+      typeof data.categories === 'boolean' ? data.categories : true,
+    newPageLink:
+      typeof data.newPageLink === 'boolean' ? data.newPageLink : true,
+    randomArticleLink:
+      typeof data.randomArticleLink === 'boolean'
+        ? data.randomArticleLink
+        : true,
+    recentArticlesLink:
+      typeof data.recentArticlesLink === 'boolean'
+        ? data.recentArticlesLink
+        : true,
+    userPageLink:
+      typeof data.userPageLink === 'boolean' ? data.userPageLink : true,
+    sidebarCategoriesList:
+      typeof data.sidebarCategoriesList === 'boolean'
+        ? data.sidebarCategoriesList
+        : true,
+    sidebarPagesList:
+      typeof data.sidebarPagesList === 'boolean'
+        ? data.sidebarPagesList
+        : true,
+    sidebarLanguagesList:
+      typeof data.sidebarLanguagesList === 'boolean'
+        ? data.sidebarLanguagesList
+        : true,
+    navigationMenu:
+      typeof data.navigationMenu === 'boolean' ? data.navigationMenu : true,
+    searchBox:
+      typeof data.searchBox === 'boolean' ? data.searchBox : true,
+    updatedBy: String(data.updatedBy ?? ''),
+    updatedByName: String(data.updatedByName ?? ''),
+    updatedAt: (data.updatedAt as Timestamp | null) ?? null,
+  };
+}
+
+export function loadAndSubscribeWikiExtensions(
+  onLoaded: (extensions: WikiExtensionsConfig) => void,
+  onError: (err: Error) => void
+): () => void {
+  const path = 'wiki_extensions/settings';
+  const extRef = doc(db, 'wiki_extensions', 'settings');
+  let cancelled = false;
+  let unsubSnapshot: (() => void) | null = null;
+
+  void getDocFromServer(extRef)
+    .then((initialSnap) => {
+      if (cancelled) return;
+      onLoaded(
+        initialSnap.exists()
+          ? parseWikiExtensionsData(
+              initialSnap.data() as Record<string, unknown>
+            )
+          : DEFAULT_WIKI_EXTENSIONS
+      );
+
+      unsubSnapshot = onSnapshot(
+        extRef,
+        (snap) => {
+          if (cancelled) return;
+          onLoaded(
+            snap.exists()
+              ? parseWikiExtensionsData(snap.data() as Record<string, unknown>)
+              : DEFAULT_WIKI_EXTENSIONS
+          );
+        },
+        (error) => {
+          if (cancelled) return;
+          try {
+            handleFirestoreError(error, OperationType.GET, path);
+          } catch (wrapped) {
+            onError(
+              wrapped instanceof Error ? wrapped : new Error(String(wrapped))
+            );
+          }
+        }
+      );
+    })
+    .catch((error) => {
+      if (cancelled) return;
+      try {
+        handleFirestoreError(error, OperationType.GET, path);
+      } catch (wrapped) {
+        onError(
+          wrapped instanceof Error ? wrapped : new Error(String(wrapped))
+        );
+      }
+    });
+
+  return () => {
+    cancelled = true;
+    if (unsubSnapshot) {
+      unsubSnapshot();
+    }
+  };
+}
+
+export async function saveWikiExtensions(
+  actor: User,
+  actorRole: WikiRoleName,
+  flags: Record<WikiExtensionKey, boolean>
+): Promise<void> {
+  if (actorRole !== 'burocrata' && actorRole !== 'administrador') {
+    throw new Error(
+      'Apenas burocratas e administradores podem ativar ou desativar extensões.'
+    );
+  }
+  const path = 'wiki_extensions/settings';
+  const updatedByName = getSafeAuthorName(actor);
+
+  try {
+    await setDoc(doc(db, 'wiki_extensions', 'settings'), {
+      categories: Boolean(flags.categories),
+      newPageLink: Boolean(flags.newPageLink),
+      randomArticleLink: Boolean(flags.randomArticleLink),
+      recentArticlesLink: Boolean(flags.recentArticlesLink),
+      userPageLink: Boolean(flags.userPageLink),
+      sidebarCategoriesList: Boolean(flags.sidebarCategoriesList),
+      sidebarPagesList: Boolean(flags.sidebarPagesList),
+      sidebarLanguagesList: Boolean(flags.sidebarLanguagesList),
+      navigationMenu: Boolean(flags.navigationMenu),
+      searchBox: Boolean(flags.searchBox),
       updatedBy: actor.uid,
       updatedByName,
       updatedAt: serverTimestamp(),
@@ -1014,7 +1631,7 @@ export async function createWikiPage(
     throw new Error('O conteúdo da página é obrigatório.');
   }
 
-  const slug = slugifyWikiTitle(title);
+  const slug = buildWikiPageSlug(title, language);
   if (!BLUEPRINT_LIMITS.ID_PATTERN.test(slug)) {
     throw new Error('Título inválido para geração de identificador.');
   }
@@ -1266,8 +1883,15 @@ export async function deletePersonalAccountData(user: User): Promise<void> {
   }
 
   try {
+    await deleteDoc(doc(db, 'account_checks', user.uid));
+  } catch {
+    // Ignore if verification signal record does not exist
+  }
+
+  try {
     window.localStorage.removeItem('minimowiki_first_article_seeded');
     window.localStorage.removeItem('minimowiki_privacy_consent_v1');
+    window.localStorage.removeItem(DEVICE_TOKEN_STORAGE_KEY);
   } catch {
     // Ignore storage access errors in restricted frames
   }

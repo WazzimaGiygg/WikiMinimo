@@ -47,6 +47,55 @@ export function slugifyWikiTitle(input: string): string {
   return fallback.slice(0, 128);
 }
 
+export function buildWikiPageSlug(
+  title: string,
+  language = 'PT'
+): string {
+  const baseSlug = slugifyWikiTitle(title);
+  const cleanLang = language
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '')
+    .slice(0, 10);
+
+  if (!cleanLang || cleanLang === 'PT') {
+    return baseSlug;
+  }
+
+  const prefix = `${cleanLang.toLowerCase()}-`;
+  const maxBaseLen = Math.max(1, 128 - prefix.length);
+  return `${prefix}${baseSlug.slice(0, maxBaseLen)}`;
+}
+
+export function resolveWikiLinkPage<T extends { language?: string }>(
+  target: string,
+  pagesBySlug: Map<string, T>,
+  currentLang = 'PT'
+): { targetSlug: string; page: T | undefined } {
+  const cleanLang =
+    currentLang
+      .toUpperCase()
+      .replace(/[^A-Z]/g, '')
+      .slice(0, 10) || 'PT';
+  const preferredSlug = buildWikiPageSlug(target, cleanLang);
+  const preferredPage = pagesBySlug.get(preferredSlug);
+  if (preferredPage) {
+    return { targetSlug: preferredSlug, page: preferredPage };
+  }
+
+  const plainSlug = slugifyWikiTitle(target);
+  const plainPage = pagesBySlug.get(plainSlug);
+  if (
+    plainPage &&
+    (cleanLang === 'PT' ||
+      (plainPage.language ?? 'PT').toUpperCase() === cleanLang ||
+      plainSlug.startsWith(`${cleanLang.toLowerCase()}-`))
+  ) {
+    return { targetSlug: plainSlug, page: plainPage };
+  }
+
+  return { targetSlug: preferredSlug, page: undefined };
+}
+
 function isSafeExternalUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl.trim());

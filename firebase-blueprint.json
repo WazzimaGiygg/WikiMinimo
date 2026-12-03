@@ -257,6 +257,86 @@
         "updatedAt"
       ]
     },
+    "WikiExtensions": {
+      "title": "WikiExtensions",
+      "description": "Global toggleable Wiki extensions state managed by bureaucrats and administrators (excluding non-disableable LGPD/GDPR/Marco Civil compliance features).",
+      "type": "object",
+      "properties": {
+        "categories": {
+          "type": "boolean",
+          "description": "Enables category tagging, category pages, and article category footers."
+        },
+        "newPageLink": {
+          "type": "boolean",
+          "description": "Enables the Nova Página links and article creation entry points."
+        },
+        "randomArticleLink": {
+          "type": "boolean",
+          "description": "Enables the Artigo Aleatório link."
+        },
+        "recentArticlesLink": {
+          "type": "boolean",
+          "description": "Enables the Artigos recentes link and listing view."
+        },
+        "userPageLink": {
+          "type": "boolean",
+          "description": "Enables the Página do usuário profile/talk/edits features for standard editors (always enabled for bureaucrats; LGPD privacy rights cannot be disabled)."
+        },
+        "sidebarCategoriesList": {
+          "type": "boolean",
+          "description": "Enables the categories list section in the left sidebar."
+        },
+        "sidebarPagesList": {
+          "type": "boolean",
+          "description": "Enables the pages list section in the left sidebar."
+        },
+        "sidebarLanguagesList": {
+          "type": "boolean",
+          "description": "Enables the URL languages selector in the left sidebar."
+        },
+        "navigationMenu": {
+          "type": "boolean",
+          "description": "Enables the main navigation menus in the header and left sidebar."
+        },
+        "searchBox": {
+          "type": "boolean",
+          "description": "Enables the search input box in the left sidebar."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the bureaucrat or administrator who updated extension settings."
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the staff member who last updated extensions."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest extensions update."
+        }
+      },
+      "required": [
+        "categories",
+        "newPageLink",
+        "randomArticleLink",
+        "recentArticlesLink",
+        "userPageLink",
+        "sidebarCategoriesList",
+        "sidebarPagesList",
+        "sidebarLanguagesList",
+        "navigationMenu",
+        "searchBox",
+        "updatedBy",
+        "updatedByName",
+        "updatedAt"
+      ]
+    },
     "WikiPage": {
       "title": "WikiPage",
       "description": "A collaborative wiki article stored in Firestore without PII.",
@@ -497,6 +577,183 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AccountCheck": {
+      "title": "AccountCheck",
+      "description": "Pseudonymized technical verification signals (SHA-256 hashes and coarse environment metadata, zero PII) used by staff to detect sockpuppet accounts.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name of the contributor."
+        },
+        "deviceTokenHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Non-reversible SHA-256 hash of local browser token."
+        },
+        "environmentHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Non-reversible SHA-256 hash of technical browser environment parameters."
+        },
+        "userAgentSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Coarse browser and OS family summary without raw UA strings."
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "IANA timezone identifier."
+        },
+        "browserLocale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "description": "Browser UI locale string."
+        },
+        "checkStatus": {
+          "type": "string",
+          "enum": ["active"],
+          "description": "Status flag for indexed list queries."
+        },
+        "accountCreatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp of first check registration."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest verified login check."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "deviceTokenHash",
+        "environmentHash",
+        "userAgentSummary",
+        "timezone",
+        "browserLocale",
+        "checkStatus",
+        "accountCreatedAt",
+        "lastSeenAt"
+      ]
+    },
+    "SockpuppetCase": {
+      "title": "SockpuppetCase",
+      "description": "Staff verification record documenting suspected or confirmed sockpuppet account investigations.",
+      "type": "object",
+      "properties": {
+        "caseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic or unique investigation ID matching the document ID."
+        },
+        "primaryUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the primary account."
+        },
+        "primaryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the primary account."
+        },
+        "suspectedUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the suspected sockpuppet account."
+        },
+        "suspectedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the suspected sockpuppet account."
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["investigating", "confirmed", "inconclusive", "unrelated"],
+          "description": "Verification outcome recorded by staff."
+        },
+        "confidenceScore": {
+          "type": "integer",
+          "description": "Automated correlation score (0 to 100) at investigation time."
+        },
+        "evidenceSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Technical correlation summary and moderator notes."
+        },
+        "checkedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator or bureaucrat who recorded/updated the case."
+        },
+        "checkedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the verifying moderator."
+        },
+        "checkedByRole": {
+          "type": "string",
+          "enum": ["burocrata", "administrador"],
+          "description": "Staff role of the verifying moderator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "caseId",
+        "primaryUid",
+        "primaryName",
+        "suspectedUid",
+        "suspectedName",
+        "verdict",
+        "confidenceScore",
+        "evidenceSummary",
+        "checkedBy",
+        "checkedByName",
+        "checkedByRole",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -520,9 +777,21 @@
       "schema": { "$ref": "#/entities/UserBlock" },
       "description": "Timed user blocks enforced server-side in Firestore Security Rules."
     },
+    "/account_checks/{userId}": {
+      "schema": { "$ref": "#/entities/AccountCheck" },
+      "description": "Pseudonymized account verification signals for sockpuppet detection."
+    },
+    "/sockpuppet_cases/{caseId}": {
+      "schema": { "$ref": "#/entities/SockpuppetCase" },
+      "description": "Sockpuppet investigation cases and verification verdicts managed by Wiki staff."
+    },
     "/wiki_config/{configId}": {
       "schema": { "$ref": "#/entities/WikiConfig" },
       "description": "Global Wiki configuration managed by administrators and bureaucrats."
+    },
+    "/wiki_extensions/{configId}": {
+      "schema": { "$ref": "#/entities/WikiExtensions" },
+      "description": "Global toggleable Wiki extensions loaded on site entry and managed by bureaucrats and administrators."
     },
     "/pages/{pageId}": {
       "schema": { "$ref": "#/entities/WikiPage" },

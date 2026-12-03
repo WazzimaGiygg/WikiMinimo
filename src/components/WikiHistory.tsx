@@ -7,6 +7,8 @@ interface WikiHistoryProps {
   page: WikiPage;
   pagesBySlug: Map<string, WikiPage>;
   canRestore?: boolean;
+  categoriesEnabled?: boolean;
+  canCreateMissingPages?: boolean;
   onRestore: (revision: WikiRevision) => Promise<void>;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string) => void;
@@ -28,6 +30,8 @@ export function WikiHistory({
   page,
   pagesBySlug,
   canRestore = true,
+  categoriesEnabled = true,
+  canCreateMissingPages = true,
   onRestore,
   onNavigateSlug,
   onCreateMissingPage,
@@ -146,6 +150,9 @@ export function WikiHistory({
           <WikiRenderer
             content={selectedRevision.content}
             pagesBySlug={pagesBySlug}
+            currentLang={page.language ?? 'PT'}
+            categoriesEnabled={categoriesEnabled}
+            canCreateMissingPages={canCreateMissingPages}
             onNavigateSlug={onNavigateSlug}
             onCreateMissingPage={onCreateMissingPage}
           />

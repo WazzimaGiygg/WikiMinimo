@@ -7,26 +7,34 @@ import {
   deleteWikiPage,
   publishStaffDecision,
   saveWikiConfig,
+  subscribeToAccountChecks,
   subscribeToAllRoles,
   subscribeToPageRevisions,
+  subscribeToSockpuppetCases,
   subscribeToUserBlocks,
   togglePageLock,
   unblockUser,
 } from '../lib/wikiService';
 import type {
+  AccountCheckRecord,
+  SockpuppetCaseRecord,
   UserBlockRecord,
   WikiConfig,
+  WikiExtensionsConfig,
   WikiPage,
   WikiRevision,
   WikiRoleName,
   WikiRoleRecord,
 } from '../types/wiki';
+import { WikiAccountVerification } from './WikiAccountVerification';
+import { WikiExtensionsPanel } from './WikiExtensionsPanel';
 
 interface WikiAdminPageProps {
   user: User;
   userRole: WikiRoleName;
   pages: WikiPage[];
   wikiConfig: WikiConfig;
+  extensionsConfig: WikiExtensionsConfig;
   onNavigateSlug: (slug: string) => void;
 }
 
@@ -41,6 +49,7 @@ export function WikiAdminPage({
   userRole,
   pages,
   wikiConfig,
+  extensionsConfig,
   onNavigateSlug,
 }: WikiAdminPageProps) {
   const [roles, setRoles] = useState<WikiRoleRecord[]>([]);
@@ -81,6 +90,15 @@ export function WikiAdminPage({
   );
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
 
+  const [activeTab, setActiveTab] = useState<
+    'general' | 'extensions' | 'account-check'
+  >('general');
+  const [accountChecks, setAccountChecks] = useState<AccountCheckRecord[]>([]);
+  const [sockpuppetCases, setSockpuppetCases] = useState<
+    SockpuppetCaseRecord[]
+  >([]);
+  const [checksLoading, setChecksLoading] = useState(true);
+
   useEffect(() => {
     setSiteSubtitle(wikiConfig.siteSubtitle);
     setWelcomeNotice(wikiConfig.welcomeNotice);
@@ -89,6 +107,7 @@ export function WikiAdminPage({
 
   useEffect(() => {
     setRolesLoading(true);
+    setChecksLoading(true);
     const unsubRoles = subscribeToAllRoles(
       (items) => {
         setRoles(items);
@@ -107,9 +126,29 @@ export function WikiAdminPage({
         setAdminError(err.message);
       }
     );
+    const unsubChecks = subscribeToAccountChecks(
+      (items) => {
+        setAccountChecks(items);
+        setChecksLoading(false);
+      },
+      (err) => {
+        setAdminError(err.message);
+        setChecksLoading(false);
+      }
+    );
+    const unsubCases = subscribeToSockpuppetCases(
+      (items) => {
+        setSockpuppetCases(items);
+      },
+      (err) => {
+        setAdminError(err.message);
+      }
+    );
     return () => {
       unsubRoles();
       unsubBlocks();
+      unsubChecks();
+      unsubCases();
     };
   }, []);
 
@@ -356,13 +395,63 @@ export function WikiAdminPage({
 
   return (
     <div className="max-w-4xl space-y-10">
-      <header className="space-y-2">
-        <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122] border-b border-[#A2A9B1] pb-1.5">
-          Administração do Wiki
-        </h1>
-        <p className="text-xs text-[#54595D]">
-          Painel restrito a {ROLE_LABELS[userRole].toLowerCase()}es do MinimoWiki
-        </p>
+      <header className="space-y-3">
+        <div>
+          <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122] border-b border-[#A2A9B1] pb-1.5">
+            Administração do Wiki
+          </h1>
+          <p className="text-xs text-[#54595D] mt-1.5">
+            Painel restrito a {ROLE_LABELS[userRole].toLowerCase()}es do MinimoWiki
+          </p>
+        </div>
+
+        <nav
+          aria-label="Seções da administração"
+          className="flex flex-wrap gap-1 border-b border-[#A2A9B1]"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('general');
+              setAdminError(null);
+            }}
+            className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'general'
+                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
+                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+            }`}
+          >
+            Gestão Geral
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('extensions');
+              setAdminError(null);
+            }}
+            className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'extensions'
+                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
+                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+            }`}
+          >
+            Extensões
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('account-check');
+              setAdminError(null);
+            }}
+            className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'account-check'
+                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
+                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+            }`}
+          >
+            Verificação de Contas (Fantoches)
+          </button>
+        </nav>
       </header>
 
       {adminError && (
@@ -390,6 +479,30 @@ export function WikiAdminPage({
         </div>
       )}
 
+      {activeTab === 'extensions' ? (
+        <WikiExtensionsPanel
+          user={user}
+          userRole={userRole}
+          extensionsConfig={extensionsConfig}
+          onNotify={(msg) => setAdminStatus(msg)}
+          onError={(msg) => setAdminError(msg || null)}
+        />
+      ) : activeTab === 'account-check' ? (
+        <WikiAccountVerification
+          user={user}
+          userRole={userRole}
+          roles={roles}
+          activeBlocks={activeBlocks}
+          pages={pages}
+          accountChecks={accountChecks}
+          sockpuppetCases={sockpuppetCases}
+          loading={rolesLoading || checksLoading}
+          onNavigateSlug={onNavigateSlug}
+          onNotify={(msg) => setAdminStatus(msg)}
+          onError={(msg) => setAdminError(msg || null)}
+        />
+      ) : (
+        <>
       <section className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
           <p className="text-xs text-[#54595D]">Artigos publicados</p>
@@ -897,6 +1010,8 @@ export function WikiAdminPage({
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }
