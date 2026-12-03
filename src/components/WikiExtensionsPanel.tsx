@@ -107,6 +107,12 @@ const NON_DISABLEABLE_LGPD_ITEMS = [
     description:
       'Informações legais obrigatórias, transparência sobre armazenamento essencial e canal oficial de suporte.',
   },
+  {
+    id: 'wayback-guard',
+    label: 'Proteção contra Wayback Machine (pré-extensões)',
+    description:
+      'Executada antes do carregamento das extensões para impedir captura, espelhamento e execução via Internet Archive / Wayback Machine (ia_archiver, Wombat JS e rotas /web/).',
+  },
 ];
 
 export function WikiExtensionsPanel({

@@ -1,6 +1,23 @@
-User-agent: *
-Allow: /
+# Bloqueio do Wayback Machine / Internet Archive e arquivadores
+User-agent: ia_archiver
+Disallow: /
 
+User-agent: ia_archiver-web.archive.org
+Disallow: /
+
+User-agent: archive.org_bot
+Disallow: /
+
+User-agent: Wayback
+Disallow: /
+
+User-agent: heritrix
+Disallow: /
+
+User-agent: Archive-It
+Disallow: /
+
+# Motores de busca (ecossistema WazzimaGiygg)
 User-agent: Googlebot
 Allow: /
 
@@ -8,6 +25,9 @@ User-agent: Bingbot
 Allow: /
 
 User-agent: DuckDuckBot
+Allow: /
+
+User-agent: *
 Allow: /
 
 Sitemap: /sitemap.xml

@@ -18,10 +18,52 @@
     <meta name="author" content="Fantasma do Trem da Série 1100 · Ecossistema WazzimaGiygg" />
     <meta
       name="robots"
-      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+      content="index, follow, noarchive, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
-    <meta name="googlebot" content="index, follow" />
+    <meta name="googlebot" content="index, follow, noarchive" />
+    <meta name="ia_archiver" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="archive.org_bot" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="theme-color" content="#FFFFFF" />
+    <script>
+      (function () {
+        try {
+          var ua = (navigator && navigator.userAgent) || '';
+          var host = (window.location && window.location.hostname) || '';
+          var path = (window.location && window.location.pathname) || '';
+          var ref = (document && document.referrer) || '';
+          var archiveHost =
+            /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|timetravel\.mementoweb\.org)$/i;
+          var waybackPath = /^\/web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:/i;
+          var archiveUa =
+            /ia_archiver|archive\.org_bot|wayback|heritrix|archive-it|savepagenow|memento/i;
+
+          if (archiveUa.test(ua)) {
+            window.__MINIMOWIKI_ARCHIVE_BLOCKED__ =
+              'Rastreador de arquivamento bloqueado antes das extensões.';
+          } else if (archiveHost.test(host) || waybackPath.test(path)) {
+            window.__MINIMOWIKI_ARCHIVE_BLOCKED__ =
+              'Domínio ou caminho de replay do Wayback Machine bloqueado antes das extensões.';
+          } else if (
+            /web\.archive\.org|archive\.org\/web\/|archive\.is|archive\.today|archive\.ph/i.test(
+              ref
+            )
+          ) {
+            window.__MINIMOWIKI_ARCHIVE_BLOCKED__ =
+              'Referência de serviço de arquivamento bloqueada antes das extensões.';
+          } else if (
+            window.__wm !== undefined ||
+            window._wb_wombat !== undefined ||
+            window.__WB_pmw !== undefined ||
+            window.WB_wombat_Init !== undefined
+          ) {
+            window.__MINIMOWIKI_ARCHIVE_BLOCKED__ =
+              'Ambiente de replay Wombat (Wayback Machine) detectado antes das extensões.';
+          }
+        } catch (e) {
+          // Ignore restrictive frame errors
+        }
+      })();
+    </script>
 
     <!-- OpenGraph -->
     <meta property="og:type" content="website" />

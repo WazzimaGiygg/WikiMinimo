@@ -27,6 +27,10 @@ import { WikiRenderer } from './components/WikiRenderer';
 import { WikiUserPage, type UserTab } from './components/WikiUserPage';
 import { auth, googleProvider } from './lib/firebase';
 import {
+  evaluateWaybackProtection,
+  type ArchiveProtectionResult,
+} from './lib/archiveGuard';
+import {
   extractLanguageFromUrl,
   getHtmlLangForCode,
   getLocaleForLang,
@@ -394,6 +398,8 @@ export default function App() {
   const [blockTick, setBlockTick] = useState(0);
   const [wikiConfig, setWikiConfig] = useState<WikiConfig>(DEFAULT_WIKI_CONFIG);
   const [configLoaded, setConfigLoaded] = useState(false);
+  const [archiveProtection, setArchiveProtection] =
+    useState<ArchiveProtectionResult>(() => evaluateWaybackProtection());
   const [extensionsConfig, setExtensionsConfig] = useState<WikiExtensionsConfig>(
     DEFAULT_WIKI_EXTENSIONS
   );
@@ -458,20 +464,49 @@ export default function App() {
     document.documentElement.lang = getHtmlLangForCode(urlLangState.lang);
   }, [urlLangState.lang]);
 
-  // Load site extensions on entry before allowing access to the wiki
+  // Step 1: Wayback Machine / archive protection BEFORE loading extensions
+  // Step 2: Load site extensions only after protection check passes
   useEffect(() => {
+    const initialGuard = evaluateWaybackProtection();
+    setArchiveProtection(initialGuard);
+    if (!initialGuard.allowed) {
+      return;
+    }
+
     setExtensionsStatus('loading');
     setExtensionsLoadError(null);
     let active = true;
+    let unsubExtensions: (() => void) | null = null;
 
-    const unsubExtensions = loadAndSubscribeWikiExtensions(
+    const recheckTimer = window.setInterval(() => {
+      const liveGuard = evaluateWaybackProtection();
+      if (!liveGuard.allowed) {
+        active = false;
+        setArchiveProtection(liveGuard);
+        window.clearInterval(recheckTimer);
+        if (unsubExtensions) {
+          unsubExtensions();
+        }
+      }
+    }, 350);
+
+    unsubExtensions = loadAndSubscribeWikiExtensions(
       (ext) => {
+        const preGateGuard = evaluateWaybackProtection();
+        if (!preGateGuard.allowed) {
+          active = false;
+          setArchiveProtection(preGateGuard);
+          window.clearInterval(recheckTimer);
+          return;
+        }
         if (!active) return;
+        window.clearInterval(recheckTimer);
         setExtensionsConfig(ext);
         setExtensionsStatus('loaded');
       },
       (err) => {
         if (!active) return;
+        window.clearInterval(recheckTimer);
         setExtensionsLoadError(err.message);
         setExtensionsStatus('error');
       }
@@ -479,7 +514,10 @@ export default function App() {
 
     return () => {
       active = false;
-      unsubExtensions();
+      window.clearInterval(recheckTimer);
+      if (unsubExtensions) {
+        unsubExtensions();
+      }
     };
   }, [extensionsLoadAttempt]);
 
@@ -514,7 +552,7 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setAuthReady(true);
-      if (currentUser) {
+      if (currentUser && evaluateWaybackProtection().allowed) {
         void syncUserAccount(currentUser)
           .then((isFirstLogin) => {
             if (isFirstLogin) {
@@ -524,7 +562,7 @@ export default function App() {
           .catch((err) => {
             setAsyncError(err instanceof Error ? err : new Error(String(err)));
           });
-      } else {
+      } else if (!currentUser) {
         setShowFirstWelcome(false);
         setUserRole('editor');
         setMyBlock(null);
@@ -546,7 +584,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!authReady || !user) return;
+    if (
+      !archiveProtection.allowed ||
+      extensionsStatus !== 'loaded' ||
+      !authReady ||
+      !user
+    ) {
+      return;
+    }
     setPagesLoaded(false);
     setConfigLoaded(false);
 
@@ -584,7 +629,7 @@ export default function App() {
       unsubBlock();
       unsubConfig();
     };
-  }, [authReady, user]);
+  }, [archiveProtection.allowed, extensionsStatus, authReady, user]);
 
   useEffect(() => {
     if (!myBlock?.blockedUntil) return;
@@ -1153,6 +1198,95 @@ export default function App() {
     }
     setPrivacyConsent(null);
   };
+
+  // Pre-Extension Wayback Machine Protection Gate:
+  // Blocks web archiving / Wayback Machine environments strictly BEFORE loading extensions.
+  if (!archiveProtection.allowed) {
+    return (
+      <div className="min-h-screen bg-white text-[#202122] flex flex-col">
+        <header className="border-b border-[#EAECF0] bg-white">
+          <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
+            <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
+              <WikiLogo className="w-8 h-8 shrink-0" />
+              <span className="font-serif text-[1.35rem] font-normal tracking-tight text-[#202122]">
+                MinimoWiki
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-10 py-14 flex items-center justify-center">
+          <section
+            role="alert"
+            aria-live="assertive"
+            className="border border-[#BA0000]/40 bg-[#FEE7E6] p-6 sm:p-8 max-w-lg w-full space-y-4"
+          >
+            <div className="flex items-center gap-3">
+              <ShieldAlert
+                className="w-5 h-5 text-[#8B0000] shrink-0"
+                aria-hidden="true"
+              />
+              <h1 className="font-serif text-xl font-normal text-[#8B0000]">
+                {msg.archiveBlockedTitle}
+              </h1>
+            </div>
+
+            <p className="text-sm text-[#202122] leading-relaxed">
+              {msg.archiveBlockedDesc}
+            </p>
+
+            {archiveProtection.reason && (
+              <p className="text-xs text-[#202122] bg-white/80 border border-[#BA0000]/30 px-3 py-2 break-words">
+                <strong>{msg.archiveBlockedReasonLabel}:</strong>{' '}
+                {archiveProtection.reason}
+              </p>
+            )}
+
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const nextGuard = evaluateWaybackProtection();
+                  setArchiveProtection(nextGuard);
+                  if (nextGuard.allowed) {
+                    setExtensionsStatus('loading');
+                    setExtensionsLoadAttempt((prev) => prev + 1);
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{msg.archiveRetryBtn}</span>
+              </button>
+            </div>
+          </section>
+        </main>
+
+        {!privacyConsent && (
+          <WikiPrivacyNoticeBanner
+            msg={msg}
+            onAcceptEssential={handleConfirmEssentialConsent}
+            onOpenLegal={(tab) => setLegalModalTab(tab)}
+          />
+        )}
+
+        <WikiFooter msg={msg} onOpenLegal={(tab) => setLegalModalTab(tab)} />
+
+        {legalModalTab && (
+          <WikiLegalModal
+            activeTab={legalModalTab}
+            lang={urlLangState.lang}
+            msg={msg}
+            consentRecord={privacyConsent}
+            onSelectTab={(tab) => setLegalModalTab(tab)}
+            onConfirmEssential={handleConfirmEssentialConsent}
+            onResetConsent={handleResetPrivacyConsent}
+            onClose={() => setLegalModalTab(null)}
+          />
+        )}
+      </div>
+    );
+  }
 
   // Extension Loader Gate:
   // Users can ONLY enter the site once system extensions have finished loading.
