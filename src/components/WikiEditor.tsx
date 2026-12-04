@@ -119,6 +119,11 @@ export function WikiEditor({
   const handleInsertExternalImage = () => {
     setImageError(null);
     const trimmedUrl = imageUrl.trim();
+    if (checkRestrictedLinkUrl(trimmedUrl).restricted) {
+      setImageError(CHRONUS_DENIED_MESSAGE);
+      return;
+    }
+
     let isValid = false;
     try {
       const parsed = new URL(trimmedUrl);
@@ -129,11 +134,6 @@ export function WikiEditor({
 
     if (!isValid) {
       setImageError(msg.invalidImageUrlMsg);
-      return;
-    }
-
-    if (checkRestrictedLinkUrl(trimmedUrl).restricted) {
-      setImageError(CHRONUS_DENIED_MESSAGE);
       return;
     }
 

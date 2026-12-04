@@ -23,6 +23,36 @@ Disallow: /
 User-agent: SavePageNow
 Disallow: /
 
+User-agent: SPN2
+Disallow: /
+
+User-agent: pywb
+Disallow: /
+
+User-agent: Browsertrix
+Disallow: /
+
+User-agent: Brozzler
+Disallow: /
+
+User-agent: Webrecorder
+Disallow: /
+
+User-agent: Conifer
+Disallow: /
+
+User-agent: CommonCrawl
+Disallow: /
+
+User-agent: WebCitation
+Disallow: /
+
+User-agent: GhostArchive
+Disallow: /
+
+User-agent: Megalodon
+Disallow: /
+
 User-agent: arquivo.pt
 Disallow: /
 
@@ -60,7 +90,7 @@ Disallow: /
 User-agent: wmflabs
 Disallow: /
 
-# Bloqueio de redes sociais e bots de preview/rastreamento (Reddit, Quora, etc.)
+# Bloqueio de redes sociais, mecanismos de comunicacao pessoal e bots de preview (Reddit, Quora, mensageiros, e-mail)
 User-agent: Redditbot
 Disallow: /
 
@@ -94,10 +124,40 @@ Disallow: /
 User-agent: Slackbot
 Disallow: /
 
+User-agent: Slack-ImgProxy
+Disallow: /
+
 User-agent: WhatsApp
 Disallow: /
 
 User-agent: TelegramBot
+Disallow: /
+
+User-agent: Telegram
+Disallow: /
+
+User-agent: Signal
+Disallow: /
+
+User-agent: Messenger
+Disallow: /
+
+User-agent: SkypeUriPreview
+Disallow: /
+
+User-agent: MicrosoftTeams
+Disallow: /
+
+User-agent: Viber
+Disallow: /
+
+User-agent: Line
+Disallow: /
+
+User-agent: MicroMessenger
+Disallow: /
+
+User-agent: WeChat
 Disallow: /
 
 # Bloqueio de rastreadores comerciais, scrapers e mineradores de IA
@@ -170,6 +230,27 @@ Disallow: /
 User-agent: Scrapy
 Disallow: /
 
+User-agent: YandexBot
+Disallow: /
+
+User-agent: Baiduspider
+Disallow: /
+
+User-agent: Rogerbot
+Disallow: /
+
+User-agent: Screaming Frog SEO Spider
+Disallow: /
+
+User-agent: MegaIndex
+Disallow: /
+
+User-agent: Barkrowler
+Disallow: /
+
+User-agent: Seokicks
+Disallow: /
+
 # Motores de busca autorizados (ecossistema WazzimaGiygg)
 User-agent: Googlebot
 Allow: /
@@ -177,6 +258,10 @@ Disallow: /w/api.php
 Disallow: /w/index.php
 Disallow: /api/rest_v1/
 Disallow: /wiki/Special:Export
+Disallow: /cdx/
+Disallow: /timemap/
+Disallow: /timegate/
+Disallow: /memento/
 
 User-agent: Bingbot
 Allow: /
@@ -184,6 +269,10 @@ Disallow: /w/api.php
 Disallow: /w/index.php
 Disallow: /api/rest_v1/
 Disallow: /wiki/Special:Export
+Disallow: /cdx/
+Disallow: /timemap/
+Disallow: /timegate/
+Disallow: /memento/
 
 User-agent: DuckDuckBot
 Allow: /
@@ -191,6 +280,10 @@ Disallow: /w/api.php
 Disallow: /w/index.php
 Disallow: /api/rest_v1/
 Disallow: /wiki/Special:Export
+Disallow: /cdx/
+Disallow: /timemap/
+Disallow: /timegate/
+Disallow: /memento/
 
 User-agent: *
 Allow: /
@@ -198,5 +291,9 @@ Disallow: /w/api.php
 Disallow: /w/index.php
 Disallow: /api/rest_v1/
 Disallow: /wiki/Special:Export
+Disallow: /cdx/
+Disallow: /timemap/
+Disallow: /timegate/
+Disallow: /memento/
 
 Sitemap: /sitemap.xml

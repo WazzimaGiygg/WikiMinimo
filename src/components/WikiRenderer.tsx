@@ -226,6 +226,9 @@ export function WikiRenderer({
               </span>
             );
           }
+          if (!/^https?:\/\//i.test(token.url)) {
+            return <Fragment key={idx}>{token.label}</Fragment>;
+          }
           return (
             <a
               key={idx}

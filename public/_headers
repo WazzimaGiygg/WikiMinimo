@@ -1,5 +1,6 @@
 /*
-  X-Robots-Tag: noarchive, noimageai, noai
+  X-Robots-Tag: noarchive, nocache, noimageai, noai
+  X-Archive-Control: no-archive
   Referrer-Policy: no-referrer
   Permissions-Policy: interest-cohort=(), browsing-topics=(), run-ad-auction=(), join-ad-interest-group=(), attribution-reporting=(), private-aggregation=(), shared-storage=(), camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), payment=()
   X-Content-Type-Options: nosniff

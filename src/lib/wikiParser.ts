@@ -1,3 +1,5 @@
+import { PERSONAL_COMM_SCHEME_REGEX } from './wikimediaNetwork';
+
 export type InlineToken =
   | { type: 'text'; value: string }
   | { type: 'bold'; value: string }
@@ -105,12 +107,16 @@ function isSafeExternalUrl(rawUrl: string): boolean {
   }
 }
 
+function isRestrictedCommUri(rawUrl: string): boolean {
+  return PERSONAL_COMM_SCHEME_REGEX.test(rawUrl.trim());
+}
+
 export function parseInlineTokens(line: string): InlineToken[] {
   const tokens: InlineToken[] = [];
   let remaining = line;
 
   const pattern =
-    /(!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|\[(https?:\/\/[^\s\]]+)(?:\s+([^\]]+))?\]|(https?:\/\/[^\s<>\]"')`]+)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
+    /(!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|\[((?:https?:\/\/|(?:mailto|tel|sms|smsto|mms|whatsapp|tg|sgnl|signal|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):)[^\s\]]+)(?:\s+([^\]]+))?\]|((?:https?:\/\/|(?:mailto|whatsapp|tg|sgnl|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):|(?:tel|sms|smsto|mms):(?=\+?\d))[^\s<>\]"')`]+)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
 
   while (remaining.length > 0) {
     const match = pattern.exec(remaining);
@@ -152,7 +158,7 @@ export function parseInlineTokens(line: string): InlineToken[] {
     } else if (match[10] !== undefined && match[11] !== undefined) {
       const label = match[10].trim();
       const url = match[11].trim();
-      if (isSafeExternalUrl(url)) {
+      if (isSafeExternalUrl(url) || isRestrictedCommUri(url)) {
         tokens.push({ type: 'extlink', url, label });
       } else {
         tokens.push({ type: 'text', value: match[0] });
@@ -160,7 +166,7 @@ export function parseInlineTokens(line: string): InlineToken[] {
     } else if (match[12] !== undefined) {
       const url = match[12].trim();
       const label = (match[13] ?? url).trim();
-      if (isSafeExternalUrl(url)) {
+      if (isSafeExternalUrl(url) || isRestrictedCommUri(url)) {
         tokens.push({ type: 'extlink', url, label });
       } else {
         tokens.push({ type: 'text', value: match[0] });
@@ -169,7 +175,7 @@ export function parseInlineTokens(line: string): InlineToken[] {
       const rawUrl = match[14];
       const cleanedUrl = rawUrl.replace(/[.,;:!?]+$/, '');
       matchedLength -= rawUrl.length - cleanedUrl.length;
-      if (isSafeExternalUrl(cleanedUrl)) {
+      if (isSafeExternalUrl(cleanedUrl) || isRestrictedCommUri(cleanedUrl)) {
         tokens.push({ type: 'extlink', url: cleanedUrl, label: cleanedUrl });
       } else {
         tokens.push({ type: 'text', value: cleanedUrl });

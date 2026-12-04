@@ -110,9 +110,9 @@ const NON_DISABLEABLE_LGPD_ITEMS = [
   {
     id: 'wayback-guard',
     label:
-      'Blindagem anti-rastreamento, Wayback Machine, Wikimedia/MediaWiki e redes sociais (Reddit/Quora)',
+      'Blindagem anti-rastreamento, Wayback Machine, Wikimedia/MediaWiki, redes sociais e comunicação pessoal',
     description:
-      'Camadas ativas no servidor e no cliente antes das extensões: bloqueio de faixas IPv4/IPv6 da Wikimedia Foundation (AS14907/AS43821), sondas e cabeçalhos do MediaWiki (/w/api.php, RESTBase, Parsoid, Toolforge, X-Wikimedia-Debug), bots/referenciadores de redes sociais (Reddit, Quora, Meta, X, LinkedIn, TikTok), arquivadores (Wayback Machine, archive.today, CCBot, GPTBot), limpeza de parâmetros de rastreio (utm_*, fbclid, rdt_cid, share_id, ref_source), firewall em sendBeacon/fetch e neutralização automática de links restritos com "Dont\' play fool Chronus. Denied acess.".',
+      'Camadas ativas no servidor e no cliente antes das extensões: bloqueio de faixas IPv4/IPv6 da Wikimedia Foundation (AS14907/AS43821) e do Internet Archive / Wayback Machine (AS7941), cabeçalhos Memento/CDX e X-Robots-Tag explícitos, sondas e cabeçalhos do MediaWiki (/w/api.php, RESTBase, Parsoid, Toolforge, X-Wikimedia-Debug), mecanismos de comunicação pessoal (WhatsApp, Telegram, Discord, Slack, Signal, Messenger, Teams, Skype, Zoom, Webmail, WebViews In-App e esquemas mailto:/tel:/whatsapp:/tg:), redes sociais (Reddit, Quora, Meta, X, LinkedIn, TikTok), arquivadores (Wayback Machine, pywb, Browsertrix, archive.today, CCBot, GPTBot), limpeza de parâmetros de rastreio, firewall em fetch/XMLHttpRequest/sendBeacon e neutralização de links restritos com "Dont\' play fool Chronus. Denied acess.".',
   },
 ];
 

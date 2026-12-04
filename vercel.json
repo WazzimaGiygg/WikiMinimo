@@ -3,7 +3,8 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noarchive, noimageai, noai" },
+        { "key": "X-Robots-Tag", "value": "noarchive, nocache, noimageai, noai" },
+        { "key": "X-Archive-Control", "value": "no-archive" },
         { "key": "Referrer-Policy", "value": "no-referrer" },
         {
           "key": "Permissions-Policy",

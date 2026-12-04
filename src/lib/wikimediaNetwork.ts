@@ -58,14 +58,48 @@ export const SOCIAL_RESTRICTED_DOMAIN_REGEX =
 export const SOCIAL_BOT_UA_REGEX =
   /redditbot|reddit|quora|quorabot|facebookexternalhit|facebot|meta-externalagent|twitterbot|linkedinbot|pinterestbot|slackbot|discordbot|telegrambot|whatsapp|snapchat|tiktokbot/i;
 
+export const ARCHIVE_CRAWLER_IPV4_CIDRS: CidrEntry[] = [
+  {
+    cidr: '207.241.224.0/20',
+    label: 'Internet Archive / Wayback Machine Primary ARIN (AS7941)',
+  },
+  {
+    cidr: '208.70.24.0/21',
+    label: 'Internet Archive / Wayback Machine Secondary ARIN (AS7941)',
+  },
+];
+
+export const ARCHIVE_CRAWLER_IPV6_CIDRS: CidrEntry[] = [
+  {
+    cidr: '2620:0:9c0::/48',
+    label: 'Internet Archive / Wayback Machine IPv6 ARIN (AS7941)',
+  },
+];
+
+export const ARCHIVE_PROBE_PATH_REGEX =
+  /^\/(web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:|save\/|__wb\/|_static\/|cdx\/search|timemap\/|timegate\/|memento\/|\.well-known\/memento|savepagenow)/i;
+
 export const ARCHIVE_RESTRICTED_DOMAIN_REGEX =
-  /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|timetravel\.mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com)$/i;
+  /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|wayback\.archive-it\.org|liveweb\.archive\.org|spn\.archive\.org|cdx\.archive\.org|wayback-api\.archive\.org|web\.petabox\.archive\.org|arquivo\.pt|webarchive\.org\.uk|ukwa\.org\.uk|webarchive\.loc\.gov|webarchive\.nla\.gov\.au|archive\.org\.au|swap\.stanford\.edu|veebiarhiiv\.ee|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|cachedpages\.com|timetravel\.mementoweb\.org|mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com|commoncrawl\.org|index\.commoncrawl\.org|data\.commoncrawl\.org|freezepage\.com|freeze-page\.com|webcitation\.org|webrecorder\.io|conifer\.rhizome\.org|browsertrix\.cloud|12ft\.io|removepaywall\.com|smry\.ai|urlscan\.io|check-host\.net)$/i;
+
+export const PERSONAL_COMM_DOMAIN_REGEX =
+  /(^|\.)(whatsapp\.com|wa\.me|whatsapp\.net|telegram\.org|t\.me|telegram\.me|tdesktop\.com|telegra\.ph|telesco\.pe|discord\.com|discord\.gg|discordapp\.com|discordapp\.net|discord\.media|slack\.com|slack-edge\.com|slack-imgs\.com|slackb\.com|signal\.org|signal\.me|signal\.group|messenger\.com|m\.me|teams\.microsoft\.com|teams\.live\.com|skype\.com|sfbassets\.com|chat\.google\.com|meet\.google\.com|hangouts\.google\.com|zoom\.us|zoom\.com|zoomgov\.com|webex\.com|whereby\.com|line\.me|lin\.ee|line-scdn\.net|viber\.com|vb\.me|wechat\.com|weixin\.qq\.com|kakao\.com|kakaocorp\.com|threema\.ch|threema\.id|kik\.com|element\.io|matrix\.org|matrix\.to|irccloud\.com|kiwiirc\.com|libera\.chat|teamspeak\.com|guilded\.gg|rocket\.chat|mattermost\.com|zulip\.com|zulipchat\.com|getsession\.org|mail\.google\.com|inbox\.google\.com|outlook\.live\.com|outlook\.office\.com|outlook\.office365\.com|safelinks\.protection\.outlook\.com|mail\.yahoo\.com|mail\.proton\.me|proton\.me|protonmail\.com|tuta\.com|tutanota\.com|mail\.zoho\.com|gmx\.com|gmx\.net|mail\.ru|fastmail\.com|mailchimp\.com|list-manage\.com|sendgrid\.net|mandrillapp\.com|mailgun\.org)$/i;
+
+export const PERSONAL_COMM_UA_REGEX =
+  /\bwhatsapp\b|telegrambot|\btelegram\b|tgweb|tdesktop|discordbot|\bdiscord\/|slackbot|slack-imgproxy|\bslack\/|\bsignal\/|signalbot|\bmessenger\b|fb_iab|fban|fbav|skypeuripreview|\bskype\/|microsoftteams|\bteams\/|msteams|\bviber\b|\bline\/|micromessenger|\bwechat\b|kakaotalk|\bkik\/|\bthreema\b|\belement\/|\bthunderbird\b|\bmicrosoft outlook\b|protonmail|zoomus|\bzoom\/|\bwebex\b/i;
+
+export const PERSONAL_COMM_ANDROID_WEBVIEW_PACKAGES =
+  /^(com\.whatsapp(\.w4b)?|org\.telegram\.(messenger|plus|web)|tw\.nekomimi\.nekogram|com\.discord|com\.Slack|com\.facebook\.(orca|mlite|katana)|org\.thoughtcrime\.securesms|com\.microsoft\.teams|com\.skype\.(raider|m2)|com\.viber\.voip|jp\.naver\.line\.android|com\.tencent\.mm|com\.kakao\.talk|ch\.threema\.app|im\.vector\.app|us\.zoom\.videomeetings|com\.google\.android\.gm|com\.microsoft\.office\.outlook|ch\.protonmail\.android)$/i;
+
+export const PERSONAL_COMM_SCHEME_REGEX =
+  /^(mailto|tel|sms|smsto|mms|whatsapp|tg|sgnl|signal|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):/i;
 
 export type RestrictedUrlCategory =
   | 'wikimedia'
   | 'mediawiki'
   | 'social'
-  | 'archive';
+  | 'archive'
+  | 'personal-comm';
 
 export interface RestrictedUrlCheckResult {
   restricted: boolean;
@@ -76,11 +110,21 @@ export function checkRestrictedLinkUrl(rawUrl: string): RestrictedUrlCheckResult
   const trimmed = rawUrl.trim();
   if (!trimmed) return { restricted: false, category: null };
 
+  if (PERSONAL_COMM_SCHEME_REGEX.test(trimmed)) {
+    return { restricted: true, category: 'personal-comm' };
+  }
+
   try {
     const parsed = new URL(trimmed);
     const host = parsed.hostname.toLowerCase();
     const pathAndQuery = `${parsed.pathname}${parsed.search}`;
 
+    if (PERSONAL_COMM_SCHEME_REGEX.test(parsed.protocol)) {
+      return { restricted: true, category: 'personal-comm' };
+    }
+    if (PERSONAL_COMM_DOMAIN_REGEX.test(host)) {
+      return { restricted: true, category: 'personal-comm' };
+    }
     if (WIKIMEDIA_DOMAIN_REGEX.test(host)) {
       if (host.includes('mediawiki.org')) {
         return { restricted: true, category: 'mediawiki' };
@@ -93,12 +137,26 @@ export function checkRestrictedLinkUrl(rawUrl: string): RestrictedUrlCheckResult
     if (SOCIAL_RESTRICTED_DOMAIN_REGEX.test(host)) {
       return { restricted: true, category: 'social' };
     }
-    if (ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(host)) {
+    if (ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(host) || ARCHIVE_PROBE_PATH_REGEX.test(parsed.pathname)) {
       return { restricted: true, category: 'archive' };
     }
   } catch {
     if (
-      /reddit\.com|redd\.it|quora\.com|qr\.ae|wikimedia\.org|wikipedia\.org|mediawiki\.org|wmcloud\.org|toolforge\.org|web\.archive\.org|archive\.org/i.test(
+      /wa\.me|whatsapp\.com|t\.me|telegram\.org|discord\.gg|discord\.com|signal\.org|messenger\.com|teams\.microsoft\.com|zoom\.us|slack\.com|mail\.google\.com|outlook\.live\.com/i.test(
+        trimmed
+      )
+    ) {
+      return { restricted: true, category: 'personal-comm' };
+    }
+    if (
+      /web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|perma\.cc|ghostarchive\.org|arquivo\.pt|mementoweb\.org|commoncrawl\.org|webcitation\.org|conifer\.rhizome\.org/i.test(
+        trimmed
+      )
+    ) {
+      return { restricted: true, category: 'archive' };
+    }
+    if (
+      /reddit\.com|redd\.it|quora\.com|qr\.ae|wikimedia\.org|wikipedia\.org|mediawiki\.org|wmcloud\.org|toolforge\.org/i.test(
         trimmed
       )
     ) {
@@ -148,9 +206,9 @@ export function sanitizeRestrictedLinksInText(rawText: string): {
       }
     );
 
-    // 3. Markdown links [label](url)
+    // 3. Markdown links [label](url) including personal communication URI schemes
     out = out.replace(
-      /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/gi,
+      /\[([^\]]+)\]\(((?:https?:\/\/|(?:mailto|tel|sms|smsto|mms|whatsapp|tg|sgnl|signal|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):)[^)\s]+)\)/gi,
       (full, _label: string, url: string) => {
         if (checkRestrictedLinkUrl(url).restricted) {
           foundCount += 1;
@@ -160,9 +218,9 @@ export function sanitizeRestrictedLinksInText(rawText: string): {
       }
     );
 
-    // 4. MediaWiki external links [https://url label]
+    // 4. MediaWiki external links [https://url label] or [comm:...]
     out = out.replace(
-      /\[(https?:\/\/[^\s\]]+)(?:\s+[^\]]+)?\]/gi,
+      /\[((?:https?:\/\/|(?:mailto|tel|sms|smsto|mms|whatsapp|tg|sgnl|signal|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):)[^\s\]]+)(?:\s+[^\]]+)?\]/gi,
       (full, url: string) => {
         if (checkRestrictedLinkUrl(url).restricted) {
           foundCount += 1;
@@ -172,14 +230,17 @@ export function sanitizeRestrictedLinksInText(rawText: string): {
       }
     );
 
-    // 5. Bare URLs https://...
-    out = out.replace(/https?:\/\/[^\s<>\]"')`]+/gi, (url: string) => {
-      if (checkRestrictedLinkUrl(url).restricted) {
-        foundCount += 1;
-        return CHRONUS_DENIED_MESSAGE;
+    // 5. Bare URLs & personal communication URI schemes
+    out = out.replace(
+      /(?:https?:\/\/|(?:mailto|whatsapp|tg|sgnl|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):|(?:tel|sms|smsto|mms):(?=\+?\d))[^\s<>\]"')`]+/gi,
+      (url: string) => {
+        if (checkRestrictedLinkUrl(url).restricted) {
+          foundCount += 1;
+          return CHRONUS_DENIED_MESSAGE;
+        }
+        return url;
       }
-      return url;
-    });
+    );
 
     return out;
   });
@@ -307,6 +368,36 @@ export function matchWikimediaIp(rawIp: string): WikimediaIpCheckResult {
 
   if (cleaned.includes(':')) {
     for (const entry of WIKIMEDIA_IPV6_CIDRS) {
+      if (matchIpv6Cidr(cleaned, entry.cidr)) {
+        return { matched: true, cidr: entry.cidr, label: entry.label };
+      }
+    }
+  }
+
+  return { matched: false, cidr: null, label: null };
+}
+
+export function matchArchiveCrawlerIp(rawIp: string): WikimediaIpCheckResult {
+  const cleaned = rawIp.trim().replace(/^\[|\]$/g, '');
+  if (!cleaned) {
+    return { matched: false, cidr: null, label: null };
+  }
+
+  const embeddedV4 = extractEmbeddedIpv4(cleaned);
+  const v4Candidate =
+    embeddedV4 ?? (parseIpv4ToUint32(cleaned) !== null ? cleaned : null);
+
+  if (v4Candidate) {
+    for (const entry of ARCHIVE_CRAWLER_IPV4_CIDRS) {
+      if (matchIpv4Cidr(v4Candidate, entry.cidr)) {
+        return { matched: true, cidr: entry.cidr, label: entry.label };
+      }
+    }
+    return { matched: false, cidr: null, label: null };
+  }
+
+  if (cleaned.includes(':')) {
+    for (const entry of ARCHIVE_CRAWLER_IPV6_CIDRS) {
       if (matchIpv6Cidr(cleaned, entry.cidr)) {
         return { matched: true, cidr: entry.cidr, label: entry.label };
       }

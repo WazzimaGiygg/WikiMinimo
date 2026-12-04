@@ -3,11 +3,16 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
+  ARCHIVE_PROBE_PATH_REGEX,
   ARCHIVE_RESTRICTED_DOMAIN_REGEX,
   CHRONUS_DENIED_MESSAGE,
+  matchArchiveCrawlerIp,
   matchWikimediaIp,
   MEDIAWIKI_PROBE_PATH_REGEX,
   normalizeIpCandidate,
+  PERSONAL_COMM_ANDROID_WEBVIEW_PACKAGES,
+  PERSONAL_COMM_DOMAIN_REGEX,
+  PERSONAL_COMM_UA_REGEX,
   SOCIAL_BOT_UA_REGEX,
   SOCIAL_RESTRICTED_DOMAIN_REGEX,
   WIKIMEDIA_DOMAIN_REGEX,
@@ -18,7 +23,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const ARCHIVE_AND_SCRAPER_UA_REGEX =
-  /ia_archiver|archive\.org_bot|wayback|heritrix|archive-it|savepagenow|memento|arquivo\.pt|perma\.cc|ghostarchive|httrack|webcopier|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|gptbot|claudebot|anthropic-ai|diffbot/i;
+  /ia_archiver|archive\.org_bot|archive-org|internetarchive|wayback|heritrix|archive-it|savepagenow|spn2|memento|pywb|browsertrix|brozzler|webrecorder|conifer|warc|arquivo\.pt|perma\.cc|ghostarchive|webcitation|megalodon|httrack|webcopier|teleport|offline explorer|sitegrabber|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|anthropic-ai|diffbot|perplexitybot|amazonbot|applebot-extended|google-extended|yandexbot|baiduspider|sogou|rogerbot|screaming frog|sitebulb|oncrawl|netcraft|coccocbot|barkrowler|megaindex|seokicks|censysinspect|shodan|scrapy|nutch/i;
 
 interface RequestRestrictionCheck {
   allowed: boolean;
@@ -91,6 +96,23 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
         layer: 'wikimedia-ip-cidr-shield',
       };
     }
+    const archiveMatch = matchArchiveCrawlerIp(ip);
+    if (archiveMatch.matched) {
+      return {
+        allowed: false,
+        reason: `${CHRONUS_DENIED_MESSAGE} (${archiveMatch.label ?? 'Internet Archive / Wayback Machine'} · ${archiveMatch.cidr})`,
+        layer: 'archive-ip-cidr-shield',
+      };
+    }
+  }
+
+  // Block Wayback Machine / Memento / CDX archive paths & probes
+  if (ARCHIVE_PROBE_PATH_REGEX.test(req.path)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rota ou sonda de arquivamento Wayback Machine / Memento bloqueada: ${req.path})`,
+      layer: 'archive-probe-shield',
+    };
   }
 
   // Block MediaWiki API/export endpoint probes and Wikimedia debug/tool headers
@@ -99,6 +121,27 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
       allowed: false,
       reason: `${CHRONUS_DENIED_MESSAGE} (Sonda MediaWiki bloqueada: ${req.path})`,
       layer: 'mediawiki-probe-shield',
+    };
+  }
+
+  // Block Memento / Wayback Machine / Heritrix / Archiving Proxy request headers
+  const viaHeader =
+    typeof req.headers.via === 'string' ? req.headers.via : '';
+  const hasArchiveProxyHeaders =
+    req.headers['accept-datetime'] !== undefined ||
+    req.headers['memento-datetime'] !== undefined ||
+    req.headers['x-wayback-machine'] !== undefined ||
+    Object.keys(req.headers).some((key) =>
+      /^(x-archive-orig-|x-heritrix-|x-spn-)/i.test(key)
+    ) ||
+    /archive\.org|wayback|heritrix|pywb|memento|archive\.today|perma\.cc|arquivo\.pt/i.test(
+      viaHeader
+    );
+  if (hasArchiveProxyHeaders) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho Memento ou proxy de arquivamento Wayback Machine bloqueado)`,
+      layer: 'archive-header-shield',
     };
   }
 
@@ -118,7 +161,44 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
     };
   }
 
+  const requestedWith =
+    typeof req.headers['x-requested-with'] === 'string'
+      ? req.headers['x-requested-with'].trim()
+      : '';
+  if (
+    requestedWith &&
+    PERSONAL_COMM_ANDROID_WEBVIEW_PACKAGES.test(requestedWith)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (WebView de aplicativo de comunicação pessoal bloqueado: ${requestedWith})`,
+      layer: 'personal-comm-webview-shield',
+    };
+  }
+
+  const hasPersonalCommHeaders =
+    req.headers['x-whatsapp-version'] !== undefined ||
+    req.headers['x-telegram-bot-api-secret-token'] !== undefined ||
+    req.headers['x-slack-signature'] !== undefined ||
+    req.headers['x-discord-locale'] !== undefined ||
+    req.headers['x-fb-http-engine'] !== undefined;
+  if (hasPersonalCommHeaders) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho de mecanismo de comunicação pessoal bloqueado)`,
+      layer: 'personal-comm-header-shield',
+    };
+  }
+
   const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+  const secChUa = typeof req.headers['sec-ch-ua'] === 'string' ? req.headers['sec-ch-ua'] : '';
+  if (PERSONAL_COMM_UA_REGEX.test(ua) || PERSONAL_COMM_UA_REGEX.test(secChUa)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Acesso via mecanismo de comunicação pessoal bloqueado)`,
+      layer: 'personal-comm-ua-shield',
+    };
+  }
   if (WIKIMEDIA_UA_REGEX.test(ua)) {
     return {
       allowed: false,
@@ -147,6 +227,17 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
   const originHost = inspectHostnameFromHeader(
     typeof req.headers.origin === 'string' ? req.headers.origin : undefined
   );
+
+  if (
+    (refererHost && PERSONAL_COMM_DOMAIN_REGEX.test(refererHost)) ||
+    (originHost && PERSONAL_COMM_DOMAIN_REGEX.test(originHost))
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Origem/referência de mecanismo de comunicação pessoal bloqueada)`,
+      layer: 'personal-comm-origin-shield',
+    };
+  }
 
   if (
     (refererHost && WIKIMEDIA_DOMAIN_REGEX.test(refererHost)) ||
@@ -227,7 +318,17 @@ async function startServer() {
 
   // Anti-tracking, privacy, and anti-archive headers on every HTTP response
   app.use((_req: Request, res: Response, next: NextFunction) => {
-    res.setHeader('X-Robots-Tag', 'noarchive, noimageai, noai');
+    res.setHeader('X-Robots-Tag', [
+      'noarchive, nocache, noimageai, noai',
+      'ia_archiver: noindex, noarchive, nofollow, nosnippet',
+      'archive.org_bot: noindex, noarchive, nofollow, nosnippet',
+      'CCBot: noindex, noarchive, nofollow, nosnippet',
+      'GPTBot: noindex, noarchive, nofollow, nosnippet',
+      'AhrefsBot: noindex, noarchive, nofollow, nosnippet',
+      'SemrushBot: noindex, noarchive, nofollow, nosnippet',
+      'Bytespider: noindex, noarchive, nofollow, nosnippet',
+    ]);
+    res.setHeader('X-Archive-Control', 'no-archive');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader(
       'Permissions-Policy',

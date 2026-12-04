@@ -27,14 +27,33 @@
     <meta name="googlebot" content="index, follow, noarchive" />
     <meta name="ia_archiver" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="archive.org_bot" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="heritrix" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="SavePageNow" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="arquivo.pt" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Perma.cc" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Browsertrix" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="CommonCrawl" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="Redditbot" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="Quora" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="FacebookExternalHit" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="Twitterbot" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="WhatsApp" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="TelegramBot" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Discordbot" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Slackbot" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Signal" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Messenger" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="SkypeUriPreview" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="Wikimedia" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="MediaWiki" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="CCBot" content="noindex, noarchive, nofollow" />
     <meta name="GPTBot" content="noindex, noarchive, nofollow" />
+    <meta name="OAI-SearchBot" content="noindex, noarchive, nofollow" />
+    <meta name="ClaudeBot" content="noindex, noarchive, nofollow" />
+    <meta name="PerplexityBot" content="noindex, noarchive, nofollow" />
+    <meta name="Google-Extended" content="noindex, noarchive, nofollow" />
+    <meta name="Amazonbot" content="noindex, noarchive, nofollow" />
+    <meta name="Applebot-Extended" content="noindex, noarchive, nofollow" />
     <meta name="AhrefsBot" content="noindex, noarchive, nofollow" />
     <meta name="SemrushBot" content="noindex, noarchive, nofollow" />
     <meta name="Bytespider" content="noindex, noarchive, nofollow" />
@@ -46,21 +65,22 @@
           var ua = (navigator && navigator.userAgent) || '';
           var host = (window.location && window.location.hostname) || '';
           var path = (window.location && window.location.pathname) || '';
+          var queryHash = ((window.location && window.location.search) || '') + ((window.location && window.location.hash) || '');
           var ref = (document && document.referrer) || '';
           var archiveHost =
-            /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|timetravel\.mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com)$/i;
-          var waybackPath = /^\/(web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:|save\/|__wb\/|_static\/|w\/(api|index|load)\.php|api\/rest_v1\/)/i;
+            /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|ukwa\.org\.uk|webarchive\.loc\.gov|webarchive\.nla\.gov\.au|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|cachedpages\.com|timetravel\.mementoweb\.org|mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com|commoncrawl\.org|freezepage\.com|webcitation\.org|conifer\.rhizome\.org|browsertrix\.cloud|12ft\.io)$/i;
+          var waybackPath = /^\/(web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:|save\/|__wb\/|_static\/|cdx\/search|timemap\/|timegate\/|memento\/|w\/(api|index|load)\.php|api\/rest_v1\/)/i;
           var archiveUa =
-            /ia_archiver|archive\.org_bot|wayback|heritrix|archive-it|savepagenow|memento|arquivo\.pt|perma\.cc|ghostarchive|httrack|ahrefsbot|semrushbot|bytespider|ccbot|gptbot|claudebot|wikimedia|wikipedia|mediawiki|wikibase|toolforge|wmcloud|wmflabs|pywikibot|mwclient|parsoid|restbase|redditbot|reddit|quora|quorabot|facebookexternalhit|facebot|twitterbot|linkedinbot|pinterestbot|tiktokbot/i;
+            /ia_archiver|archive\.org_bot|archive-org|internetarchive|wayback|heritrix|archive-it|savepagenow|spn2|memento|pywb|browsertrix|brozzler|webrecorder|conifer|warc|arquivo\.pt|perma\.cc|ghostarchive|webcitation|megalodon|httrack|ahrefsbot|semrushbot|bytespider|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|perplexitybot|amazonbot|applebot-extended|google-extended|yandexbot|baiduspider|rogerbot|barkrowler|megaindex|scrapy|wikimedia|wikipedia|mediawiki|wikibase|toolforge|wmcloud|wmflabs|pywikibot|mwclient|parsoid|restbase|redditbot|reddit|quora|quorabot|facebookexternalhit|facebot|twitterbot|linkedinbot|pinterestbot|tiktokbot|\bwhatsapp\b|telegrambot|\btelegram\b|tgweb|tdesktop|discordbot|\bdiscord\/|slackbot|slack-imgproxy|\bslack\/|\bsignal\/|signalbot|\bmessenger\b|fb_iab|fban|fbav|skypeuripreview|\bskype\/|microsoftteams|\bteams\/|msteams|\bviber\b|\bline\/|micromessenger|\bwechat\b|kakaotalk|\bthreema\b|\bthunderbird\b|protonmail|zoomus|\bzoom\/|\bwebex\b/i;
           var wmfAndSocialRef =
-            /(^|\.|\/\/)(wikimedia\.org|wikipedia\.org|wikidata\.org|mediawiki\.org|wmflabs\.org|wmcloud\.org|toolforge\.org|reddit\.com|redd\.it|quora\.com|qr\.ae|facebook\.com|fb\.com|instagram\.com|twitter\.com|x\.com|t\.co|linkedin\.com|tiktok\.com|pinterest\.com)/i;
+            /(^|\.|\/\/)(wikimedia\.org|wikipedia\.org|wikidata\.org|mediawiki\.org|wmflabs\.org|wmcloud\.org|toolforge\.org|reddit\.com|redd\.it|quora\.com|qr\.ae|facebook\.com|fb\.com|instagram\.com|twitter\.com|x\.com|t\.co|linkedin\.com|tiktok\.com|pinterest\.com|whatsapp\.com|wa\.me|t\.me|telegram\.org|telegram\.me|discord\.com|discord\.gg|slack\.com|signal\.org|messenger\.com|m\.me|teams\.microsoft\.com|skype\.com|zoom\.us|webex\.com|line\.me|viber\.com|wechat\.com|mail\.google\.com|outlook\.live\.com|outlook\.office\.com|mail\.yahoo\.com|mail\.proton\.me)/i;
 
           if (archiveUa.test(ua)) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ = deniedMsg;
           } else if (archiveHost.test(host) || waybackPath.test(path)) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ = deniedMsg;
           } else if (
-            /web\.archive\.org|archive\.org\/web\/|archive\.is|archive\.today|archive\.ph|arquivo\.pt|perma\.cc|ghostarchive\.org/i.test(
+            /web\.archive\.org|archive\.org\/web\/|archive\.is|archive\.today|archive\.ph|arquivo\.pt|perma\.cc|ghostarchive\.org|mementoweb\.org|commoncrawl\.org|webcitation\.org|conifer\.rhizome\.org/i.test(
               ref
             ) ||
             wmfAndSocialRef.test(ref)
@@ -72,7 +92,13 @@
             window.__WB_pmw !== undefined ||
             window.WB_wombat_Init !== undefined ||
             window.__wb_replay_prefix !== undefined ||
-            window.wbinfo !== undefined
+            window.wbinfo !== undefined ||
+            window.Wombat !== undefined ||
+            window.__pw_init !== undefined ||
+            window.___wb !== undefined ||
+            window.TelegramWebviewProxy !== undefined ||
+            window.DiscordNative !== undefined ||
+            /(?:tgWebAppData|tgWebAppPlatform|tgWebAppStartParam)=/i.test(queryHash)
           ) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ = deniedMsg;
           }
@@ -82,8 +108,9 @@
             var trackers = [
               'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
               'utm_id', 'fbclid', 'gclid', 'gbraid', 'wbraid', 'dclid', 'msclkid',
-              'yclid', 'mc_cid', 'mc_eid', 'igshid', 'igsh', '_hsenc', '_hsmi',
-              'mkt_tok', 'vero_id', 'rdt_cid', 'share_id', 'ref_source', '_ga', '_gl'
+              'yclid', 'ttclid', 'twclid', 'li_fat_id', 'scid', 'epik', 'mc_cid',
+              'mc_eid', 'igshid', 'igsh', '_hsenc', '_hsmi', 'mkt_tok', 'vero_id',
+              'rdt_cid', 'share_id', 'ref_source', 'wa_campaign', '_ga', '_gl'
             ];
             var stripped = false;
             for (var i = 0; i < trackers.length; i++) {
