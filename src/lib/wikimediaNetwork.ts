@@ -3,6 +3,8 @@ export interface CidrEntry {
   label: string;
 }
 
+export const CHRONUS_DENIED_MESSAGE = "Dont' play fool Chronus. Denied acess.";
+
 export const WIKIMEDIA_IPV4_CIDRS: CidrEntry[] = [
   {
     cidr: '91.198.174.0/24',
@@ -42,10 +44,151 @@ export const WIKIMEDIA_IPV6_CIDRS: CidrEntry[] = [
 ];
 
 export const WIKIMEDIA_DOMAIN_REGEX =
-  /(^|\.)(wikimedia\.org|wikipedia\.org|wiktionary\.org|wikiquote\.org|wikibooks\.org|wikisource\.org|wikinews\.org|wikiversity\.org|wikivoyage\.org|wikidata\.org|mediawiki\.org|wmflabs\.org|wmcloud\.org|toolforge\.org|wikimediafoundation\.org)$/i;
+  /(^|\.)(wikimedia\.org|wikipedia\.org|wiktionary\.org|wikiquote\.org|wikibooks\.org|wikisource\.org|wikinews\.org|wikiversity\.org|wikivoyage\.org|wikidata\.org|wikispecies\.org|wikimania\.org|mediawiki\.org|wmflabs\.org|wmcloud\.org|toolforge\.org|toolserver\.org|wikimediafoundation\.org|restbase\.org)$/i;
 
 export const WIKIMEDIA_UA_REGEX =
-  /wikimedia|wikipedia|mediawiki|wikibase|toolforge|wmcloud|pywikibot/i;
+  /wikimedia|wikipedia|mediawiki|wikibase|toolforge|wmcloud|wmflabs|pywikibot|mwclient|parsoid|restbase|ores|quarry|petscan|xtools|huggle|twinkle|autowikibrowser|citoid|cxserver|eventstreams|wikiwho/i;
+
+export const MEDIAWIKI_PROBE_PATH_REGEX =
+  /^\/(w\/(api|index|load)\.php|api\/rest_v1\/|wiki\/Special:(Export|RecentChanges|ApiSandbox|AllPages))/i;
+
+export const SOCIAL_RESTRICTED_DOMAIN_REGEX =
+  /(^|\.)(reddit\.com|redd\.it|redditmedia\.com|redditstatic\.com|redditinc\.com|quora\.com|qr\.ae|quoracdn\.net|facebook\.com|fb\.com|fb\.me|fbsbx\.com|instagram\.com|cdninstagram\.com|twitter\.com|x\.com|t\.co|twimg\.com|linkedin\.com|lnkd\.in|licdn\.com|tiktok\.com|tiktokcdn\.com|pinterest\.com|pin\.it|pinimg\.com|threads\.net|vk\.com|snapchat\.com|sc-static\.net)$/i;
+
+export const SOCIAL_BOT_UA_REGEX =
+  /redditbot|reddit|quora|quorabot|facebookexternalhit|facebot|meta-externalagent|twitterbot|linkedinbot|pinterestbot|slackbot|discordbot|telegrambot|whatsapp|snapchat|tiktokbot/i;
+
+export const ARCHIVE_RESTRICTED_DOMAIN_REGEX =
+  /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|timetravel\.mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com)$/i;
+
+export type RestrictedUrlCategory =
+  | 'wikimedia'
+  | 'mediawiki'
+  | 'social'
+  | 'archive';
+
+export interface RestrictedUrlCheckResult {
+  restricted: boolean;
+  category: RestrictedUrlCategory | null;
+}
+
+export function checkRestrictedLinkUrl(rawUrl: string): RestrictedUrlCheckResult {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return { restricted: false, category: null };
+
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    const pathAndQuery = `${parsed.pathname}${parsed.search}`;
+
+    if (WIKIMEDIA_DOMAIN_REGEX.test(host)) {
+      if (host.includes('mediawiki.org')) {
+        return { restricted: true, category: 'mediawiki' };
+      }
+      return { restricted: true, category: 'wikimedia' };
+    }
+    if (MEDIAWIKI_PROBE_PATH_REGEX.test(parsed.pathname) || /\/w\/api\.php/i.test(pathAndQuery)) {
+      return { restricted: true, category: 'mediawiki' };
+    }
+    if (SOCIAL_RESTRICTED_DOMAIN_REGEX.test(host)) {
+      return { restricted: true, category: 'social' };
+    }
+    if (ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(host)) {
+      return { restricted: true, category: 'archive' };
+    }
+  } catch {
+    if (
+      /reddit\.com|redd\.it|quora\.com|qr\.ae|wikimedia\.org|wikipedia\.org|mediawiki\.org|wmcloud\.org|toolforge\.org|web\.archive\.org|archive\.org/i.test(
+        trimmed
+      )
+    ) {
+      return { restricted: true, category: 'social' };
+    }
+  }
+
+  return { restricted: false, category: null };
+}
+
+export function sanitizeRestrictedLinksInText(rawText: string): {
+  sanitized: string;
+  foundCount: number;
+} {
+  let foundCount = 0;
+  const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+  let inFencedCode = false;
+
+  const processedLines = lines.map((line) => {
+    if (line.trim().startsWith('```')) {
+      inFencedCode = !inFencedCode;
+      return line;
+    }
+    if (inFencedCode) return line;
+
+    // 1. Markdown images ![alt](url)
+    let out = line.replace(
+      /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/gi,
+      (full, _alt: string, url: string) => {
+        if (checkRestrictedLinkUrl(url).restricted) {
+          foundCount += 1;
+          return CHRONUS_DENIED_MESSAGE;
+        }
+        return full;
+      }
+    );
+
+    // 2. Wiki images [[Imagem:url|alt]]
+    out = out.replace(
+      /\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]/gi,
+      (full, url: string) => {
+        if (checkRestrictedLinkUrl(url).restricted) {
+          foundCount += 1;
+          return CHRONUS_DENIED_MESSAGE;
+        }
+        return full;
+      }
+    );
+
+    // 3. Markdown links [label](url)
+    out = out.replace(
+      /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/gi,
+      (full, _label: string, url: string) => {
+        if (checkRestrictedLinkUrl(url).restricted) {
+          foundCount += 1;
+          return CHRONUS_DENIED_MESSAGE;
+        }
+        return full;
+      }
+    );
+
+    // 4. MediaWiki external links [https://url label]
+    out = out.replace(
+      /\[(https?:\/\/[^\s\]]+)(?:\s+[^\]]+)?\]/gi,
+      (full, url: string) => {
+        if (checkRestrictedLinkUrl(url).restricted) {
+          foundCount += 1;
+          return CHRONUS_DENIED_MESSAGE;
+        }
+        return full;
+      }
+    );
+
+    // 5. Bare URLs https://...
+    out = out.replace(/https?:\/\/[^\s<>\]"')`]+/gi, (url: string) => {
+      if (checkRestrictedLinkUrl(url).restricted) {
+        foundCount += 1;
+        return CHRONUS_DENIED_MESSAGE;
+      }
+      return url;
+    });
+
+    return out;
+  });
+
+  return {
+    sanitized: processedLines.join('\n'),
+    foundCount,
+  };
+}
 
 function parseIpv4ToUint32(ip: string): number | null {
   const parts = ip.trim().split('.');
@@ -80,7 +223,6 @@ function parseIpv6ToBigInt(rawIp: string): bigint | null {
   }
   if (!ip) return null;
 
-  // Handle IPv4-embedded IPv6 suffix (e.g. ::ffff:208.80.154.224)
   const lastColon = ip.lastIndexOf(':');
   if (lastColon !== -1 && ip.slice(lastColon + 1).includes('.')) {
     const v4Part = ip.slice(lastColon + 1);
@@ -151,7 +293,8 @@ export function matchWikimediaIp(rawIp: string): WikimediaIpCheckResult {
   }
 
   const embeddedV4 = extractEmbeddedIpv4(cleaned);
-  const v4Candidate = embeddedV4 ?? (parseIpv4ToUint32(cleaned) !== null ? cleaned : null);
+  const v4Candidate =
+    embeddedV4 ?? (parseIpv4ToUint32(cleaned) !== null ? cleaned : null);
 
   if (v4Candidate) {
     for (const entry of WIKIMEDIA_IPV4_CIDRS) {
@@ -176,11 +319,9 @@ export function matchWikimediaIp(rawIp: string): WikimediaIpCheckResult {
 export function normalizeIpCandidate(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
-  // Strip IPv4 port suffix like 208.80.154.224:12345
   if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(trimmed)) {
     return trimmed.split(':')[0];
   }
-  // Strip bracketed IPv6 with port like [2620:0:860::1]:443
   if (trimmed.startsWith('[')) {
     const endBracket = trimmed.indexOf(']');
     if (endBracket !== -1) {

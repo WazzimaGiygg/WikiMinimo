@@ -29,6 +29,7 @@ import {
   OperationType,
 } from './firebase';
 import { buildDeterministicCaseId } from './sockpuppetCheck';
+import { sanitizeRestrictedLinksInText } from './wikimediaNetwork';
 import { buildWikiPageSlug } from './wikiParser';
 import type {
   AccountCheckRecord,
@@ -438,7 +439,9 @@ export function subscribeToUserAccount(
 export async function updateUserBio(user: User, rawBio: string): Promise<void> {
   if (!user.email) return;
   const path = `users/${user.uid}`;
-  const bio = rawBio.trim().slice(0, BLUEPRINT_LIMITS.BIO_MAX);
+  const bio = sanitizeRestrictedLinksInText(rawBio)
+    .sanitized.trim()
+    .slice(0, BLUEPRINT_LIMITS.BIO_MAX);
   const displayName = getSafeAuthorName(user);
   const email = clampString(user.email, 254);
 
@@ -560,8 +563,13 @@ export async function postUserTalkMessage(
   rawTopic: string,
   rawBody: string
 ): Promise<void> {
-  const topic = clampString(rawTopic, BLUEPRINT_LIMITS.TALK_TOPIC_MAX);
-  const body = rawBody.trim().slice(0, BLUEPRINT_LIMITS.TALK_BODY_MAX);
+  const topic = clampString(
+    sanitizeRestrictedLinksInText(rawTopic).sanitized,
+    BLUEPRINT_LIMITS.TALK_TOPIC_MAX
+  );
+  const body = sanitizeRestrictedLinksInText(rawBody)
+    .sanitized.trim()
+    .slice(0, BLUEPRINT_LIMITS.TALK_BODY_MAX);
 
   if (!topic) {
     throw new Error('Informe o assunto do tópico.');
@@ -1280,8 +1288,8 @@ export async function saveWikiConfig(
   const siteSubtitle =
     clampString(rawSubtitle, BLUEPRINT_LIMITS.SITE_SUBTITLE_MAX) ||
     DEFAULT_WIKI_CONFIG.siteSubtitle;
-  const welcomeNotice = rawNotice
-    .trim()
+  const welcomeNotice = sanitizeRestrictedLinksInText(rawNotice)
+    .sanitized.trim()
     .slice(0, BLUEPRINT_LIMITS.WELCOME_NOTICE_MAX);
   const updatedByName = getSafeAuthorName(actor);
 
@@ -1617,9 +1625,12 @@ export async function createWikiPage(
   rawLanguage = 'PT'
 ): Promise<string> {
   const title = clampString(rawTitle, BLUEPRINT_LIMITS.TITLE_MAX);
-  const content = rawContent.trim().slice(0, BLUEPRINT_LIMITS.CONTENT_MAX);
+  const content = sanitizeRestrictedLinksInText(rawContent)
+    .sanitized.trim()
+    .slice(0, BLUEPRINT_LIMITS.CONTENT_MAX);
   const summary = clampString(
-    rawSummary || 'Criação inicial da página',
+    sanitizeRestrictedLinksInText(rawSummary || 'Criação inicial da página')
+      .sanitized,
     BLUEPRINT_LIMITS.SUMMARY_MAX
   );
   const language = normalizeLanguageCode(rawLanguage);
@@ -1715,9 +1726,12 @@ export async function updateWikiPage(
   actionType: 'edit' | 'restore' = 'edit'
 ): Promise<void> {
   const title = clampString(rawTitle, BLUEPRINT_LIMITS.TITLE_MAX);
-  const content = rawContent.trim().slice(0, BLUEPRINT_LIMITS.CONTENT_MAX);
+  const content = sanitizeRestrictedLinksInText(rawContent)
+    .sanitized.trim()
+    .slice(0, BLUEPRINT_LIMITS.CONTENT_MAX);
   const summary = clampString(
-    rawSummary || 'Atualização do artigo',
+    sanitizeRestrictedLinksInText(rawSummary || 'Atualização do artigo')
+      .sanitized,
     BLUEPRINT_LIMITS.SUMMARY_MAX
   );
   const language = normalizeLanguageCode(rawLanguage ?? page.language ?? 'PT');

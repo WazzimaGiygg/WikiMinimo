@@ -33,6 +33,10 @@ import {
   type ArchiveProtectionResult,
 } from './lib/archiveGuard';
 import {
+  CHRONUS_DENIED_MESSAGE,
+  sanitizeRestrictedLinksInText,
+} from './lib/wikimediaNetwork';
+import {
   extractLanguageFromUrl,
   getHtmlLangForCode,
   getLocaleForLang,
@@ -1267,6 +1271,10 @@ export default function App() {
               </h1>
             </div>
 
+            <p className="text-sm font-mono font-semibold text-[#8B0000] bg-white border border-[#BA0000]/40 px-3 py-2">
+              {CHRONUS_DENIED_MESSAGE}
+            </p>
+
             <p className="text-sm text-[#202122] leading-relaxed">
               {msg.archiveBlockedDesc}
             </p>
@@ -2239,7 +2247,7 @@ export default function App() {
 
               {wikiConfig.welcomeNotice.trim() && (
                 <aside className="border border-[#A2A9B1] bg-[#F8F9FA] px-5 py-4 text-sm text-[#202122] leading-relaxed">
-                  {wikiConfig.welcomeNotice}
+                  {sanitizeRestrictedLinksInText(wikiConfig.welcomeNotice).sanitized}
                 </aside>
               )}
 

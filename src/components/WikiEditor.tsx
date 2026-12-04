@@ -2,6 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { SUPPORTED_LANGUAGES, type TranslationMessages } from '../lib/i18n';
 import {
+  checkRestrictedLinkUrl,
+  CHRONUS_DENIED_MESSAGE,
+  sanitizeRestrictedLinksInText,
+} from '../lib/wikimediaNetwork';
+import {
   addCategoryToContent,
   buildWikiPageSlug,
   extractCategories,
@@ -76,6 +81,13 @@ export function WikiEditor({
     [content]
   );
 
+  const restrictedLinksCount = useMemo(
+    () =>
+      sanitizeRestrictedLinksInText(content).foundCount +
+      sanitizeRestrictedLinksInText(summary).foundCount,
+    [content, summary]
+  );
+
   const previewSlug =
     mode === 'edit' && existingPage
       ? existingPage.slug
@@ -117,6 +129,11 @@ export function WikiEditor({
 
     if (!isValid) {
       setImageError(msg.invalidImageUrlMsg);
+      return;
+    }
+
+    if (checkRestrictedLinkUrl(trimmedUrl).restricted) {
+      setImageError(CHRONUS_DENIED_MESSAGE);
       return;
     }
 
@@ -162,9 +179,20 @@ export function WikiEditor({
       return;
     }
 
+    const { sanitized: sanitizedContent, foundCount: contentFound } =
+      sanitizeRestrictedLinksInText(content);
+    const { sanitized: sanitizedSummary, foundCount: summaryFound } =
+      sanitizeRestrictedLinksInText(summary);
+    if (contentFound > 0) {
+      setContent(sanitizedContent);
+    }
+    if (summaryFound > 0) {
+      setSummary(sanitizedSummary);
+    }
+
     setSaving(true);
     try {
-      await onSave(title, content, summary, language);
+      await onSave(title, sanitizedContent, sanitizedSummary, language);
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Não foi possível salvar a página.'
@@ -193,6 +221,15 @@ export function WikiEditor({
           className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-4 py-3 text-sm"
         >
           {errorMessage}
+        </div>
+      )}
+
+      {restrictedLinksCount > 0 && (
+        <div
+          role="alert"
+          className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-4 py-3 text-sm font-mono"
+        >
+          {CHRONUS_DENIED_MESSAGE}
         </div>
       )}
 

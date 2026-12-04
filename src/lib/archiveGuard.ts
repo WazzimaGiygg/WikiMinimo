@@ -1,4 +1,10 @@
 import {
+  ARCHIVE_RESTRICTED_DOMAIN_REGEX,
+  checkRestrictedLinkUrl,
+  CHRONUS_DENIED_MESSAGE,
+  MEDIAWIKI_PROBE_PATH_REGEX,
+  SOCIAL_BOT_UA_REGEX,
+  SOCIAL_RESTRICTED_DOMAIN_REGEX,
   WIKIMEDIA_DOMAIN_REGEX,
   WIKIMEDIA_UA_REGEX,
 } from './wikimediaNetwork';
@@ -13,11 +19,8 @@ export interface ArchiveProtectionResult {
 const ARCHIVE_USER_AGENT_REGEX =
   /ia_archiver|archive\.org_bot|wayback|heritrix|archive-it|savepagenow|memento|arquivo\.pt|perma\.cc|ghostarchive|httrack|webcopier|teleport|offline explorer|sitegrabber|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|gptbot|claudebot|anthropic-ai|diffbot/i;
 
-const ARCHIVE_DOMAIN_REGEX =
-  /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|timetravel\.mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com)$/i;
-
 const TRACKER_DOMAIN_REGEX =
-  /(^|\.)(google-analytics\.com|analytics\.google\.com|googletagmanager\.com|googletagservices\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|connect\.facebook\.net|facebook\.net|pixel\.facebook\.com|mc\.yandex\.ru|clarity\.ms|hotjar\.com|static\.hotjar\.com|mixpanel\.com|api-js\.mixpanel\.com|segment\.io|cdn\.segment\.com|api\.segment\.io|amplitude\.com|fullstory\.com|rs\.fullstory\.com|mouseflow\.com|crazyegg\.com|quantserve\.com|scorecardresearch\.com|adservice\.google\.com|bat\.bing\.com|ads\.linkedin\.com|snap\.licdn\.com|analytics\.tiktok\.com|t\.co|web\.archive\.org|archive\.org|archive\.today|archive\.is|archive\.ph)$/i;
+  /(^|\.)(google-analytics\.com|analytics\.google\.com|googletagmanager\.com|googletagservices\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|connect\.facebook\.net|facebook\.net|pixel\.facebook\.com|mc\.yandex\.ru|clarity\.ms|hotjar\.com|static\.hotjar\.com|mixpanel\.com|api-js\.mixpanel\.com|segment\.io|cdn\.segment\.com|api\.segment\.io|amplitude\.com|fullstory\.com|rs\.fullstory\.com|mouseflow\.com|crazyegg\.com|quantserve\.com|scorecardresearch\.com|adservice\.google\.com|bat\.bing\.com|ads\.linkedin\.com|snap\.licdn\.com|analytics\.tiktok\.com|events\.reddit\.com|pixel\.reddit\.com|alb\.reddit\.com|out\.reddit\.com|log\.quora\.com|web\.archive\.org|archive\.org|archive\.today|archive\.is|archive\.ph)$/i;
 
 const WAYBACK_PATH_REGEX = /^\/(web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:|save\/|__wb\/|_static\/)/i;
 
@@ -51,6 +54,10 @@ const TRACKING_QUERY_PARAMS = new Set([
   'rb_clickid',
   's_kwcid',
   'wickedid',
+  'rdt_cid',
+  'share_id',
+  'ref_source',
+  'ref_campaign',
   '_ga',
   '_gl',
 ]);
@@ -59,7 +66,7 @@ let networkGuardInstalled = false;
 
 function isArchiveHostname(hostname: string): boolean {
   if (!hostname) return false;
-  return ARCHIVE_DOMAIN_REGEX.test(hostname.toLowerCase());
+  return ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(hostname.toLowerCase());
 }
 
 export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
@@ -68,13 +75,15 @@ export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
     const base =
       typeof window !== 'undefined' ? window.location.origin : 'https://localhost';
     const parsed = new URL(rawUrl, base);
+    const host = parsed.hostname.toLowerCase();
     return (
-      TRACKER_DOMAIN_REGEX.test(parsed.hostname.toLowerCase()) ||
-      isArchiveHostname(parsed.hostname) ||
-      WAYBACK_PATH_REGEX.test(parsed.pathname)
+      TRACKER_DOMAIN_REGEX.test(host) ||
+      isArchiveHostname(host) ||
+      WAYBACK_PATH_REGEX.test(parsed.pathname) ||
+      checkRestrictedLinkUrl(parsed.toString()).restricted
     );
   } catch {
-    return /web\.archive\.org|archive\.org|google-analytics\.com|googletagmanager\.com|doubleclick\.net|clarity\.ms|hotjar\.com/i.test(
+    return /web\.archive\.org|archive\.org|google-analytics\.com|googletagmanager\.com|doubleclick\.net|clarity\.ms|hotjar\.com|reddit\.com|quora\.com|wikimedia\.org|wikipedia\.org|mediawiki\.org/i.test(
       rawUrl
     );
   }
@@ -125,6 +134,16 @@ function isWikimediaUrlString(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     return WIKIMEDIA_DOMAIN_REGEX.test(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function isSocialRestrictedUrlString(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return SOCIAL_RESTRICTED_DOMAIN_REGEX.test(parsed.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -193,7 +212,7 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
   if (typeof preBlockedReason === 'string' && preBlockedReason.trim()) {
     return {
       allowed: false,
-      reason: preBlockedReason,
+      reason: `${CHRONUS_DENIED_MESSAGE} (${preBlockedReason})`,
       layer: 'pre-boot-head-guard',
       checkedAt,
     };
@@ -204,8 +223,7 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
   if (ARCHIVE_USER_AGENT_REGEX.test(userAgent)) {
     return {
       allowed: false,
-      reason:
-        'User-Agent identificado como rastreador, coletor automático ou bot do Wayback Machine / Internet Archive.',
+      reason: `${CHRONUS_DENIED_MESSAGE} (User-Agent de rastreador/Wayback Machine bloqueado)`,
       layer: 'user-agent-shield',
       checkedAt,
     };
@@ -213,9 +231,16 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
   if (WIKIMEDIA_UA_REGEX.test(userAgent)) {
     return {
       allowed: false,
-      reason:
-        'Acesso restrito para clientes e rastreadores vinculados à Wikimedia Foundation.',
+      reason: `${CHRONUS_DENIED_MESSAGE} (Ferramenta/cliente Wikimedia Foundation ou MediaWiki bloqueado)`,
       layer: 'wikimedia-ua-shield',
+      checkedAt,
+    };
+  }
+  if (SOCIAL_BOT_UA_REGEX.test(userAgent)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador de rede social bloqueado: Reddit/Quora/Social)`,
+      layer: 'social-ua-shield',
       checkedAt,
     };
   }
@@ -224,8 +249,16 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
   if (isArchiveHostname(loc.hostname) || WAYBACK_PATH_REGEX.test(loc.pathname)) {
     return {
       allowed: false,
-      reason: `Domínio ou rota de arquivamento detectada (${loc.hostname}${loc.pathname}).`,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Domínio ou rota de arquivamento detectada: ${loc.hostname}${loc.pathname})`,
       layer: 'origin-path-shield',
+      checkedAt,
+    };
+  }
+  if (MEDIAWIKI_PROBE_PATH_REGEX.test(loc.pathname)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Sonda de ferramenta MediaWiki bloqueada: ${loc.pathname})`,
+      layer: 'mediawiki-probe-shield',
       checkedAt,
     };
   }
@@ -234,8 +267,7 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
     if (isArchiveUrlString(document.referrer)) {
       return {
         allowed: false,
-        reason:
-          'Origem de navegação vinda de serviço de arquivamento (Wayback Machine / Archive).',
+        reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinda de serviço de arquivamento / Wayback Machine)`,
         layer: 'referrer-shield',
         checkedAt,
       };
@@ -243,9 +275,16 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
     if (isWikimediaUrlString(document.referrer)) {
       return {
         allowed: false,
-        reason:
-          'Origem de navegação vinculada a domínios da Wikimedia Foundation.',
+        reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinculada à Wikimedia Foundation ou MediaWiki)`,
         layer: 'wikimedia-referrer-shield',
+        checkedAt,
+      };
+    }
+    if (isSocialRestrictedUrlString(document.referrer)) {
+      return {
+        allowed: false,
+        reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinculada a Reddit, Quora ou rede social rastreadora)`,
+        layer: 'social-referrer-shield',
         checkedAt,
       };
     }
@@ -257,7 +296,7 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
       if (isArchiveUrlString(origin)) {
         return {
           allowed: false,
-          reason: `Incorporação bloqueada em domínio de arquivo (${origin}).`,
+          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada em arquivo: ${origin})`,
           layer: 'ancestor-frame-shield',
           checkedAt,
         };
@@ -265,8 +304,16 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
       if (isWikimediaUrlString(origin)) {
         return {
           allowed: false,
-          reason: `Incorporação bloqueada em domínio da Wikimedia Foundation (${origin}).`,
+          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada na Wikimedia: ${origin})`,
           layer: 'wikimedia-frame-shield',
+          checkedAt,
+        };
+      }
+      if (isSocialRestrictedUrlString(origin)) {
+        return {
+          allowed: false,
+          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada em rede social: ${origin})`,
+          layer: 'social-frame-shield',
           checkedAt,
         };
       }
@@ -276,8 +323,7 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
   if (hasWaybackGlobalInjection(win)) {
     return {
       allowed: false,
-      reason:
-        'Camada de reescrita ou manipulação de API nativa do Wayback Machine (Wombat JS) detectada.',
+      reason: `${CHRONUS_DENIED_MESSAGE} (Camada de reescrita Wombat JS do Wayback Machine detectada)`,
       layer: 'wombat-runtime-shield',
       checkedAt,
     };
@@ -294,7 +340,7 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
     ) {
       return {
         allowed: false,
-        reason: 'Interface ou scripts do Wayback Machine detectados no documento.',
+        reason: `${CHRONUS_DENIED_MESSAGE} (Interface ou scripts do Wayback Machine detectados)`,
         layer: 'dom-injection-shield',
         checkedAt,
       };
@@ -332,7 +378,7 @@ function installTrackerNetworkGuard(): void {
     // Ignore non-configurable browser properties
   }
 
-  // Block outbound tracking/archive beacons via navigator.sendBeacon
+  // Block outbound tracking/archive/wikimedia/social beacons via navigator.sendBeacon
   if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
     const originalSendBeacon = navigator.sendBeacon.bind(navigator);
     try {
@@ -351,7 +397,7 @@ function installTrackerNetworkGuard(): void {
     }
   }
 
-  // Block fetch requests targeting known third-party tracking or web archive endpoints
+  // Block fetch requests targeting third-party trackers, web archives, Wikimedia, MediaWiki, Reddit, Quora
   if (typeof window.fetch === 'function') {
     const originalFetch = window.fetch.bind(window);
     try {
@@ -363,11 +409,7 @@ function installTrackerNetworkGuard(): void {
               ? input.toString()
               : input.url;
         if (isTrackerOrArchiveUrl(urlStr)) {
-          return Promise.reject(
-            new Error(
-              'Requisição bloqueada pela proteção anti-rastreamento e anti-arquivamento do MinimoWiki.'
-            )
-          );
+          return Promise.reject(new Error(CHRONUS_DENIED_MESSAGE));
         }
         return originalFetch(input, init);
       };
@@ -442,8 +484,7 @@ export async function verifyServerNetworkAccess(
     });
 
     if (res.status === 403) {
-      let reason =
-        'Acesso restrito para faixa de IP da Wikimedia Foundation ou origem bloqueada.';
+      let reason = CHRONUS_DENIED_MESSAGE;
       let layer = 'wikimedia-ip-cidr-shield';
       try {
         const payload = (await res.json()) as {
@@ -475,7 +516,7 @@ export async function verifyServerNetworkAccess(
           reason:
             typeof payload.reason === 'string' && payload.reason.trim()
               ? payload.reason
-              : 'Acesso restrito pela proteção de rede do MinimoWiki.',
+              : CHRONUS_DENIED_MESSAGE,
           layer:
             typeof payload.layer === 'string' && payload.layer.trim()
               ? payload.layer

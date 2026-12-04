@@ -32,7 +32,7 @@ Disallow: /
 User-agent: perma.cc
 Disallow: /
 
-# Bloqueio de coletores e bots da Wikimedia Foundation
+# Bloqueio de ferramentas e bots da Wikimedia Foundation e MediaWiki
 User-agent: Wikimedia
 Disallow: /
 
@@ -40,6 +40,64 @@ User-agent: MediaWiki
 Disallow: /
 
 User-agent: Pywikibot
+Disallow: /
+
+User-agent: MWClient
+Disallow: /
+
+User-agent: Parsoid
+Disallow: /
+
+User-agent: RESTBase
+Disallow: /
+
+User-agent: Toolforge
+Disallow: /
+
+User-agent: wmcloud
+Disallow: /
+
+User-agent: wmflabs
+Disallow: /
+
+# Bloqueio de redes sociais e bots de preview/rastreamento (Reddit, Quora, etc.)
+User-agent: Redditbot
+Disallow: /
+
+User-agent: Quora
+Disallow: /
+
+User-agent: QuoraBot
+Disallow: /
+
+User-agent: FacebookExternalHit
+Disallow: /
+
+User-agent: Facebot
+Disallow: /
+
+User-agent: Twitterbot
+Disallow: /
+
+User-agent: LinkedInBot
+Disallow: /
+
+User-agent: Pinterestbot
+Disallow: /
+
+User-agent: TikTokBot
+Disallow: /
+
+User-agent: Discordbot
+Disallow: /
+
+User-agent: Slackbot
+Disallow: /
+
+User-agent: WhatsApp
+Disallow: /
+
+User-agent: TelegramBot
 Disallow: /
 
 # Bloqueio de rastreadores comerciais, scrapers e mineradores de IA
@@ -115,14 +173,30 @@ Disallow: /
 # Motores de busca autorizados (ecossistema WazzimaGiygg)
 User-agent: Googlebot
 Allow: /
+Disallow: /w/api.php
+Disallow: /w/index.php
+Disallow: /api/rest_v1/
+Disallow: /wiki/Special:Export
 
 User-agent: Bingbot
 Allow: /
+Disallow: /w/api.php
+Disallow: /w/index.php
+Disallow: /api/rest_v1/
+Disallow: /wiki/Special:Export
 
 User-agent: DuckDuckBot
 Allow: /
+Disallow: /w/api.php
+Disallow: /w/index.php
+Disallow: /api/rest_v1/
+Disallow: /wiki/Special:Export
 
 User-agent: *
 Allow: /
+Disallow: /w/api.php
+Disallow: /w/index.php
+Disallow: /api/rest_v1/
+Disallow: /wiki/Special:Export
 
 Sitemap: /sitemap.xml

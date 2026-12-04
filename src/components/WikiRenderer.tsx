@@ -1,6 +1,10 @@
 import { Fragment, useMemo, useState } from 'react';
 import { stripTrackingParamsFromUrl } from '../lib/archiveGuard';
 import {
+  checkRestrictedLinkUrl,
+  CHRONUS_DENIED_MESSAGE,
+} from '../lib/wikimediaNetwork';
+import {
   parseWikiContent,
   resolveWikiLinkPage,
   slugifyWikiTitle,
@@ -51,6 +55,37 @@ function ExternalWikiImage({
   inline?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const restriction = checkRestrictedLinkUrl(url);
+
+  const alignWrapper =
+    align === 'center'
+      ? 'flex justify-center'
+      : align === 'right'
+        ? 'flex justify-end'
+        : 'flex justify-start';
+
+  if (restriction.restricted) {
+    if (inline) {
+      return (
+        <span
+          role="alert"
+          className="inline-block border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-1.5 py-0.5 text-xs font-mono"
+        >
+          {CHRONUS_DENIED_MESSAGE}
+        </span>
+      );
+    }
+    return (
+      <figure className={`my-4 ${alignWrapper}`}>
+        <div
+          role="alert"
+          className="border border-[#BA0000]/40 bg-[#FEE7E6] px-4 py-3 text-xs text-[#8B0000] font-mono max-w-lg"
+        >
+          {CHRONUS_DENIED_MESSAGE}
+        </div>
+      </figure>
+    );
+  }
 
   if (inline) {
     if (failed) {
@@ -77,13 +112,6 @@ function ExternalWikiImage({
       />
     );
   }
-
-  const alignWrapper =
-    align === 'center'
-      ? 'flex justify-center'
-      : align === 'right'
-        ? 'flex justify-end'
-        : 'flex justify-start';
 
   if (failed) {
     return (
@@ -186,7 +214,18 @@ export function WikiRenderer({
               {token.value}
             </code>
           );
-        case 'extlink':
+        case 'extlink': {
+          if (checkRestrictedLinkUrl(token.url).restricted) {
+            return (
+              <span
+                key={idx}
+                role="alert"
+                className="inline-block border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-1.5 py-0.5 text-xs font-mono"
+              >
+                {CHRONUS_DENIED_MESSAGE}
+              </span>
+            );
+          }
           return (
             <a
               key={idx}
@@ -199,6 +238,7 @@ export function WikiRenderer({
               {token.label}
             </a>
           );
+        }
         case 'image':
           return (
             <ExternalWikiImage

@@ -110,7 +110,7 @@ export function parseInlineTokens(line: string): InlineToken[] {
   let remaining = line;
 
   const pattern =
-    /(!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
+    /(!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|\[(https?:\/\/[^\s\]]+)(?:\s+([^\]]+))?\]|(https?:\/\/[^\s<>\]"')`]+)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
 
   while (remaining.length > 0) {
     const match = pattern.exec(remaining);
@@ -122,6 +122,8 @@ export function parseInlineTokens(line: string): InlineToken[] {
     if (match.index > 0) {
       tokens.push({ type: 'text', value: remaining.slice(0, match.index) });
     }
+
+    let matchedLength = match[0].length;
 
     if (match[3] !== undefined) {
       const alt = (match[2] ?? '').trim();
@@ -156,18 +158,35 @@ export function parseInlineTokens(line: string): InlineToken[] {
         tokens.push({ type: 'text', value: match[0] });
       }
     } else if (match[12] !== undefined) {
-      tokens.push({ type: 'bold', value: match[12] });
-    } else if (match[13] !== undefined) {
-      tokens.push({ type: 'bold', value: match[13] });
+      const url = match[12].trim();
+      const label = (match[13] ?? url).trim();
+      if (isSafeExternalUrl(url)) {
+        tokens.push({ type: 'extlink', url, label });
+      } else {
+        tokens.push({ type: 'text', value: match[0] });
+      }
     } else if (match[14] !== undefined) {
-      tokens.push({ type: 'italic', value: match[14] });
+      const rawUrl = match[14];
+      const cleanedUrl = rawUrl.replace(/[.,;:!?]+$/, '');
+      matchedLength -= rawUrl.length - cleanedUrl.length;
+      if (isSafeExternalUrl(cleanedUrl)) {
+        tokens.push({ type: 'extlink', url: cleanedUrl, label: cleanedUrl });
+      } else {
+        tokens.push({ type: 'text', value: cleanedUrl });
+      }
     } else if (match[15] !== undefined) {
-      tokens.push({ type: 'italic', value: match[15] });
+      tokens.push({ type: 'bold', value: match[15] });
     } else if (match[16] !== undefined) {
-      tokens.push({ type: 'code', value: match[16] });
+      tokens.push({ type: 'bold', value: match[16] });
+    } else if (match[17] !== undefined) {
+      tokens.push({ type: 'italic', value: match[17] });
+    } else if (match[18] !== undefined) {
+      tokens.push({ type: 'italic', value: match[18] });
+    } else if (match[19] !== undefined) {
+      tokens.push({ type: 'code', value: match[19] });
     }
 
-    remaining = remaining.slice(match.index + match[0].length);
+    remaining = remaining.slice(match.index + matchedLength);
   }
 
   return tokens;

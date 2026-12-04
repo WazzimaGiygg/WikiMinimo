@@ -3,8 +3,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
+  ARCHIVE_RESTRICTED_DOMAIN_REGEX,
+  CHRONUS_DENIED_MESSAGE,
   matchWikimediaIp,
+  MEDIAWIKI_PROBE_PATH_REGEX,
   normalizeIpCandidate,
+  SOCIAL_BOT_UA_REGEX,
+  SOCIAL_RESTRICTED_DOMAIN_REGEX,
   WIKIMEDIA_DOMAIN_REGEX,
   WIKIMEDIA_UA_REGEX,
 } from './src/lib/wikimediaNetwork.ts';
@@ -14,9 +19,6 @@ const __dirname = path.dirname(__filename);
 
 const ARCHIVE_AND_SCRAPER_UA_REGEX =
   /ia_archiver|archive\.org_bot|wayback|heritrix|archive-it|savepagenow|memento|arquivo\.pt|perma\.cc|ghostarchive|httrack|webcopier|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|gptbot|claudebot|anthropic-ai|diffbot/i;
-
-const ARCHIVE_HOST_OR_URL_REGEX =
-  /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|perma\.cc|ghostarchive\.org|megalodon\.jp|timetravel\.mementoweb\.org)$/i;
 
 interface RequestRestrictionCheck {
   allowed: boolean;
@@ -85,24 +87,56 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
     if (wmfMatch.matched) {
       return {
         allowed: false,
-        reason: `Acesso restrito para faixa de IP da ${wmfMatch.label ?? 'Wikimedia Foundation'} (${wmfMatch.cidr}).`,
+        reason: `${CHRONUS_DENIED_MESSAGE} (${wmfMatch.label ?? 'Wikimedia Foundation'} · ${wmfMatch.cidr})`,
         layer: 'wikimedia-ip-cidr-shield',
       };
     }
+  }
+
+  // Block MediaWiki API/export endpoint probes and Wikimedia debug/tool headers
+  if (MEDIAWIKI_PROBE_PATH_REGEX.test(req.path)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Sonda MediaWiki bloqueada: ${req.path})`,
+      layer: 'mediawiki-probe-shield',
+    };
+  }
+
+  const apiUa =
+    typeof req.headers['api-user-agent'] === 'string'
+      ? req.headers['api-user-agent']
+      : '';
+  const hasWikimediaHeaders =
+    req.headers['x-wikimedia-debug'] !== undefined ||
+    WIKIMEDIA_UA_REGEX.test(apiUa);
+
+  if (hasWikimediaHeaders) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho de ferramenta Wikimedia/MediaWiki bloqueado)`,
+      layer: 'wikimedia-header-shield',
+    };
   }
 
   const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
   if (WIKIMEDIA_UA_REGEX.test(ua)) {
     return {
       allowed: false,
-      reason: 'Acesso restrito para clientes/rastreadores identificados como Wikimedia Foundation.',
+      reason: `${CHRONUS_DENIED_MESSAGE} (Ferramenta/bot Wikimedia Foundation ou MediaWiki bloqueado)`,
       layer: 'wikimedia-ua-shield',
+    };
+  }
+  if (SOCIAL_BOT_UA_REGEX.test(ua)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou pré-visualizador de rede social bloqueado)`,
+      layer: 'social-bot-ua-shield',
     };
   }
   if (ARCHIVE_AND_SCRAPER_UA_REGEX.test(ua)) {
     return {
       allowed: false,
-      reason: 'Acesso restrito para rastreadores do Wayback Machine, arquivadores e coletores automáticos.',
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador do Wayback Machine ou coletor bloqueado)`,
       layer: 'archive-ua-shield',
     };
   }
@@ -120,18 +154,29 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
   ) {
     return {
       allowed: false,
-      reason: 'Acesso restrito a partir de origens ou referências da Wikimedia Foundation.',
+      reason: `${CHRONUS_DENIED_MESSAGE} (Origem/referência Wikimedia Foundation ou MediaWiki bloqueada)`,
       layer: 'wikimedia-origin-shield',
     };
   }
 
   if (
-    (refererHost && ARCHIVE_HOST_OR_URL_REGEX.test(refererHost)) ||
-    (originHost && ARCHIVE_HOST_OR_URL_REGEX.test(originHost))
+    (refererHost && SOCIAL_RESTRICTED_DOMAIN_REGEX.test(refererHost)) ||
+    (originHost && SOCIAL_RESTRICTED_DOMAIN_REGEX.test(originHost))
   ) {
     return {
       allowed: false,
-      reason: 'Acesso restrito a partir de serviços de arquivamento (Wayback Machine / Archive).',
+      reason: `${CHRONUS_DENIED_MESSAGE} (Origem/referência de rede social bloqueada: Reddit/Quora/Social)`,
+      layer: 'social-origin-shield',
+    };
+  }
+
+  if (
+    (refererHost && ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(refererHost)) ||
+    (originHost && ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(originHost))
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Wayback Machine / arquivo web bloqueado)`,
       layer: 'archive-origin-shield',
     };
   }
@@ -153,7 +198,7 @@ function renderBlockedHtml(reason: string): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, noarchive, nofollow" />
     <meta name="referrer" content="no-referrer" />
-    <title>Acesso Restrito – MinimoWiki</title>
+    <title>${CHRONUS_DENIED_MESSAGE} – MinimoWiki</title>
     <style>
       body { font-family: Georgia, serif; background: #fff; color: #202122; margin: 0; padding: 48px 24px; }
       main { max-width: 560px; margin: 0 auto; border: 1px solid #d33; background: #fee7e6; padding: 24px 28px; font-family: system-ui, sans-serif; }
@@ -164,7 +209,7 @@ function renderBlockedHtml(reason: string): string {
   </head>
   <body>
     <main role="alert">
-      <h1>Acesso restrito – MinimoWiki</h1>
+      <h1>${CHRONUS_DENIED_MESSAGE}</h1>
       <p>O acesso a esta aplicação foi bloqueado na camada de rede antes do carregamento das extensões.</p>
       <p class="meta"><strong>Motivo:</strong> ${escaped}</p>
     </main>
@@ -202,13 +247,14 @@ async function startServer() {
       if (req.path.startsWith('/api/')) {
         res.json({
           allowed: false,
+          message: CHRONUS_DENIED_MESSAGE,
           reason: check.reason,
           layer: check.layer,
           checkedAt: Date.now(),
         });
         return;
       }
-      res.type('html').send(renderBlockedHtml(check.reason ?? 'Acesso restrito.'));
+      res.type('html').send(renderBlockedHtml(check.reason ?? CHRONUS_DENIED_MESSAGE));
       return;
     }
     next();

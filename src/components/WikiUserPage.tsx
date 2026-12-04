@@ -3,6 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { getLocaleForLang, type TranslationMessages } from '../lib/i18n';
 import {
+  CHRONUS_DENIED_MESSAGE,
+  sanitizeRestrictedLinksInText,
+} from '../lib/wikimediaNetwork';
+import {
   deletePersonalAccountData,
   deleteUserTalkMessage,
   postUserTalkMessage,
@@ -200,12 +204,28 @@ export function WikiUserPage({
     account?.displayName || user.displayName || user.email || 'Colaborador';
   const isStaff = userRole === 'administrador' || userRole === 'burocrata';
 
+  const bioRestrictedCount = useMemo(
+    () => sanitizeRestrictedLinksInText(bioDraft).foundCount,
+    [bioDraft]
+  );
+
+  const talkRestrictedCount = useMemo(
+    () =>
+      sanitizeRestrictedLinksInText(talkTopic).foundCount +
+      sanitizeRestrictedLinksInText(talkBody).foundCount,
+    [talkTopic, talkBody]
+  );
+
   const handleSaveBio = async (e: React.FormEvent) => {
     e.preventDefault();
+    const { sanitized, foundCount } = sanitizeRestrictedLinksInText(bioDraft);
+    if (foundCount > 0) {
+      setBioDraft(sanitized);
+    }
     setSavingBio(true);
     setBioSavedNotice(false);
     try {
-      await updateUserBio(user, bioDraft);
+      await updateUserBio(user, sanitized);
       setEditingBio(false);
       setBioSavedNotice(true);
     } finally {
@@ -220,9 +240,11 @@ export function WikiUserPage({
       setTalkError('Preencha o assunto e o texto da mensagem.');
       return;
     }
+    const { sanitized: safeTopic } = sanitizeRestrictedLinksInText(talkTopic);
+    const { sanitized: safeBody } = sanitizeRestrictedLinksInText(talkBody);
     setPostingTalk(true);
     try {
-      await postUserTalkMessage(user, user.uid, talkTopic, talkBody);
+      await postUserTalkMessage(user, user.uid, safeTopic, safeBody);
       setTalkTopic('');
       setTalkBody('');
     } catch (err) {
@@ -454,6 +476,14 @@ export function WikiUserPage({
               onSubmit={(e) => void handleSaveBio(e)}
               className="space-y-3 max-w-3xl"
             >
+              {bioRestrictedCount > 0 && (
+                <div
+                  role="alert"
+                  className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2 text-xs font-mono"
+                >
+                  {CHRONUS_DENIED_MESSAGE}
+                </div>
+              )}
               <textarea
                 value={bioDraft}
                 maxLength={BLUEPRINT_LIMITS.BIO_MAX}
@@ -599,6 +629,15 @@ export function WikiUserPage({
                     className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2.5 text-xs"
                   >
                     {talkError}
+                  </div>
+                )}
+
+                {talkRestrictedCount > 0 && (
+                  <div
+                    role="alert"
+                    className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2.5 text-xs font-mono"
+                  >
+                    {CHRONUS_DENIED_MESSAGE}
                   </div>
                 )}
 

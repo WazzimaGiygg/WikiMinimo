@@ -109,9 +109,10 @@ const NON_DISABLEABLE_LGPD_ITEMS = [
   },
   {
     id: 'wayback-guard',
-    label: 'Blindagem anti-rastreamento, Wayback Machine e IPs da Wikimedia Foundation',
+    label:
+      'Blindagem anti-rastreamento, Wayback Machine, Wikimedia/MediaWiki e redes sociais (Reddit/Quora)',
     description:
-      'Camadas ativas no servidor e no cliente antes das extensões: restrição de acesso para faixas de IPv4/IPv6 da Wikimedia Foundation (AS14907/AS43821: 91.198.174.0/24, 103.102.166.0/24, 185.15.56.0/22, 198.35.26.0/24, 208.80.152.0/22, 2620:0:860::/46, 2a02:ec80::/29, 2001:df2:e500::/48), bloqueio de bots/arquivadores (ia_archiver, archive.org_bot, heritrix, CCBot, GPTBot, AhrefsBot, SemrushBot), cabeçalhos noarchive/no-referrer/Permissions-Policy, limpeza de parâmetros rastreadores, firewall em sendBeacon/fetch e proteção contra Wombat JS.',
+      'Camadas ativas no servidor e no cliente antes das extensões: bloqueio de faixas IPv4/IPv6 da Wikimedia Foundation (AS14907/AS43821), sondas e cabeçalhos do MediaWiki (/w/api.php, RESTBase, Parsoid, Toolforge, X-Wikimedia-Debug), bots/referenciadores de redes sociais (Reddit, Quora, Meta, X, LinkedIn, TikTok), arquivadores (Wayback Machine, archive.today, CCBot, GPTBot), limpeza de parâmetros de rastreio (utm_*, fbclid, rdt_cid, share_id, ref_source), firewall em sendBeacon/fetch e neutralização automática de links restritos com "Dont\' play fool Chronus. Denied acess.".',
   },
 ];
 
