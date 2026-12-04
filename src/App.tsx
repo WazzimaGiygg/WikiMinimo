@@ -28,6 +28,8 @@ import { WikiUserPage, type UserTab } from './components/WikiUserPage';
 import { auth, googleProvider } from './lib/firebase';
 import {
   evaluateWaybackProtection,
+  installAntiTrackingAndArchiveWatchers,
+  verifyServerNetworkAccess,
   type ArchiveProtectionResult,
 } from './lib/archiveGuard';
 import {
@@ -280,6 +282,7 @@ function WikiFooter({
             href="https://github.com/mafersao1100/MinimoWiki"
             target="_blank"
             rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
             aria-label="Repositório do MinimoWiki no GitHub"
             title="https://github.com/mafersao1100/MinimoWiki"
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
@@ -290,6 +293,7 @@ function WikiFooter({
             href="https://github.com/mafersao1100/MinimoWiki-D"
             target="_blank"
             rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
             aria-label="Repositório MinimoWiki-D no GitHub"
             title="https://github.com/mafersao1100/MinimoWiki-D"
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
@@ -300,6 +304,7 @@ function WikiFooter({
             href="https://ai.studio/apps/6c89e18f-75c4-4bb9-aac6-f63164033ab8"
             target="_blank"
             rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
             aria-label="Aplicativo MinimoWiki no Google AI Studio"
             title="https://ai.studio/apps/6c89e18f-75c4-4bb9-aac6-f63164033ab8"
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
@@ -310,6 +315,7 @@ function WikiFooter({
             href="https://wazzimagiygg.com/averdade/"
             target="_blank"
             rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
             aria-label="Dossiê WazzimaGiygg"
             title="https://wazzimagiygg.com/averdade/"
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
@@ -320,6 +326,7 @@ function WikiFooter({
             href="https://minimowiki.netlify.app/"
             target="_blank"
             rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
             aria-label="MinimoWiki no Netlify"
             title="https://minimowiki.netlify.app/"
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
@@ -330,6 +337,7 @@ function WikiFooter({
             href="https://wikiminimo.vercel.app/"
             target="_blank"
             rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
             aria-label="MinimoWiki na Vercel"
             title="https://wikiminimo.vercel.app/"
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
@@ -340,6 +348,7 @@ function WikiFooter({
             href="https://support.wazzimagiygg.com/"
             target="_blank"
             rel="noopener noreferrer"
+            referrerPolicy="no-referrer"
             aria-label="Suporte e Contato WazzimaGiygg"
             title="https://support.wazzimagiygg.com/"
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
@@ -464,8 +473,8 @@ export default function App() {
     document.documentElement.lang = getHtmlLangForCode(urlLangState.lang);
   }, [urlLangState.lang]);
 
-  // Step 1: Wayback Machine / archive protection BEFORE loading extensions
-  // Step 2: Load site extensions only after protection check passes
+  // Step 1: Anti-tracking, Wayback Machine & Wikimedia IP protection BEFORE loading extensions
+  // Step 2: Load site extensions only after server IP check & client shields pass
   useEffect(() => {
     const initialGuard = evaluateWaybackProtection();
     setArchiveProtection(initialGuard);
@@ -477,6 +486,15 @@ export default function App() {
     setExtensionsLoadError(null);
     let active = true;
     let unsubExtensions: (() => void) | null = null;
+    const abortController = new AbortController();
+
+    const stopWatchers = installAntiTrackingAndArchiveWatchers((blocked) => {
+      active = false;
+      setArchiveProtection(blocked);
+      if (unsubExtensions) {
+        unsubExtensions();
+      }
+    });
 
     const recheckTimer = window.setInterval(() => {
       const liveGuard = evaluateWaybackProtection();
@@ -490,30 +508,48 @@ export default function App() {
       }
     }, 350);
 
-    unsubExtensions = loadAndSubscribeWikiExtensions(
-      (ext) => {
-        const preGateGuard = evaluateWaybackProtection();
-        if (!preGateGuard.allowed) {
+    void verifyServerNetworkAccess(abortController.signal)
+      .then((serverGuard) => {
+        if (!active) return;
+        if (!serverGuard.allowed) {
           active = false;
-          setArchiveProtection(preGateGuard);
           window.clearInterval(recheckTimer);
+          setArchiveProtection(serverGuard);
           return;
         }
-        if (!active) return;
-        window.clearInterval(recheckTimer);
-        setExtensionsConfig(ext);
-        setExtensionsStatus('loaded');
-      },
-      (err) => {
-        if (!active) return;
-        window.clearInterval(recheckTimer);
-        setExtensionsLoadError(err.message);
-        setExtensionsStatus('error');
-      }
-    );
+
+        unsubExtensions = loadAndSubscribeWikiExtensions(
+          (ext) => {
+            const preGateGuard = evaluateWaybackProtection();
+            if (!preGateGuard.allowed) {
+              active = false;
+              setArchiveProtection(preGateGuard);
+              window.clearInterval(recheckTimer);
+              return;
+            }
+            if (!active) return;
+            window.clearInterval(recheckTimer);
+            setExtensionsConfig(ext);
+            setExtensionsStatus('loaded');
+          },
+          (err) => {
+            if (!active) return;
+            window.clearInterval(recheckTimer);
+            setExtensionsLoadError(err.message);
+            setExtensionsStatus('error');
+          }
+        );
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+      });
 
     return () => {
       active = false;
+      abortController.abort();
+      stopWatchers();
       window.clearInterval(recheckTimer);
       if (unsubExtensions) {
         unsubExtensions();

@@ -109,9 +109,9 @@ const NON_DISABLEABLE_LGPD_ITEMS = [
   },
   {
     id: 'wayback-guard',
-    label: 'Proteção contra Wayback Machine (pré-extensões)',
+    label: 'Blindagem anti-rastreamento, Wayback Machine e IPs da Wikimedia Foundation',
     description:
-      'Executada antes do carregamento das extensões para impedir captura, espelhamento e execução via Internet Archive / Wayback Machine (ia_archiver, Wombat JS e rotas /web/).',
+      'Camadas ativas no servidor e no cliente antes das extensões: restrição de acesso para faixas de IPv4/IPv6 da Wikimedia Foundation (AS14907/AS43821: 91.198.174.0/24, 103.102.166.0/24, 185.15.56.0/22, 198.35.26.0/24, 208.80.152.0/22, 2620:0:860::/46, 2a02:ec80::/29, 2001:df2:e500::/48), bloqueio de bots/arquivadores (ia_archiver, archive.org_bot, heritrix, CCBot, GPTBot, AhrefsBot, SemrushBot), cabeçalhos noarchive/no-referrer/Permissions-Policy, limpeza de parâmetros rastreadores, firewall em sendBeacon/fetch e proteção contra Wombat JS.',
   },
 ];
 

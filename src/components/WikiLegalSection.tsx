@@ -278,6 +278,7 @@ export function WikiLegalModal({
                     href="https://support.wazzimagiygg.com/"
                     target="_blank"
                     rel="noopener noreferrer"
+                    referrerPolicy="no-referrer"
                     className="text-[#3366CC] hover:underline"
                   >
                     https://support.wazzimagiygg.com/
@@ -332,6 +333,7 @@ export function WikiLegalModal({
                     href="https://support.wazzimagiygg.com/"
                     target="_blank"
                     rel="noopener noreferrer"
+                    referrerPolicy="no-referrer"
                     className="text-[#3366CC] hover:underline"
                   >
                     https://support.wazzimagiygg.com/

@@ -1,0 +1,252 @@
+import express, { type NextFunction, type Request, type Response } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import {
+  matchWikimediaIp,
+  normalizeIpCandidate,
+  WIKIMEDIA_DOMAIN_REGEX,
+  WIKIMEDIA_UA_REGEX,
+} from './src/lib/wikimediaNetwork.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const ARCHIVE_AND_SCRAPER_UA_REGEX =
+  /ia_archiver|archive\.org_bot|wayback|heritrix|archive-it|savepagenow|memento|arquivo\.pt|perma\.cc|ghostarchive|httrack|webcopier|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|gptbot|claudebot|anthropic-ai|diffbot/i;
+
+const ARCHIVE_HOST_OR_URL_REGEX =
+  /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|perma\.cc|ghostarchive\.org|megalodon\.jp|timetravel\.mementoweb\.org)$/i;
+
+interface RequestRestrictionCheck {
+  allowed: boolean;
+  reason: string | null;
+  layer: string | null;
+}
+
+function extractClientIpCandidates(req: Request): string[] {
+  const candidates = new Set<string>();
+
+  const headerKeys = [
+    'cf-connecting-ip',
+    'true-client-ip',
+    'x-real-ip',
+    'x-client-ip',
+  ] as const;
+
+  for (const key of headerKeys) {
+    const val = req.headers[key];
+    if (typeof val === 'string') {
+      const normalized = normalizeIpCandidate(val);
+      if (normalized) candidates.add(normalized);
+    }
+  }
+
+  const forwardedFor = req.headers['x-forwarded-for'];
+  if (typeof forwardedFor === 'string') {
+    for (const part of forwardedFor.split(',')) {
+      const normalized = normalizeIpCandidate(part);
+      if (normalized) candidates.add(normalized);
+    }
+  } else if (Array.isArray(forwardedFor)) {
+    for (const item of forwardedFor) {
+      for (const part of item.split(',')) {
+        const normalized = normalizeIpCandidate(part);
+        if (normalized) candidates.add(normalized);
+      }
+    }
+  }
+
+  if (req.ip) {
+    const normalized = normalizeIpCandidate(req.ip);
+    if (normalized) candidates.add(normalized);
+  }
+  if (req.socket?.remoteAddress) {
+    const normalized = normalizeIpCandidate(req.socket.remoteAddress);
+    if (normalized) candidates.add(normalized);
+  }
+
+  return Array.from(candidates);
+}
+
+function inspectHostnameFromHeader(rawValue: string | undefined): string {
+  if (!rawValue) return '';
+  try {
+    return new URL(rawValue).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function inspectRequestAccess(req: Request): RequestRestrictionCheck {
+  const ipCandidates = extractClientIpCandidates(req);
+  for (const ip of ipCandidates) {
+    const wmfMatch = matchWikimediaIp(ip);
+    if (wmfMatch.matched) {
+      return {
+        allowed: false,
+        reason: `Acesso restrito para faixa de IP da ${wmfMatch.label ?? 'Wikimedia Foundation'} (${wmfMatch.cidr}).`,
+        layer: 'wikimedia-ip-cidr-shield',
+      };
+    }
+  }
+
+  const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
+  if (WIKIMEDIA_UA_REGEX.test(ua)) {
+    return {
+      allowed: false,
+      reason: 'Acesso restrito para clientes/rastreadores identificados como Wikimedia Foundation.',
+      layer: 'wikimedia-ua-shield',
+    };
+  }
+  if (ARCHIVE_AND_SCRAPER_UA_REGEX.test(ua)) {
+    return {
+      allowed: false,
+      reason: 'Acesso restrito para rastreadores do Wayback Machine, arquivadores e coletores automáticos.',
+      layer: 'archive-ua-shield',
+    };
+  }
+
+  const refererHost = inspectHostnameFromHeader(
+    typeof req.headers.referer === 'string' ? req.headers.referer : undefined
+  );
+  const originHost = inspectHostnameFromHeader(
+    typeof req.headers.origin === 'string' ? req.headers.origin : undefined
+  );
+
+  if (
+    (refererHost && WIKIMEDIA_DOMAIN_REGEX.test(refererHost)) ||
+    (originHost && WIKIMEDIA_DOMAIN_REGEX.test(originHost))
+  ) {
+    return {
+      allowed: false,
+      reason: 'Acesso restrito a partir de origens ou referências da Wikimedia Foundation.',
+      layer: 'wikimedia-origin-shield',
+    };
+  }
+
+  if (
+    (refererHost && ARCHIVE_HOST_OR_URL_REGEX.test(refererHost)) ||
+    (originHost && ARCHIVE_HOST_OR_URL_REGEX.test(originHost))
+  ) {
+    return {
+      allowed: false,
+      reason: 'Acesso restrito a partir de serviços de arquivamento (Wayback Machine / Archive).',
+      layer: 'archive-origin-shield',
+    };
+  }
+
+  return { allowed: true, reason: null, layer: null };
+}
+
+function renderBlockedHtml(reason: string): string {
+  const escaped = reason
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  return `<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, noarchive, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Acesso Restrito – MinimoWiki</title>
+    <style>
+      body { font-family: Georgia, serif; background: #fff; color: #202122; margin: 0; padding: 48px 24px; }
+      main { max-width: 560px; margin: 0 auto; border: 1px solid #d33; background: #fee7e6; padding: 24px 28px; font-family: system-ui, sans-serif; }
+      h1 { font-family: Georgia, serif; font-size: 1.35rem; font-weight: 400; color: #8b0000; margin: 0 0 12px; }
+      p { font-size: 0.925rem; line-height: 1.55; margin: 0 0 12px; }
+      .meta { font-size: 0.8rem; background: #fff; border: 1px solid rgba(186, 0, 0, 0.25); padding: 10px 12px; }
+    </style>
+  </head>
+  <body>
+    <main role="alert">
+      <h1>Acesso restrito – MinimoWiki</h1>
+      <p>O acesso a esta aplicação foi bloqueado na camada de rede antes do carregamento das extensões.</p>
+      <p class="meta"><strong>Motivo:</strong> ${escaped}</p>
+    </main>
+  </body>
+</html>`;
+}
+
+async function startServer() {
+  const app = express();
+  const port = Number(process.env.PORT) || 3000;
+  const isProd = process.env.NODE_ENV === 'production';
+
+  app.set('trust proxy', true);
+  app.disable('x-powered-by');
+
+  // Anti-tracking, privacy, and anti-archive headers on every HTTP response
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Robots-Tag', 'noarchive, noimageai, noai');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader(
+      'Permissions-Policy',
+      'interest-cohort=(), browsing-topics=(), run-ad-auction=(), join-ad-interest-group=(), attribution-reporting=(), private-aggregation=(), shared-storage=(), camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), payment=()'
+    );
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    next();
+  });
+
+  // Server-side network restriction middleware (runs before static/Vite/extensions)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const check = inspectRequestAccess(req);
+    if (!check.allowed) {
+      res.status(403);
+      if (req.path.startsWith('/api/')) {
+        res.json({
+          allowed: false,
+          reason: check.reason,
+          layer: check.layer,
+          checkedAt: Date.now(),
+        });
+        return;
+      }
+      res.type('html').send(renderBlockedHtml(check.reason ?? 'Acesso restrito.'));
+      return;
+    }
+    next();
+  });
+
+  app.get('/api/network-guard', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      allowed: true,
+      reason: null,
+      layer: null,
+      checkedAt: Date.now(),
+    });
+  });
+
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req: Request, res: Response) => {
+      const indexPath = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexPath)) {
+        res.sendFile(indexPath);
+      } else {
+        res.status(404).send('Not found');
+      }
+    });
+  }
+
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`MinimoWiki server listening on port ${port}`);
+  });
+}
+
+void startServer();

@@ -16,13 +16,22 @@
       content="MinimoWiki, WazzimaGiygg, Fantasma do Trem da Série 1100, Wiki minimalista, enciclopédia colaborativa, alternativa MediaWiki, TypeScript, Firebase, dossiê WazzimaGiygg"
     />
     <meta name="author" content="Fantasma do Trem da Série 1100 · Ecossistema WazzimaGiygg" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="x-dns-prefetch-control" content="off" />
+    <meta name="pinterest" content="nopin" />
+    <meta name="format-detection" content="telephone=no, email=no, address=no" />
     <meta
       name="robots"
-      content="index, follow, noarchive, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+      content="index, follow, noarchive, noimageai, noai, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <meta name="googlebot" content="index, follow, noarchive" />
     <meta name="ia_archiver" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="archive.org_bot" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="CCBot" content="noindex, noarchive, nofollow" />
+    <meta name="GPTBot" content="noindex, noarchive, nofollow" />
+    <meta name="AhrefsBot" content="noindex, noarchive, nofollow" />
+    <meta name="SemrushBot" content="noindex, noarchive, nofollow" />
+    <meta name="Bytespider" content="noindex, noarchive, nofollow" />
     <meta name="theme-color" content="#FFFFFF" />
     <script>
       (function () {
@@ -32,32 +41,57 @@
           var path = (window.location && window.location.pathname) || '';
           var ref = (document && document.referrer) || '';
           var archiveHost =
-            /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|timetravel\.mementoweb\.org)$/i;
-          var waybackPath = /^\/web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:/i;
+            /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|timetravel\.mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com)$/i;
+          var waybackPath = /^\/(web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:|save\/|__wb\/|_static\/)/i;
           var archiveUa =
-            /ia_archiver|archive\.org_bot|wayback|heritrix|archive-it|savepagenow|memento/i;
+            /ia_archiver|archive\.org_bot|wayback|heritrix|archive-it|savepagenow|memento|arquivo\.pt|perma\.cc|ghostarchive|httrack|ahrefsbot|semrushbot|bytespider|ccbot|gptbot|claudebot|wikimedia|wikipedia|mediawiki|wikibase|toolforge|wmcloud|pywikibot/i;
+          var wmfRef =
+            /(^|\.|\/\/)(wikimedia\.org|wikipedia\.org|wikidata\.org|mediawiki\.org|wmflabs\.org|wmcloud\.org|toolforge\.org)/i;
 
           if (archiveUa.test(ua)) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ =
-              'Rastreador de arquivamento bloqueado antes das extensões.';
+              'Rastreador de arquivamento, coleta ou cliente Wikimedia bloqueado antes das extensões.';
           } else if (archiveHost.test(host) || waybackPath.test(path)) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ =
               'Domínio ou caminho de replay do Wayback Machine bloqueado antes das extensões.';
           } else if (
-            /web\.archive\.org|archive\.org\/web\/|archive\.is|archive\.today|archive\.ph/i.test(
+            /web\.archive\.org|archive\.org\/web\/|archive\.is|archive\.today|archive\.ph|arquivo\.pt|perma\.cc|ghostarchive\.org/i.test(
               ref
-            )
+            ) ||
+            wmfRef.test(ref)
           ) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ =
-              'Referência de serviço de arquivamento bloqueada antes das extensões.';
+              'Referência de serviço de arquivamento ou Wikimedia bloqueada antes das extensões.';
           } else if (
             window.__wm !== undefined ||
             window._wb_wombat !== undefined ||
             window.__WB_pmw !== undefined ||
-            window.WB_wombat_Init !== undefined
+            window.WB_wombat_Init !== undefined ||
+            window.__wb_replay_prefix !== undefined ||
+            window.wbinfo !== undefined
           ) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ =
               'Ambiente de replay Wombat (Wayback Machine) detectado antes das extensões.';
+          }
+
+          if (window.location && window.location.search && window.history && window.history.replaceState) {
+            var u = new URL(window.location.href);
+            var trackers = [
+              'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content',
+              'utm_id', 'fbclid', 'gclid', 'gbraid', 'wbraid', 'dclid', 'msclkid',
+              'yclid', 'mc_cid', 'mc_eid', 'igshid', 'igsh', '_hsenc', '_hsmi',
+              'mkt_tok', 'vero_id', '_ga', '_gl'
+            ];
+            var stripped = false;
+            for (var i = 0; i < trackers.length; i++) {
+              if (u.searchParams.has(trackers[i])) {
+                u.searchParams.delete(trackers[i]);
+                stripped = true;
+              }
+            }
+            if (stripped) {
+              window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
+            }
           }
         } catch (e) {
           // Ignore restrictive frame errors

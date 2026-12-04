@@ -386,9 +386,10 @@ const PT: TranslationMessages = {
   blockedUntilLabel: 'Bloqueio válido até',
   blockedReasonLabel: 'Motivo',
   blockedByLabel: 'Aplicado por',
-  archiveBlockedTitle: 'Acesso bloqueado pela proteção contra o Wayback Machine',
+  archiveBlockedTitle:
+    'Acesso bloqueado pela proteção de rede (Wayback Machine / Wikimedia)',
   archiveBlockedDesc:
-    'A proteção contra arquivamento foi acionada antes do carregamento das extensões do MinimoWiki. O acesso a partir do Wayback Machine (Internet Archive) ou serviços de espelhamento automático não é permitido.',
+    'A restrição de acesso foi acionada antes do carregamento das extensões do MinimoWiki. O acesso via Wayback Machine (Internet Archive), faixas de IP da Wikimedia Foundation ou serviços automáticos de arquivamento e rastreamento não é permitido.',
   archiveBlockedReasonLabel: 'Motivo detectado',
   archiveRetryBtn: 'Verificar proteção novamente',
   extensionsLoadingTitle: 'Carregando extensões do MinimoWiki...',
@@ -571,9 +572,10 @@ const EN: TranslationMessages = {
   blockedUntilLabel: 'Blocked until',
   blockedReasonLabel: 'Reason',
   blockedByLabel: 'Applied by',
-  archiveBlockedTitle: 'Access blocked by Wayback Machine protection',
+  archiveBlockedTitle:
+    'Access blocked by network protection (Wayback Machine / Wikimedia)',
   archiveBlockedDesc:
-    'Archive protection triggered before loading MinimoWiki extensions. Access through the Wayback Machine (Internet Archive) or automated web archiving replay services is blocked.',
+    'Access restriction triggered before loading MinimoWiki extensions. Access from the Wayback Machine (Internet Archive), Wikimedia Foundation IP ranges, or automated archiving and tracking services is blocked.',
   archiveBlockedReasonLabel: 'Detected reason',
   archiveRetryBtn: 'Re-verify protection',
   extensionsLoadingTitle: 'Loading MinimoWiki extensions...',
@@ -693,7 +695,8 @@ const ES: TranslationMessages = {
   blockedAccountTitle: 'Cuenta bloqueada temporalmente',
   blockedUntilLabel: 'Bloqueo válido hasta',
   blockedReasonLabel: 'Motivo',
-  archiveBlockedTitle: 'Acceso bloqueado por la protección contra Wayback Machine',
+  archiveBlockedTitle:
+    'Acceso bloqueado por la protección de red (Wayback Machine / Wikimedia)',
   archiveRetryBtn: 'Verificar protección de nuevo',
   extensionsLoadingTitle: 'Cargando extensiones de MinimoWiki...',
   extensionsErrorTitle: 'No se pudieron cargar las extensiones',
@@ -765,7 +768,8 @@ const FR: TranslationMessages = {
   blockedAccountTitle: 'Compte temporairement bloqué',
   blockedUntilLabel: 'Bloqué jusqu’au',
   blockedReasonLabel: 'Motif',
-  archiveBlockedTitle: 'Accès bloqué par la protection contre la Wayback Machine',
+  archiveBlockedTitle:
+    'Accès bloqué par la protection réseau (Wayback Machine / Wikimedia)',
   archiveRetryBtn: 'Vérifier à nouveau',
   extensionsLoadingTitle: 'Chargement des extensions MinimoWiki...',
   extensionsErrorTitle: 'Impossible de charger les extensions',

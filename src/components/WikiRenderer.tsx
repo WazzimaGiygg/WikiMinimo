@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
+import { stripTrackingParamsFromUrl } from '../lib/archiveGuard';
 import {
   parseWikiContent,
   resolveWikiLinkPage,
@@ -55,9 +56,10 @@ function ExternalWikiImage({
     if (failed) {
       return (
         <a
-          href={url}
+          href={stripTrackingParamsFromUrl(url)}
           target="_blank"
-          rel="noopener noreferrer"
+          rel="noopener noreferrer nofollow"
+          referrerPolicy="no-referrer"
           className="text-[#3366CC] hover:underline"
         >
           {alt || url}
@@ -89,9 +91,10 @@ function ExternalWikiImage({
         <div className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] max-w-lg">
           <span>{alt ? `${alt} — ` : ''}</span>
           <a
-            href={url}
+            href={stripTrackingParamsFromUrl(url)}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow"
+            referrerPolicy="no-referrer"
             className="text-[#3366CC] hover:underline break-all"
           >
             {url}
@@ -187,9 +190,10 @@ export function WikiRenderer({
           return (
             <a
               key={idx}
-              href={token.url}
+              href={stripTrackingParamsFromUrl(token.url)}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noopener noreferrer nofollow"
+              referrerPolicy="no-referrer"
               className="text-[#3366CC] hover:text-[#447FF5] hover:underline"
             >
               {token.label}
