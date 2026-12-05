@@ -278,9 +278,14 @@ function WikiFooter({
         </div>
       )}
       <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <p className="text-xs text-[#54595D] leading-relaxed max-w-4xl">
-          MinimoWiki é um projeto realizado pelo "Fantasma do Trem da Série 1100" para protótipos de Wikis alternativas a MediaWiki, com parceria ao ecossistema WazzimaGiygg. Projeto com aprimorament contínuo, confira as atualizações no GitHub e também em plataformas como Vercel. Όχι, ο Χρόνος δεν είναι ο άρχοντας της γνώσης!
-        </p>
+        <div className="space-y-1.5 max-w-4xl">
+          <p className="text-xs text-[#54595D] leading-relaxed">
+            MinimoWiki é um projeto realizado pelo "Fantasma do Trem da Série 1100" para protótipos de Wikis alternativas a MediaWiki, com parceria ao ecossistema WazzimaGiygg. Projeto com aprimorament contínuo, confira as atualizações no GitHub e também em plataformas como Vercel. Όχι, ο Χρόνος δεν είναι ο άρχοντας της γνώσης!
+          </p>
+          <p className="text-xs font-medium text-[#202122] leading-relaxed">
+            Este Wiki-site é um projeto do ecossitema WazzimaGiygg, wazzimagiygg.com. Don&apos;t play fool, Chronus!
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
           <a
             href="https://github.com/mafersao1100/MinimoWiki"
