@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WikiAdminPage } from './components/WikiAdminPage';
 import { WikiEditor } from './components/WikiEditor';
+import { WikiFooterBadges } from './components/WikiFooterBadges';
 import { WikiHistory } from './components/WikiHistory';
 import {
   loadPrivacyConsent,
@@ -241,6 +242,7 @@ interface WikiFooterProps {
   onSelectCategory?: (categoryName: string) => void;
   msg: TranslationMessages;
   onOpenLegal: (tab: LegalTab) => void;
+  onGoHome?: () => void;
 }
 
 function WikiFooter({
@@ -249,6 +251,7 @@ function WikiFooter({
   onSelectCategory,
   msg,
   onOpenLegal,
+  onGoHome,
 }: WikiFooterProps) {
   return (
     <footer className="border-t border-[#EAECF0] bg-[#F8F9FA] mt-auto">
@@ -367,34 +370,43 @@ function WikiFooter({
         </div>
       </div>
       <div className="border-t border-[#EAECF0]">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#54595D]">
-          <button
-            type="button"
-            onClick={() => onOpenLegal('privacy')}
-            className="text-[#3366CC] hover:underline cursor-pointer"
-          >
-            {msg.privacyPolicyLink}
-          </button>
-          <span aria-hidden="true" className="text-[#A2A9B1]">
-            ·
-          </span>
-          <button
-            type="button"
-            onClick={() => onOpenLegal('terms')}
-            className="text-[#3366CC] hover:underline cursor-pointer"
-          >
-            {msg.termsMarcoCivilLink}
-          </button>
-          <span aria-hidden="true" className="text-[#A2A9B1]">
-            ·
-          </span>
-          <button
-            type="button"
-            onClick={() => onOpenLegal('cookies')}
-            className="text-[#3366CC] hover:underline cursor-pointer"
-          >
-            {msg.cookiePreferencesLink}
-          </button>
+        <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs text-[#54595D]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <button
+              type="button"
+              onClick={() => onOpenLegal('privacy')}
+              className="text-[#3366CC] hover:underline cursor-pointer"
+            >
+              {msg.privacyPolicyLink}
+            </button>
+            <span aria-hidden="true" className="text-[#A2A9B1]">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenLegal('terms')}
+              className="text-[#3366CC] hover:underline cursor-pointer"
+            >
+              {msg.termsMarcoCivilLink}
+            </button>
+            <span aria-hidden="true" className="text-[#A2A9B1]">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenLegal('cookies')}
+              className="text-[#3366CC] hover:underline cursor-pointer"
+            >
+              {msg.cookiePreferencesLink}
+            </button>
+          </div>
+          <WikiFooterBadges
+            onGoHome={
+              onGoHome ??
+              (() => window.scrollTo({ top: 0, behavior: 'smooth' }))
+            }
+            onOpenPrivacy={() => onOpenLegal('privacy')}
+          />
         </div>
       </div>
     </footer>
@@ -2595,6 +2607,7 @@ export default function App() {
         onSelectCategory={openCategory}
         msg={msg}
         onOpenLegal={(tab) => setLegalModalTab(tab)}
+        onGoHome={() => navigateToSlug(null)}
       />
 
       {legalModalTab && (
