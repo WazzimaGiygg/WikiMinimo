@@ -166,4 +166,5 @@ export type ViewMode =
   | 'recent'
   | 'category'
   | 'user'
-  | 'admin';
+  | 'admin'
+  | 'import-en';

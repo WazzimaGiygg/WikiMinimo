@@ -26,7 +26,9 @@ import type {
   WikiRoleName,
   WikiRoleRecord,
 } from '../types/wiki';
+import { getMessages, type TranslationMessages } from '../lib/i18n';
 import { WikiAccountVerification } from './WikiAccountVerification';
+import { WikiEnglishImporter } from './WikiEnglishImporter';
 import { WikiExtensionsPanel } from './WikiExtensionsPanel';
 
 interface WikiAdminPageProps {
@@ -35,7 +37,13 @@ interface WikiAdminPageProps {
   pages: WikiPage[];
   wikiConfig: WikiConfig;
   extensionsConfig: WikiExtensionsConfig;
+  canCreatePages?: boolean;
+  isBlocked?: boolean;
+  categoriesEnabled?: boolean;
+  msg?: TranslationMessages;
   onNavigateSlug: (slug: string) => void;
+  onCreateMissingPage?: (title: string, category?: string, lang?: string) => void;
+  onNavigateCategory?: (category: string) => void;
 }
 
 const ROLE_LABELS: Record<WikiRoleName, string> = {
@@ -50,7 +58,13 @@ export function WikiAdminPage({
   pages,
   wikiConfig,
   extensionsConfig,
+  canCreatePages = true,
+  isBlocked = false,
+  categoriesEnabled = true,
+  msg,
   onNavigateSlug,
+  onCreateMissingPage,
+  onNavigateCategory,
 }: WikiAdminPageProps) {
   const [roles, setRoles] = useState<WikiRoleRecord[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
@@ -91,7 +105,7 @@ export function WikiAdminPage({
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    'general' | 'extensions' | 'account-check'
+    'general' | 'extensions' | 'account-check' | 'import-en'
   >('general');
   const [accountChecks, setAccountChecks] = useState<AccountCheckRecord[]>([]);
   const [sockpuppetCases, setSockpuppetCases] = useState<
@@ -159,6 +173,16 @@ export function WikiAdminPage({
     }
     return map;
   }, [activeBlocks]);
+
+  const pagesBySlug = useMemo(() => {
+    const map = new Map<string, WikiPage>();
+    for (const p of pages) {
+      map.set(p.slug, p);
+    }
+    return map;
+  }, [pages]);
+
+  const effectiveMsg = useMemo(() => msg ?? getMessages('PT'), [msg]);
 
   const isAdmin = userRole === 'administrador';
   const lockedPagesCount = pages.filter((p) => p.isLocked).length;
@@ -451,6 +475,20 @@ export function WikiAdminPage({
           >
             Verificação de Contas (Fantoches)
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('import-en');
+              setAdminError(null);
+            }}
+            className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'import-en'
+                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
+                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+            }`}
+          >
+            Importar Artigos (EN)
+          </button>
         </nav>
       </header>
 
@@ -500,6 +538,22 @@ export function WikiAdminPage({
           onNavigateSlug={onNavigateSlug}
           onNotify={(msg) => setAdminStatus(msg)}
           onError={(msg) => setAdminError(msg || null)}
+        />
+      ) : activeTab === 'import-en' ? (
+        <WikiEnglishImporter
+          user={user}
+          canCreatePages={canCreatePages}
+          isBlocked={isBlocked}
+          pages={pages}
+          pagesBySlug={pagesBySlug}
+          categoriesEnabled={categoriesEnabled}
+          msg={effectiveMsg}
+          onNavigateSlug={onNavigateSlug}
+          onCreateMissingPage={
+            onCreateMissingPage ?? (() => {})
+          }
+          onNavigateCategory={onNavigateCategory ?? (() => {})}
+          onNotify={(statusMsg) => setAdminStatus(statusMsg)}
         />
       ) : (
         <>

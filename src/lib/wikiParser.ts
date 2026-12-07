@@ -1,4 +1,4 @@
-import { PERSONAL_COMM_SCHEME_REGEX } from './wikimediaNetwork';
+import { PERSONAL_COMM_SCHEME_REGEX } from './wikimediaNetwork.ts';
 
 export type InlineToken =
   | { type: 'text'; value: string }

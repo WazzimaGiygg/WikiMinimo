@@ -18,6 +18,12 @@ import {
   WIKIMEDIA_DOMAIN_REGEX,
   WIKIMEDIA_UA_REGEX,
 } from './src/lib/wikimediaNetwork.ts';
+import {
+  fetchAndConvertUrlToWiki,
+  fetchLivePopularEnArticles,
+  ImportBlockedError,
+  verifyFirebaseBearerToken,
+} from './src/server/enArticleProxy.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -369,6 +375,132 @@ async function startServer() {
       layer: null,
       checkedAt: Date.now(),
     });
+  });
+
+  app.use('/api/en-articles', express.json({ limit: '64kb' }));
+
+  app.get('/api/en-articles/popular', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      await verifyFirebaseBearerToken(req);
+    } catch (err) {
+      res.status(401).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Autenticação obrigatória para consultar artigos.',
+      });
+      return;
+    }
+
+    const source =
+      typeof req.query.source === 'string' ? req.query.source.trim() : 'all';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 120) : '';
+
+    try {
+      const items = await fetchLivePopularEnArticles(source, q);
+      res.json({ items });
+    } catch (err) {
+      res.status(502).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível carregar os artigos populares no momento.',
+      });
+    }
+  });
+
+  app.post('/api/en-articles/fetch-url', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+
+    const originHeader = req.headers.origin;
+    const expectedHost = (
+      typeof req.headers['x-forwarded-host'] === 'string'
+        ? req.headers['x-forwarded-host'].split(',')[0].trim()
+        : req.headers.host || ''
+    ).toLowerCase();
+
+    if (typeof originHeader === 'string' && originHeader && expectedHost) {
+      try {
+        const originHost = new URL(originHeader).host.toLowerCase();
+        if (originHost !== expectedHost) {
+          res.status(403).json({
+            error: 'Origem da requisição não autorizada.',
+            message: 'Origem da requisição não autorizada.',
+          });
+          return;
+        }
+      } catch {
+        res.status(403).json({
+          error: 'Cabeçalho Origin inválido.',
+          message: 'Cabeçalho Origin inválido.',
+        });
+        return;
+      }
+    }
+
+    try {
+      await verifyFirebaseBearerToken(req);
+    } catch (err) {
+      res.status(401).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Autenticação obrigatória para importar URLs.',
+      });
+      return;
+    }
+
+    const body =
+      typeof req.body === 'object' && req.body !== null
+        ? (req.body as {
+            url?: unknown;
+            devtoId?: unknown;
+            fallbackTitle?: unknown;
+          })
+        : {};
+
+    const url = typeof body.url === 'string' ? body.url.trim() : '';
+    const devtoId =
+      typeof body.devtoId === 'number' &&
+      Number.isInteger(body.devtoId) &&
+      body.devtoId > 0
+        ? body.devtoId
+        : undefined;
+    const fallbackTitle =
+      typeof body.fallbackTitle === 'string'
+        ? body.fallbackTitle.trim().slice(0, 160)
+        : undefined;
+
+    if (!url && !devtoId) {
+      res.status(400).json({
+        error: 'Informe uma URL externa válida para conversão em Wiki.',
+      });
+      return;
+    }
+
+    try {
+      const article = await fetchAndConvertUrlToWiki({
+        url,
+        devtoId,
+        fallbackTitle,
+      });
+      res.json({ article });
+    } catch (err) {
+      if (err instanceof ImportBlockedError) {
+        res.status(err.statusCode).json({
+          error: err.message,
+          message: err.message,
+        });
+        return;
+      }
+      res.status(502).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Erro ao converter o artigo externo para formato Wiki.',
+      });
+    }
   });
 
   if (!isProd) {

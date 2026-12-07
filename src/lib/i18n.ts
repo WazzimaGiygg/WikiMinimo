@@ -54,6 +54,7 @@ export interface TranslationMessages {
   createFirstPage: string;
   homePage: string;
   newPage: string;
+  importEnArticles: string;
   randomArticle: string;
   recentArticles: string;
   userPage: string;
@@ -229,6 +230,7 @@ const PT: TranslationMessages = {
   createFirstPage: 'Criar primeira página',
   homePage: 'Página principal',
   newPage: 'Nova Página',
+  importEnArticles: 'Importar (EN)',
   randomArticle: 'Artigo Aleatório',
   recentArticles: 'Artigos recentes',
   userPage: 'Página do usuário',
@@ -415,6 +417,7 @@ const EN: TranslationMessages = {
   createFirstPage: 'Create first page',
   homePage: 'Main page',
   newPage: 'New Page',
+  importEnArticles: 'Import Articles (EN)',
   randomArticle: 'Random Article',
   recentArticles: 'Recent articles',
   userPage: 'User page',
@@ -602,6 +605,7 @@ const ES: TranslationMessages = {
   createFirstPage: 'Crear primera página',
   homePage: 'Página principal',
   newPage: 'Nueva Página',
+  importEnArticles: 'Importar artículos (EN)',
   randomArticle: 'Artículo Aleatorio',
   recentArticles: 'Artículos recientes',
   userPage: 'Página de usuario',
@@ -716,6 +720,7 @@ const FR: TranslationMessages = {
   createFirstPage: 'Créer la première page',
   homePage: 'Accueil',
   newPage: 'Nouvelle Page',
+  importEnArticles: 'Importer des articles (EN)',
   randomArticle: 'Article Aléatoire',
   recentArticles: 'Articles récents',
   userPage: 'Page utilisateur',
@@ -787,6 +792,7 @@ const DE: TranslationMessages = {
   createFirstPage: 'Erste Seite erstellen',
   homePage: 'Hauptseite',
   newPage: 'Neue Seite',
+  importEnArticles: 'EN-Artikel importieren',
   randomArticle: 'Zufälliger Artikel',
   recentArticles: 'Neueste Artikel',
   userPage: 'Benutzerseite',
@@ -826,6 +832,7 @@ const IT: TranslationMessages = {
   createFirstPage: 'Crea la prima pagina',
   homePage: 'Pagina principale',
   newPage: 'Nuova Pagina',
+  importEnArticles: 'Importa articoli (EN)',
   randomArticle: 'Articolo Casuale',
   recentArticles: 'Articoli recenti',
   userPage: 'Pagina utente',

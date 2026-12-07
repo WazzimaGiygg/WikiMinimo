@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WikiAdminPage } from './components/WikiAdminPage';
 import { WikiEditor } from './components/WikiEditor';
+import { WikiEnglishImporter } from './components/WikiEnglishImporter';
 import { WikiFooterBadges } from './components/WikiFooterBadges';
 import { WikiHistory } from './components/WikiHistory';
 import {
@@ -724,14 +725,14 @@ export default function App() {
     (!wikiConfig.restrictEditsToStaff || isStaff);
 
   useEffect(() => {
-    if (isBlocked && (mode === 'create' || mode === 'edit')) {
+    if (isBlocked && (mode === 'create' || mode === 'edit' || mode === 'import-en')) {
       setMode('read');
       setStatusNotice(msg.blockedAccountNotice);
     }
   }, [isBlocked, mode, msg.blockedAccountNotice]);
 
   useEffect(() => {
-    if (mode === 'create' && !newPageLinkEnabled) {
+    if ((mode === 'create' || mode === 'import-en') && !newPageLinkEnabled) {
       setMode('read');
     } else if (mode === 'recent' && !recentArticlesEnabled) {
       setMode('read');
@@ -1568,6 +1569,17 @@ export default function App() {
                   {msg.newPage}
                 </button>
               )}
+              {canCreatePages && (
+                <button
+                  type="button"
+                  onClick={() => openView('import-en')}
+                  className={`hover:text-[#202122] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
+                    mode === 'import-en' ? 'font-semibold text-[#202122]' : ''
+                  }`}
+                >
+                  {msg.importEnArticles}
+                </button>
+              )}
               {randomArticleEnabled && (
                 <button
                   type="button"
@@ -1714,6 +1726,21 @@ export default function App() {
                       }`}
                     >
                       {msg.newPage}
+                    </button>
+                  </li>
+                )}
+                {canCreatePages && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => openView('import-en')}
+                      className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
+                        mode === 'import-en'
+                          ? 'font-semibold text-[#202122]'
+                          : 'text-[#3366CC]'
+                      }`}
+                    >
+                      {msg.importEnArticles}
                     </button>
                   </li>
                 )}
@@ -2032,6 +2059,22 @@ export default function App() {
             />
           )}
 
+          {mode === 'import-en' && canCreatePages && (
+            <WikiEnglishImporter
+              user={user}
+              canCreatePages={canCreatePages}
+              isBlocked={isBlocked}
+              pages={pages}
+              pagesBySlug={pagesBySlug}
+              categoriesEnabled={categoriesEnabled}
+              msg={msg}
+              onNavigateSlug={navigateToSlug}
+              onCreateMissingPage={startCreatePage}
+              onNavigateCategory={openCategory}
+              onNotify={(notice) => setStatusNotice(notice)}
+            />
+          )}
+
           {mode === 'admin' && isStaff && (
             <WikiAdminPage
               user={user}
@@ -2039,7 +2082,13 @@ export default function App() {
               pages={pages}
               wikiConfig={wikiConfig}
               extensionsConfig={extensionsConfig}
+              canCreatePages={canCreatePages}
+              isBlocked={isBlocked}
+              categoriesEnabled={categoriesEnabled}
+              msg={msg}
               onNavigateSlug={navigateToSlug}
+              onCreateMissingPage={startCreatePage}
+              onNavigateCategory={openCategory}
             />
           )}
 
