@@ -8,6 +8,20 @@ import { buildWikiPageSlug, slugifyWikiTitle } from './wikiParser.ts';
 const IMPORT_TITLE_MAX = 160;
 const IMPORT_CONTENT_MAX = 50000;
 
+const LANGUAGE_DISPLAY_NAMES: Record<string, string> = {
+  PT: 'Português (PT)',
+  EN: 'English (EN)',
+  ES: 'Español (ES)',
+  FR: 'Français (FR)',
+  DE: 'Deutsch (DE)',
+  IT: 'Italiano (IT)',
+};
+
+export function formatImportLanguageLabel(language?: string): string {
+  const code = (language || 'EN').trim().toUpperCase() || 'EN';
+  return LANGUAGE_DISPLAY_NAMES[code] ?? code;
+}
+
 export type EnImportProvider =
   | 'crossref'
   | 'devto'
@@ -144,7 +158,9 @@ export function buildWikiMarkdownFromImportedArticle(params: {
   primaryUrl: string;
   sources: EnArticleSource[];
   categories: string[];
+  language?: string;
 }): string {
+  const targetLang = (params.language || 'EN').trim().toUpperCase() || 'EN';
   const safeTitle = params.title.trim().slice(0, IMPORT_TITLE_MAX);
   const safeLead = params.leadSummary
     ? sanitizeRestrictedLinksInText(params.leadSummary).sanitized.trim()
@@ -192,7 +208,7 @@ export function buildWikiMarkdownFromImportedArticle(params: {
     lines.push('');
   } else {
     lines.push(
-      `**${safeTitle}** is an English-language reference article imported into MinimoWiki from non-Wikipedia public sources.`
+      `**${safeTitle}** is a reference article imported into MinimoWiki from non-Wikipedia public sources.`
     );
     lines.push('');
   }
@@ -208,7 +224,7 @@ export function buildWikiMarkdownFromImportedArticle(params: {
   if (params.publishedAt) {
     lines.push(`* **Published / Updated:** ${params.publishedAt.trim()}`);
   }
-  lines.push('* **Language:** English (EN)');
+  lines.push(`* **Language:** ${formatImportLanguageLabel(targetLang)}`);
   lines.push('');
 
   lines.push('== Sources and References ==');
@@ -248,8 +264,24 @@ export function buildWikiMarkdownFromImportedArticle(params: {
   return combined.slice(0, IMPORT_CONTENT_MAX);
 }
 
+export function rewriteWikiMarkdownLanguage(
+  markdown: string,
+  language: string
+): string {
+  const label = formatImportLanguageLabel(language);
+  const replacement = `* **Language:** ${label}`;
+  if (/^\*\s+\*\*Language:\*\*.*$/im.test(markdown)) {
+    return markdown.replace(/^\*\s+\*\*Language:\*\*.*$/im, replacement);
+  }
+  return markdown;
+}
+
+export function getExpectedWikiSlug(title: string, language = 'EN'): string {
+  return buildWikiPageSlug(title, language.trim().toUpperCase() || 'EN');
+}
+
 export function getExpectedEnSlug(title: string): string {
-  return buildWikiPageSlug(title, 'EN');
+  return getExpectedWikiSlug(title, 'EN');
 }
 
 interface CuratedArticleSeed {

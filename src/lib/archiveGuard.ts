@@ -3,7 +3,12 @@ import {
   ARCHIVE_RESTRICTED_DOMAIN_REGEX,
   checkRestrictedLinkUrl,
   CHRONUS_DENIED_MESSAGE,
+  isGoogleServiceHostname,
+  isGoogleServiceUserAgent,
+  isNonGoogleTrackerUrl,
   MEDIAWIKI_PROBE_PATH_REGEX,
+  NON_GOOGLE_TRACKER_DOMAIN_REGEX,
+  NON_GOOGLE_TRACKER_UA_REGEX,
   PERSONAL_COMM_DOMAIN_REGEX,
   PERSONAL_COMM_SCHEME_REGEX,
   PERSONAL_COMM_UA_REGEX,
@@ -21,10 +26,7 @@ export interface ArchiveProtectionResult {
 }
 
 const ARCHIVE_USER_AGENT_REGEX =
-  /ia_archiver|archive\.org_bot|archive-org|internetarchive|wayback|heritrix|archive-it|savepagenow|spn2|memento|pywb|browsertrix|brozzler|webrecorder|conifer|warc|arquivo\.pt|perma\.cc|ghostarchive|webcitation|megalodon|httrack|webcopier|teleport|offline explorer|sitegrabber|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|anthropic-ai|diffbot|perplexitybot|amazonbot|applebot-extended|google-extended|yandexbot|baiduspider|sogou|rogerbot|screaming frog|sitebulb|oncrawl|netcraft|coccocbot|barkrowler|megaindex|seokicks|censysinspect|shodan|scrapy|nutch/i;
-
-const TRACKER_DOMAIN_REGEX =
-  /(^|\.)(google-analytics\.com|analytics\.google\.com|googletagmanager\.com|googletagservices\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|connect\.facebook\.net|facebook\.net|pixel\.facebook\.com|mc\.yandex\.ru|clarity\.ms|hotjar\.com|static\.hotjar\.com|mixpanel\.com|api-js\.mixpanel\.com|segment\.io|cdn\.segment\.com|api\.segment\.io|amplitude\.com|fullstory\.com|rs\.fullstory\.com|mouseflow\.com|crazyegg\.com|quantserve\.com|scorecardresearch\.com|adservice\.google\.com|bat\.bing\.com|ads\.linkedin\.com|snap\.licdn\.com|analytics\.tiktok\.com|events\.reddit\.com|pixel\.reddit\.com|alb\.reddit\.com|out\.reddit\.com|log\.quora\.com|plausible\.io|matomo\.org|matomo\.cloud|sentry\.io|browser-intake-datadoghq\.com|nr-data\.net|bam\.nr-data\.net|newrelic\.com|heapanalytics\.com|logrocket\.com|pendo\.io|intercom\.io|hubspot\.com|hs-analytics\.net|web\.archive\.org|archive\.org|archive\.today|archive\.is|archive\.ph)$/i;
+  /ia_archiver|archive\.org_bot|archive-org|internetarchive|wayback|heritrix|archive-it|savepagenow|spn2|memento|pywb|browsertrix|brozzler|webrecorder|conifer|warc|arquivo\.pt|perma\.cc|ghostarchive|webcitation|megalodon|httrack|webcopier|teleport|offline explorer|sitegrabber|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|anthropic-ai|diffbot|perplexitybot|amazonbot|applebot-extended|yandexbot|baiduspider|sogou|rogerbot|screaming frog|sitebulb|oncrawl|netcraft|coccocbot|barkrowler|megaindex|seokicks|censysinspect|shodan|scrapy|nutch/i;
 
 const TRACKING_QUERY_PARAMS = new Set([
   'utm_source',
@@ -37,10 +39,6 @@ const TRACKING_QUERY_PARAMS = new Set([
   'utm_creative_format',
   'utm_marketing_tactic',
   'fbclid',
-  'gclid',
-  'gbraid',
-  'wbraid',
-  'dclid',
   'msclkid',
   'yclid',
   'ttclid',
@@ -69,8 +67,11 @@ const TRACKING_QUERY_PARAMS = new Set([
   'ref_source',
   'ref_campaign',
   'wa_campaign',
-  '_ga',
-  '_gl',
+  'spm',
+  'scm',
+  'wmf_campaign',
+  'wmf_source',
+  'wmf_medium',
 ]);
 
 let networkGuardInstalled = false;
@@ -88,14 +89,23 @@ export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
       typeof window !== 'undefined' ? window.location.origin : 'https://localhost';
     const parsed = new URL(rawUrl, base);
     const host = parsed.hostname.toLowerCase();
+    // Exempt Google services from third-party tracker blocking (WMN1.08.M1.01)
+    if (
+      isGoogleServiceHostname(host) &&
+      !PERSONAL_COMM_DOMAIN_REGEX.test(host)
+    ) {
+      return false;
+    }
     return (
-      TRACKER_DOMAIN_REGEX.test(host) ||
+      NON_GOOGLE_TRACKER_DOMAIN_REGEX.test(host) ||
+      isNonGoogleTrackerUrl(parsed.toString()) ||
       isArchiveHostname(host) ||
       ARCHIVE_PROBE_PATH_REGEX.test(parsed.pathname) ||
+      MEDIAWIKI_PROBE_PATH_REGEX.test(parsed.pathname) ||
       checkRestrictedLinkUrl(parsed.toString()).restricted
     );
   } catch {
-    return /web\.archive\.org|archive\.org|google-analytics\.com|googletagmanager\.com|doubleclick\.net|clarity\.ms|hotjar\.com|reddit\.com|quora\.com|wikimedia\.org|wikipedia\.org|mediawiki\.org|wa\.me|whatsapp\.com|t\.me|telegram\.org|discord\.com|discord\.gg|signal\.org|messenger\.com|slack\.com/i.test(
+    return /web\.archive\.org|archive\.org|clarity\.ms|hotjar\.com|mixpanel\.com|segment\.io|amplitude\.com|fullstory\.com|matomo\.org|plausible\.io|sentry\.io|datadoghq\.com|reddit\.com|quora\.com|wikimedia\.org|wikipedia\.org|mediawiki\.org|wa\.me|whatsapp\.com|t\.me|telegram\.org|discord\.com|discord\.gg|signal\.org|messenger\.com|slack\.com/i.test(
       rawUrl
     );
   }
@@ -302,7 +312,10 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
       checkedAt,
     };
   }
-  if (ARCHIVE_USER_AGENT_REGEX.test(userAgent)) {
+  if (
+    !isGoogleServiceUserAgent(userAgent) &&
+    ARCHIVE_USER_AGENT_REGEX.test(userAgent)
+  ) {
     return {
       allowed: false,
       reason: `${CHRONUS_DENIED_MESSAGE} (User-Agent de rastreador/Wayback Machine bloqueado)`,
@@ -310,10 +323,21 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
       checkedAt,
     };
   }
+  if (
+    !isGoogleServiceUserAgent(userAgent) &&
+    NON_GOOGLE_TRACKER_UA_REGEX.test(userAgent)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador de terceiros não autorizado bloqueado)`,
+      layer: 'non-google-tracker-ua-shield',
+      checkedAt,
+    };
+  }
   if (WIKIMEDIA_UA_REGEX.test(userAgent)) {
     return {
       allowed: false,
-      reason: `${CHRONUS_DENIED_MESSAGE} (Ferramenta/cliente Wikimedia Foundation ou MediaWiki bloqueado)`,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou produto da Wikimedia Foundation / MediaWiki bloqueado)`,
       layer: 'wikimedia-ua-shield',
       checkedAt,
     };
@@ -553,6 +577,31 @@ function installTrackerNetworkGuard(): void {
       // Ignore locked XMLHttpRequest prototype
     }
   }
+
+  // Block Server-Sent Events (EventSource) targeting Wikimedia EventStreams, trackers, or archives
+  if (typeof window.EventSource === 'function') {
+    const OriginalEventSource = window.EventSource;
+    try {
+      const GuardedEventSource = function (
+        this: EventSource,
+        url: string | URL,
+        eventSourceInitDict?: EventSourceInit
+      ) {
+        const urlStr = typeof url === 'string' ? url : url.toString();
+        if (isTrackerOrArchiveUrl(urlStr)) {
+          throw new Error(CHRONUS_DENIED_MESSAGE);
+        }
+        return new OriginalEventSource(url, eventSourceInitDict);
+      } as unknown as typeof EventSource;
+      GuardedEventSource.prototype = OriginalEventSource.prototype;
+      Object.defineProperty(GuardedEventSource, 'CONNECTING', { value: 0 });
+      Object.defineProperty(GuardedEventSource, 'OPEN', { value: 1 });
+      Object.defineProperty(GuardedEventSource, 'CLOSED', { value: 2 });
+      window.EventSource = GuardedEventSource;
+    } catch {
+      // Ignore non-configurable EventSource
+    }
+  }
 }
 
 export function installAntiTrackingAndArchiveWatchers(
@@ -568,10 +617,14 @@ export function installAntiTrackingAndArchiveWatchers(
   const scrubTrackingDomNodes = () => {
     if (typeof document === 'undefined') return;
     const candidates = document.querySelectorAll(
-      'script[src], img[src], iframe[src], link[href]'
+      'script[src], img[src], iframe[src], link[href], source[src], object[data]'
     );
     candidates.forEach((node) => {
-      const attr = node.hasAttribute('src') ? 'src' : 'href';
+      const attr = node.hasAttribute('src')
+        ? 'src'
+        : node.hasAttribute('data')
+          ? 'data'
+          : 'href';
       const targetUrl = node.getAttribute(attr);
       if (!targetUrl) return;
       if (isTrackerOrArchiveUrl(targetUrl)) {

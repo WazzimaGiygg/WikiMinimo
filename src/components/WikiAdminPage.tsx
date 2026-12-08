@@ -40,6 +40,7 @@ interface WikiAdminPageProps {
   canCreatePages?: boolean;
   isBlocked?: boolean;
   categoriesEnabled?: boolean;
+  activeLang?: string;
   msg?: TranslationMessages;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage?: (title: string, category?: string, lang?: string) => void;
@@ -61,6 +62,7 @@ export function WikiAdminPage({
   canCreatePages = true,
   isBlocked = false,
   categoriesEnabled = true,
+  activeLang = 'EN',
   msg,
   onNavigateSlug,
   onCreateMissingPage,
@@ -487,7 +489,7 @@ export function WikiAdminPage({
                 : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
             }`}
           >
-            Importar Artigos (EN)
+            Importar Artigos
           </button>
         </nav>
       </header>
@@ -544,6 +546,7 @@ export function WikiAdminPage({
           user={user}
           canCreatePages={canCreatePages}
           isBlocked={isBlocked}
+          activeLang={activeLang}
           pages={pages}
           pagesBySlug={pagesBySlug}
           categoriesEnabled={categoriesEnabled}

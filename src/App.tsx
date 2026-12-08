@@ -292,12 +292,12 @@ function WikiFooter({
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
           <a
-            href="https://github.com/mafersao1100/MinimoWiki"
+            href="https://github.com/WazzimaGiygg/WikiMinimo"
             target="_blank"
             rel="noopener noreferrer"
             referrerPolicy="no-referrer"
-            aria-label="Repositório do MinimoWiki no GitHub"
-            title="https://github.com/mafersao1100/MinimoWiki"
+            aria-label="Repositório do WikiMinimo no GitHub"
+            title="https://github.com/WazzimaGiygg/WikiMinimo"
             className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
           >
             <GitHubIcon />
@@ -2064,6 +2064,7 @@ export default function App() {
               user={user}
               canCreatePages={canCreatePages}
               isBlocked={isBlocked}
+              activeLang={urlLangState.lang}
               pages={pages}
               pagesBySlug={pagesBySlug}
               categoriesEnabled={categoriesEnabled}
@@ -2085,6 +2086,7 @@ export default function App() {
               canCreatePages={canCreatePages}
               isBlocked={isBlocked}
               categoriesEnabled={categoriesEnabled}
+              activeLang={urlLangState.lang}
               msg={msg}
               onNavigateSlug={navigateToSlug}
               onCreateMissingPage={startCreatePage}

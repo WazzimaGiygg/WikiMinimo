@@ -3,6 +3,9 @@ export interface CidrEntry {
   label: string;
 }
 
+export const WMN_VERSION = 'WMN1.08';
+export const WMN_RELEASE_CODE = 'WMN1.08.7E.01';
+
 export const CHRONUS_DENIED_MESSAGE = "Dont' play fool Chronus. Denied acess.";
 
 export const WIKIMEDIA_IPV4_CIDRS: CidrEntry[] = [
@@ -44,13 +47,25 @@ export const WIKIMEDIA_IPV6_CIDRS: CidrEntry[] = [
 ];
 
 export const WIKIMEDIA_DOMAIN_REGEX =
-  /(^|\.)(wikimedia\.org|wikipedia\.org|wiktionary\.org|wikiquote\.org|wikibooks\.org|wikisource\.org|wikinews\.org|wikiversity\.org|wikivoyage\.org|wikidata\.org|wikispecies\.org|wikimania\.org|mediawiki\.org|wmflabs\.org|wmcloud\.org|toolforge\.org|toolserver\.org|wikimediafoundation\.org|restbase\.org)$/i;
+  /(^|\.)(wikimedia\.org|wikipedia\.org|wiktionary\.org|wikiquote\.org|wikibooks\.org|wikisource\.org|wikinews\.org|wikiversity\.org|wikivoyage\.org|wikidata\.org|wikispecies\.org|wikifunctions\.org|wikimania\.org|mediawiki\.org|wmflabs\.org|wmcloud\.org|toolforge\.org|toolserver\.org|wikimediafoundation\.org|restbase\.org|wikimediaenterprise\.com|w\.wiki|wikimedia\.(de|fr|org\.uk|ch|at|it|es|br|ca|pl|se|nl|ru))$/i;
 
 export const WIKIMEDIA_UA_REGEX =
-  /wikimedia|wikipedia|mediawiki|wikibase|toolforge|wmcloud|wmflabs|pywikibot|mwclient|parsoid|restbase|ores|quarry|petscan|xtools|huggle|twinkle|autowikibrowser|citoid|cxserver|eventstreams|wikiwho/i;
+  /wikimedia|wikipedia|mediawiki|wikibase|wikifunctions|wikimediaenterprise|wmf-bot|wmf_|wikipediaapp|wikiedudashboard|internetarchivebot|iabot|toolforge|wmcloud|wmflabs|pywikibot|mwclient|parsoid|restbase|ores|liftwing|quarry|petscan|xtools|huggle|twinkle|autowikibrowser|citoid|cxserver|eventstreams|eventintake|statsv|wikiwho|mediatool/i;
 
 export const MEDIAWIKI_PROBE_PATH_REGEX =
-  /^\/(w\/(api|index|load)\.php|api\/rest_v1\/|wiki\/Special:(Export|RecentChanges|ApiSandbox|AllPages))/i;
+  /^\/(w\/(api|index|load|rest)\.php|api\/rest_v1\/|beacon\/(event|statsv|mediawiki)|wiki\/Special:(Export|RecentChanges|ApiSandbox|AllPages))/i;
+
+export const GOOGLE_SERVICE_DOMAIN_REGEX =
+  /(^|\.)(google\.com|google\.[a-z]{2,3}(\.[a-z]{2})?|googleapis\.com|gstatic\.com|googleusercontent\.com|google-analytics\.com|analytics\.google\.com|googletagmanager\.com|googletagservices\.com|googleadservices\.com|googlesyndication\.com|doubleclick\.net|adservice\.google\.com|firebase\.com|firebaseapp\.com|firebaseio\.com|web\.app|youtube\.com|youtu\.be|ytimg\.com|ggpht\.com|g\.co|goo\.gl)$/i;
+
+export const GOOGLE_SERVICE_UA_REGEX =
+  /googlebot|google-extended|apis-google|adsbot-google|mediapartners-google|feedfetcher-google|google-inspectiontool|googleother|google-cloudvertexbot|storebot-google|google-safety|googleproducer|duplexweb-google/i;
+
+export const NON_GOOGLE_TRACKER_DOMAIN_REGEX =
+  /(^|\.)(connect\.facebook\.net|facebook\.net|pixel\.facebook\.com|an\.facebook\.com|mc\.yandex\.ru|metrika\.yandex\.ru|clarity\.ms|hotjar\.com|hotjar\.io|static\.hotjar\.com|mixpanel\.com|api-js\.mixpanel\.com|segment\.io|segment\.com|cdn\.segment\.com|api\.segment\.io|amplitude\.com|fullstory\.com|rs\.fullstory\.com|mouseflow\.com|crazyegg\.com|quantserve\.com|scorecardresearch\.com|sb\.scorecardresearch\.com|bat\.bing\.com|c\.bing\.com|browser\.events\.data\.microsoft\.com|vortex\.data\.microsoft\.com|dc\.services\.visualstudio\.com|ads\.linkedin\.com|px\.ads\.linkedin\.com|snap\.licdn\.com|analytics\.tiktok\.com|business-api\.tiktok\.com|analytics\.twitter\.com|ads-twitter\.com|events\.reddit\.com|pixel\.reddit\.com|alb\.reddit\.com|out\.reddit\.com|log\.quora\.com|q\.quora\.com|tr\.snapchat\.com|ct\.pinterest\.com|log\.pinterest\.com|plausible\.io|matomo\.org|matomo\.cloud|umami\.is|posthog\.com|count\.ly|chartbeat\.com|chartbeat\.net|parsely\.com|sentry\.io|ingest\.sentry\.io|datadoghq\.com|browser-intake-datadoghq\.com|nr-data\.net|bam\.nr-data\.net|newrelic\.com|bugsnag\.com|rollbar\.com|dynatrace\.com|appdynamics\.com|raygun\.io|trackjs\.com|heapanalytics\.com|logrocket\.com|lr-ingest\.io|pendo\.io|kissmetrics\.com|woopra\.com|inspectlet\.com|smartlook\.com|luckyorange\.com|contentsquare\.net|intercom\.io|hubspot\.com|hs-analytics\.net|hs-scripts\.com|hsadspixel\.net|marketo\.net|mktoresp\.com|pardot\.com|criteo\.com|criteo\.net|taboola\.com|outbrain\.com|adroll\.com|adsrvr\.org|thetradedesk\.com|rubiconproject\.com|pubmatic\.com|openx\.net|appnexus\.com|adnxs\.com|casalemedia\.com|indexww\.com|omtrdc\.net|2o7\.net|demdex\.net|everesttech\.net|krxd\.net|bluekai\.com|rlcdn\.com|liveramp\.com|tapad\.com|addthis\.com|sharethis\.com|fingerprintjs\.com|fpjs\.io|fpnpmcdn\.net|cloudflareinsights\.com|static\.cloudflareinsights\.com|branch\.io|app\.link|adjust\.com|appsflyer\.com|kochava\.com|singular\.net)$/i;
+
+export const NON_GOOGLE_TRACKER_UA_REGEX =
+  /hubspot|marketo|pardot|sentry|datadog|newrelic|hotjar|mixpanel|amplitude|segment|fullstory|clarity|matomo|plausible|chartbeat|parsely|criteo|taboola|outbrain|quantcast|comscore|scorecardresearch|nielsen|brandwatch|meltwater|sprout|hootsuite|buzzsumo|semrush|ahrefs|majestic|mj12bot|moz\.com|domcop|sistrix|serpstat|spyfu|similarweb|builtwith|wappalyzer|whatruns|censys|shodan|zgrab|masscan|nuclei|nessus|openvas|nikto|acunetix|sqlmap|curl\/.*track/i;
 
 export const SOCIAL_RESTRICTED_DOMAIN_REGEX =
   /(^|\.)(reddit\.com|redd\.it|redditmedia\.com|redditstatic\.com|redditinc\.com|quora\.com|qr\.ae|quoracdn\.net|facebook\.com|fb\.com|fb\.me|fbsbx\.com|instagram\.com|cdninstagram\.com|twitter\.com|x\.com|t\.co|twimg\.com|linkedin\.com|lnkd\.in|licdn\.com|tiktok\.com|tiktokcdn\.com|pinterest\.com|pin\.it|pinimg\.com|threads\.net|vk\.com|snapchat\.com|sc-static\.net)$/i;
@@ -165,6 +180,30 @@ export function checkRestrictedLinkUrl(rawUrl: string): RestrictedUrlCheckResult
   }
 
   return { restricted: false, category: null };
+}
+
+export function isGoogleServiceHostname(hostname: string): boolean {
+  if (!hostname) return false;
+  return GOOGLE_SERVICE_DOMAIN_REGEX.test(hostname.trim().toLowerCase());
+}
+
+export function isGoogleServiceUserAgent(userAgent: string): boolean {
+  if (!userAgent) return false;
+  return GOOGLE_SERVICE_UA_REGEX.test(userAgent);
+}
+
+export function isNonGoogleTrackerUrl(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const host = parsed.hostname.toLowerCase();
+    if (isGoogleServiceHostname(host)) {
+      return false;
+    }
+    return NON_GOOGLE_TRACKER_DOMAIN_REGEX.test(host);
+  } catch {
+    return false;
+  }
 }
 
 export function sanitizeRestrictedLinksInText(rawText: string): {

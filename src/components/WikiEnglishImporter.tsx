@@ -16,14 +16,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   buildWikiMarkdownFromImportedArticle,
   CURATED_POPULAR_EN_ARTICLES,
-  getExpectedEnSlug,
+  getExpectedWikiSlug,
   isWikipediaOrBlockedImportUrl,
+  rewriteWikiMarkdownLanguage,
   type EnArticleSource,
   type EnImportProvider,
   type PopularEnArticleCandidate,
 } from '../lib/enWikiImporter';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
-import type { TranslationMessages } from '../lib/i18n';
+import {
+  SUPPORTED_LANGUAGES,
+  type TranslationMessages,
+} from '../lib/i18n';
 import {
   CHRONUS_DENIED_MESSAGE,
   sanitizeRestrictedLinksInText,
@@ -36,6 +40,7 @@ interface WikiEnglishImporterProps {
   user: User;
   canCreatePages: boolean;
   isBlocked: boolean;
+  activeLang?: string;
   pages: WikiPage[];
   pagesBySlug: Map<string, WikiPage>;
   categoriesEnabled: boolean;
@@ -52,6 +57,7 @@ interface DraftWikiImport {
   title: string;
   summary: string;
   content: string;
+  language: string;
   url: string;
   publisher: string;
   sources: EnArticleSource[];
@@ -67,10 +73,19 @@ const PROVIDER_LABELS: Record<EnImportProvider, string> = {
 
 const MAX_BATCH_IMPORT = 10;
 
+function normalizeTargetLang(raw?: string): string {
+  const upper = (raw || 'EN').trim().toUpperCase();
+  if (SUPPORTED_LANGUAGES.some((lang) => lang.code === upper)) {
+    return upper;
+  }
+  return 'EN';
+}
+
 export function WikiEnglishImporter({
   user,
   canCreatePages,
   isBlocked,
+  activeLang,
   pagesBySlug,
   categoriesEnabled,
   msg,
@@ -79,6 +94,9 @@ export function WikiEnglishImporter({
   onNavigateCategory,
   onNotify,
 }: WikiEnglishImporterProps) {
+  const [targetLang, setTargetLang] = useState<string>(() =>
+    normalizeTargetLang(activeLang)
+  );
   const [activeTab, setActiveTab] = useState<ImporterTab>('popular-live');
   const [sourceFilter, setSourceFilter] = useState<
     'all' | 'crossref' | 'hn' | 'devto' | 'arxiv'
@@ -171,8 +189,10 @@ export function WikiEnglishImporter({
   }, [curatedFilter]);
 
   const resolveCandidateWikiPayload = async (
-    candidate: PopularEnArticleCandidate
+    candidate: PopularEnArticleCandidate,
+    langCode: string
   ): Promise<DraftWikiImport> => {
+    const resolvedLang = normalizeTargetLang(langCode);
     const urlCheck = isWikipediaOrBlockedImportUrl(candidate.url);
     if (urlCheck.blocked) {
       throw new Error(urlCheck.message || CHRONUS_DENIED_MESSAGE);
@@ -181,11 +201,15 @@ export function WikiEnglishImporter({
     if (candidate.readyWikiContent) {
       return {
         title: candidate.title.slice(0, BLUEPRINT_LIMITS.TITLE_MAX),
-        summary: `Imported EN article from ${candidate.publisher}`.slice(
+        summary: `Imported article (${resolvedLang}) from ${candidate.publisher}`.slice(
           0,
           BLUEPRINT_LIMITS.SUMMARY_MAX
         ),
-        content: candidate.readyWikiContent,
+        content: rewriteWikiMarkdownLanguage(
+          candidate.readyWikiContent,
+          resolvedLang
+        ),
+        language: resolvedLang,
         url: candidate.url,
         publisher: candidate.publisher,
         sources: candidate.sources,
@@ -227,11 +251,15 @@ export function WikiEnglishImporter({
       if (res.ok && data.article) {
         return {
           title: data.article.title.slice(0, BLUEPRINT_LIMITS.TITLE_MAX),
-          summary: `Imported EN article from ${data.article.publisher}`.slice(
+          summary: `Imported article (${resolvedLang}) from ${data.article.publisher}`.slice(
             0,
             BLUEPRINT_LIMITS.SUMMARY_MAX
           ),
-          content: data.article.wikiContent,
+          content: rewriteWikiMarkdownLanguage(
+            data.article.wikiContent,
+            resolvedLang
+          ),
+          language: resolvedLang,
           url: data.article.url,
           publisher: data.article.publisher,
           sources: data.article.sources,
@@ -254,15 +282,17 @@ export function WikiEnglishImporter({
       primaryUrl: candidate.url,
       sources: candidate.sources,
       categories: candidate.categories,
+      language: resolvedLang,
     });
 
     return {
       title: candidate.title.slice(0, BLUEPRINT_LIMITS.TITLE_MAX),
-      summary: `Imported EN article from ${candidate.publisher}`.slice(
+      summary: `Imported article (${resolvedLang}) from ${candidate.publisher}`.slice(
         0,
         BLUEPRINT_LIMITS.SUMMARY_MAX
       ),
       content: fallbackWiki,
+      language: resolvedLang,
       url: candidate.url,
       publisher: candidate.publisher,
       sources: candidate.sources,
@@ -276,7 +306,7 @@ export function WikiEnglishImporter({
     setSuccessBanner(null);
     setBusyItemId(candidate.id);
     try {
-      const payload = await resolveCandidateWikiPayload(candidate);
+      const payload = await resolveCandidateWikiPayload(candidate, targetLang);
       setDraft(payload);
       setPreviewMode('rendered');
     } catch (err) {
@@ -300,28 +330,29 @@ export function WikiEnglishImporter({
       return;
     }
 
+    const chosenLang = normalizeTargetLang(targetLang);
     setErrorBanner(null);
     setSuccessBanner(null);
     setBusyItemId(candidate.id);
     try {
-      const expectedSlug = getExpectedEnSlug(candidate.title);
+      const expectedSlug = getExpectedWikiSlug(candidate.title, chosenLang);
       if (pagesBySlug.has(expectedSlug)) {
         setSuccessBanner({
-          message: `O artigo "${candidate.title}" já existe no banco de dados (EN).`,
+          message: `O artigo "${candidate.title}" já existe no banco de dados (${chosenLang}).`,
           slug: expectedSlug,
         });
         return;
       }
 
-      const payload = await resolveCandidateWikiPayload(candidate);
+      const payload = await resolveCandidateWikiPayload(candidate, chosenLang);
       const createdSlug = await createWikiPage(
         user,
         payload.title,
         payload.content,
         payload.summary,
-        'EN'
+        chosenLang
       );
-      const text = `Artigo "${payload.title}" importado em inglês (EN) e salvo no banco de dados com fontes.`;
+      const text = `Artigo "${payload.title}" importado para o idioma ${chosenLang} e salvo no banco de dados com fontes.`;
       setSuccessBanner({ message: text, slug: createdSlug });
       onNotify?.(text);
     } catch (err) {
@@ -343,6 +374,7 @@ export function WikiEnglishImporter({
       return;
     }
 
+    const chosenLang = normalizeTargetLang(targetLang);
     const targets = candidates
       .filter((c) => selectedIds.has(c.id))
       .slice(0, MAX_BATCH_IMPORT);
@@ -359,20 +391,20 @@ export function WikiEnglishImporter({
 
     try {
       for (const item of targets) {
-        const expectedSlug = getExpectedEnSlug(item.title);
+        const expectedSlug = getExpectedWikiSlug(item.title, chosenLang);
         if (pagesBySlug.has(expectedSlug)) {
           skippedCount += 1;
           lastSlug = expectedSlug;
           continue;
         }
         try {
-          const payload = await resolveCandidateWikiPayload(item);
+          const payload = await resolveCandidateWikiPayload(item, chosenLang);
           const slug = await createWikiPage(
             user,
             payload.title,
             payload.content,
             payload.summary,
-            'EN'
+            chosenLang
           );
           importedCount += 1;
           lastSlug = slug;
@@ -389,7 +421,7 @@ export function WikiEnglishImporter({
 
       setSelectedIds(new Set());
       if (importedCount > 0 || skippedCount > 0) {
-        const summaryMsg = `Importação concluída: ${importedCount} artigo(s) salvo(s) no banco em inglês (EN)${
+        const summaryMsg = `Importação concluída: ${importedCount} artigo(s) salvo(s) no banco (${chosenLang})${
           skippedCount > 0 ? `, ${skippedCount} já existente(s)` : ''
         }.`;
         setSuccessBanner({ message: summaryMsg, slug: lastSlug });
@@ -453,13 +485,18 @@ export function WikiEnglishImporter({
         );
       }
 
+      const chosenLang = normalizeTargetLang(targetLang);
       setDraft({
         title: data.article.title.slice(0, BLUEPRINT_LIMITS.TITLE_MAX),
-        summary: `Imported EN article from ${data.article.publisher}`.slice(
+        summary: `Imported article (${chosenLang}) from ${data.article.publisher}`.slice(
           0,
           BLUEPRINT_LIMITS.SUMMARY_MAX
         ),
-        content: data.article.wikiContent,
+        content: rewriteWikiMarkdownLanguage(
+          data.article.wikiContent,
+          chosenLang
+        ),
+        language: chosenLang,
         url: data.article.url,
         publisher: data.article.publisher,
         sources: data.article.sources,
@@ -495,16 +532,20 @@ export function WikiEnglishImporter({
       return;
     }
 
+    const chosenLang = normalizeTargetLang(draft.language);
     setPublishingDraft(true);
     try {
       const createdSlug = await createWikiPage(
         user,
         titleCheck.sanitized.trim(),
-        contentCheck.sanitized.trim(),
-        draft.summary.trim() || `Imported EN article (${draft.publisher})`,
-        'EN'
+        rewriteWikiMarkdownLanguage(
+          contentCheck.sanitized.trim(),
+          chosenLang
+        ),
+        draft.summary.trim() || `Imported article (${chosenLang} · ${draft.publisher})`,
+        chosenLang
       );
-      const notice = `Artigo "${titleCheck.sanitized.trim()}" publicado em versão Wiki (EN) no banco de dados.`;
+      const notice = `Artigo "${titleCheck.sanitized.trim()}" publicado em versão Wiki (${chosenLang}) no banco de dados.`;
       setSuccessBanner({ message: notice, slug: createdSlug });
       onNotify?.(notice);
       setDraft(null);
@@ -532,8 +573,9 @@ export function WikiEnglishImporter({
   };
 
   const renderCandidateList = (items: PopularEnArticleCandidate[]) => {
+    const chosenLang = normalizeTargetLang(targetLang);
     const selectableItems = items.filter(
-      (item) => !pagesBySlug.has(getExpectedEnSlug(item.title))
+      (item) => !pagesBySlug.has(getExpectedWikiSlug(item.title, chosenLang))
     );
 
     return (
@@ -588,14 +630,14 @@ export function WikiEnglishImporter({
             <span>
               {batchImporting
                 ? 'Importando lote...'
-                : `Importar selecionados (${selectedIds.size})`}
+                : `Importar selecionados (${selectedIds.size}) · ${chosenLang}`}
             </span>
           </button>
         </div>
 
         <div className="divide-y divide-[#EAECF0] border border-[#EAECF0] bg-white">
           {items.map((item) => {
-            const expectedSlug = getExpectedEnSlug(item.title);
+            const expectedSlug = getExpectedWikiSlug(item.title, chosenLang);
             const existingPage = pagesBySlug.get(expectedSlug);
             const isSelected = selectedIds.has(item.id);
             const isBusy = busyItemId === item.id;
@@ -643,7 +685,7 @@ export function WikiEnglishImporter({
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#14532D]/40 bg-[#ECFDF5] text-[#14532D] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5 shrink-0" />
-                      <span>Já no Wiki (Abrir EN)</span>
+                      <span>Já no Wiki (Abrir {chosenLang})</span>
                     </button>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -672,7 +714,7 @@ export function WikiEnglishImporter({
                         ) : (
                           <FilePlus2 className="w-3.5 h-3.5 shrink-0" />
                         )}
-                        <span>{isBusy ? 'Importando...' : 'Importar (EN)'}</span>
+                        <span>{isBusy ? 'Importando...' : `Importar (${chosenLang})`}</span>
                       </button>
                     </div>
                   )}
@@ -715,7 +757,10 @@ export function WikiEnglishImporter({
     );
   };
 
-  const draftTargetSlug = draft ? getExpectedEnSlug(draft.title) : '';
+  const chosenLang = normalizeTargetLang(targetLang);
+  const draftTargetSlug = draft
+    ? getExpectedWikiSlug(draft.title, draft.language)
+    : '';
   const draftConflictPage = draftTargetSlug
     ? pagesBySlug.get(draftTargetSlug)
     : undefined;
@@ -723,18 +768,54 @@ export function WikiEnglishImporter({
   return (
     <div className="max-w-4xl space-y-6">
       <header className="space-y-3">
-        <div className="border-b border-[#A2A9B1] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
+        <div className="border-b border-[#A2A9B1] pb-2 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122]">
               {msg.importEnArticles}
             </h1>
             <p className="text-xs text-[#54595D] mt-1">
-              Converta os artigos em inglês mais lidos da internet (ou qualquer URL pública) para versão Wiki com fontes, exceto Wikipédia/Wikimedia.
+              Converta os artigos mais lidos da internet (ou qualquer URL pública) para versão Wiki com fontes, exceto Wikipédia/Wikimedia, no idioma escolhido.
             </p>
           </div>
-          <span className="font-mono text-xs border border-[#A2A9B1] bg-[#F8F9FA] px-2.5 py-1 text-[#202122]">
-            Destino: Banco Wiki (EN)
-          </span>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <label
+              htmlFor="importer-target-language"
+              className="text-xs font-semibold text-[#54595D]"
+            >
+              Idioma de destino:
+            </label>
+            <select
+              id="importer-target-language"
+              value={chosenLang}
+              onChange={(e) => {
+                const nextLang = normalizeTargetLang(e.target.value);
+                setTargetLang(nextLang);
+                setSelectedIds(new Set());
+                setDraft((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        language: nextLang,
+                        content: rewriteWikiMarkdownLanguage(
+                          prev.content,
+                          nextLang
+                        ),
+                      }
+                    : null
+                );
+              }}
+              className="border border-[#A2A9B1] bg-white px-2.5 py-1 text-xs font-medium text-[#202122] focus:outline-none focus:border-[#3366CC]"
+            >
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.code} — {lang.label}
+                </option>
+              ))}
+            </select>
+            <span className="font-mono text-xs border border-[#A2A9B1] bg-[#F8F9FA] px-2.5 py-1 text-[#202122]">
+              Destino: Banco Wiki ({chosenLang})
+            </span>
+          </div>
         </div>
 
         <aside className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] flex items-start gap-2.5">
@@ -834,7 +915,7 @@ export function WikiEnglishImporter({
           <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#EAECF0] pb-2">
             <div>
               <h2 className="font-serif text-xl font-normal text-[#202122]">
-                Pré-visualizar & Publicar em Versão Wiki (EN)
+                Pré-visualizar & Publicar em Versão Wiki ({draft.language})
               </h2>
               <p className="text-xs text-[#54595D] mt-0.5">
                 Identificador previsto:{' '}
@@ -854,7 +935,7 @@ export function WikiEnglishImporter({
             <div className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
               <span>
                 Já existe um artigo com o identificador{' '}
-                <span className="font-mono">{draftConflictPage.slug}</span>. Altere o título abaixo para salvar como um novo artigo ou abra o existente.
+                <span className="font-mono">{draftConflictPage.slug}</span>. Altere o título ou o idioma de destino abaixo para salvar como um novo artigo ou abra o existente.
               </span>
               <button
                 type="button"
@@ -866,13 +947,13 @@ export function WikiEnglishImporter({
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1">
               <label
                 htmlFor="import-draft-title"
                 className="block text-xs font-semibold text-[#54595D]"
               >
-                Título do artigo (EN)
+                Título do artigo ({draft.language})
               </label>
               <input
                 id="import-draft-title"
@@ -885,6 +966,37 @@ export function WikiEnglishImporter({
                 }
                 className="w-full border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
               />
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="import-draft-language"
+                className="block text-xs font-semibold text-[#54595D]"
+              >
+                Idioma no MinimoWiki
+              </label>
+              <select
+                id="import-draft-language"
+                value={draft.language}
+                onChange={(e) => {
+                  const nextLang = normalizeTargetLang(e.target.value);
+                  setDraft({
+                    ...draft,
+                    language: nextLang,
+                    content: rewriteWikiMarkdownLanguage(
+                      draft.content,
+                      nextLang
+                    ),
+                  });
+                }}
+                className="w-full border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+              >
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {lang.code} — {lang.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="space-y-1">
@@ -953,11 +1065,13 @@ export function WikiEnglishImporter({
                 <WikiRenderer
                   content={draft.content}
                   pagesBySlug={pagesBySlug}
-                  currentLang="EN"
+                  currentLang={draft.language}
                   categoriesEnabled={categoriesEnabled}
                   canCreateMissingPages={canCreatePages}
                   onNavigateSlug={onNavigateSlug}
-                  onCreateMissingPage={(t) => onCreateMissingPage(t, '', 'EN')}
+                  onCreateMissingPage={(t) =>
+                    onCreateMissingPage(t, '', draft.language)
+                  }
                   onNavigateCategory={onNavigateCategory}
                 />
               </div>
@@ -983,7 +1097,7 @@ export function WikiEnglishImporter({
               <span>
                 {publishingDraft
                   ? 'Salvando no banco...'
-                  : 'Publicar no MinimoWiki (EN)'}
+                  : `Publicar no MinimoWiki (${draft.language})`}
               </span>
             </button>
             <button
@@ -1139,7 +1253,7 @@ export function WikiEnglishImporter({
         <section className="border border-[#EAECF0] bg-white p-5 space-y-4">
           <div className="space-y-1">
             <h2 className="font-serif text-lg font-normal text-[#202122]">
-              Converter artigo da internet (URL) em página Wiki (EN)
+              Converter artigo da internet (URL) em página Wiki ({chosenLang})
             </h2>
             <p className="text-xs text-[#54595D] leading-relaxed">
               Cole a URL de qualquer artigo público em inglês (blogs técnicos, documentação, portais científicos, universidades ou jornais abertos). O sistema extrai seções, metadados e referências externas automaticamente, bloqueando links da Wikipédia/Wikimedia.
