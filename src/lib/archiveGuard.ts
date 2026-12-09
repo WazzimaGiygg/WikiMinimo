@@ -1,19 +1,33 @@
 import {
   ARCHIVE_PROBE_PATH_REGEX,
   ARCHIVE_RESTRICTED_DOMAIN_REGEX,
+  ARCHIVE_UA_REGEX,
   checkRestrictedLinkUrl,
   CHRONUS_DENIED_MESSAGE,
+  DANGEROUS_SCHEME_REGEX,
+  DANGEROUS_URL_PAYLOAD_REGEX,
+  FANDOM_DOMAIN_REGEX,
+  FANDOM_UA_REGEX,
+  isArchiveQueryOrPath,
   isGoogleServiceHostname,
   isGoogleServiceUserAgent,
   isNonGoogleTrackerUrl,
+  MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX,
+  MALICIOUS_PROBE_PATH_REGEX,
+  MALICIOUS_SCANNER_UA_REGEX,
   MEDIAWIKI_PROBE_PATH_REGEX,
   NON_GOOGLE_TRACKER_DOMAIN_REGEX,
   NON_GOOGLE_TRACKER_UA_REGEX,
   PERSONAL_COMM_DOMAIN_REGEX,
   PERSONAL_COMM_SCHEME_REGEX,
   PERSONAL_COMM_UA_REGEX,
+  SEARCH_ENGINE_UA_REGEX,
   SOCIAL_BOT_UA_REGEX,
   SOCIAL_RESTRICTED_DOMAIN_REGEX,
+  THIRD_PARTY_WIKI_PROBE_PATH_REGEX,
+  TRACKER_PROBE_PATH_REGEX,
+  WIKIDOT_DOMAIN_REGEX,
+  WIKIDOT_UA_REGEX,
   WIKIMEDIA_DOMAIN_REGEX,
   WIKIMEDIA_UA_REGEX,
 } from './wikimediaNetwork';
@@ -25,8 +39,10 @@ export interface ArchiveProtectionResult {
   checkedAt: number;
 }
 
-const ARCHIVE_USER_AGENT_REGEX =
-  /ia_archiver|archive\.org_bot|archive-org|internetarchive|wayback|heritrix|archive-it|savepagenow|spn2|memento|pywb|browsertrix|brozzler|webrecorder|conifer|warc|arquivo\.pt|perma\.cc|ghostarchive|webcitation|megalodon|httrack|webcopier|teleport|offline explorer|sitegrabber|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|anthropic-ai|diffbot|perplexitybot|amazonbot|applebot-extended|yandexbot|baiduspider|sogou|rogerbot|screaming frog|sitebulb|oncrawl|netcraft|coccocbot|barkrowler|megaindex|seokicks|censysinspect|shodan|scrapy|nutch/i;
+const ARCHIVE_USER_AGENT_REGEX = new RegExp(
+  `${ARCHIVE_UA_REGEX.source}|webcopier|teleport|offline explorer|sitegrabber|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|anthropic-ai|diffbot|perplexitybot|amazonbot|applebot-extended|yandexbot|baiduspider|sogou|rogerbot|screaming frog|sitebulb|oncrawl|netcraft|coccocbot|barkrowler|megaindex|seokicks|censysinspect|shodan|scrapy|nutch`,
+  'i'
+);
 
 const TRACKING_QUERY_PARAMS = new Set([
   'utm_source',
@@ -72,6 +88,46 @@ const TRACKING_QUERY_PARAMS = new Set([
   'wmf_campaign',
   'wmf_source',
   'wmf_medium',
+  'wmf_key',
+  'wmf_token',
+  'centralauthtoken',
+  'centralauthlogin',
+  'fandom_id',
+  'fandom_ref',
+  'wikia_beacon',
+  'wikia_source',
+  'wikidot_token7',
+  'wikidot_ref',
+  'wd_token',
+  'klaviyo',
+  '_kx',
+  'hsa_acc',
+  'hsa_cam',
+  'hsa_grp',
+  'hsa_ad',
+  'hsa_src',
+  'hsa_net',
+  'hsa_ver',
+  'pk_campaign',
+  'pk_kwd',
+  'mtm_campaign',
+  'mtm_source',
+  'mtm_medium',
+  'mtm_kwd',
+  'piwik_campaign',
+  'piwik_kwd',
+  'irclickid',
+  'cjevent',
+  'awc',
+  'fb_action_ids',
+  'fb_action_types',
+  'fb_source',
+  'dm_i',
+  'ml_subscriber',
+  'ml_subscriber_hash',
+  'ysclid',
+  '_branch_match_id',
+  'amp',
 ]);
 
 let networkGuardInstalled = false;
@@ -83,12 +139,33 @@ function isArchiveHostname(hostname: string): boolean {
 
 export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
   if (!rawUrl) return false;
-  if (PERSONAL_COMM_SCHEME_REGEX.test(rawUrl.trim())) return true;
+  const trimmed = rawUrl.trim();
+  if (
+    DANGEROUS_SCHEME_REGEX.test(trimmed) ||
+    DANGEROUS_URL_PAYLOAD_REGEX.test(trimmed) ||
+    PERSONAL_COMM_SCHEME_REGEX.test(trimmed)
+  ) {
+    return true;
+  }
   try {
     const base =
       typeof window !== 'undefined' ? window.location.origin : 'https://localhost';
-    const parsed = new URL(rawUrl, base);
+    const parsed = new URL(trimmed, base);
     const host = parsed.hostname.toLowerCase();
+    const pathAndQuery = `${parsed.pathname}${parsed.search}`;
+
+    if (typeof window !== 'undefined' && parsed.origin === window.location.origin) {
+      return (
+        TRACKER_PROBE_PATH_REGEX.test(parsed.pathname) ||
+        THIRD_PARTY_WIKI_PROBE_PATH_REGEX.test(parsed.pathname) ||
+        ARCHIVE_PROBE_PATH_REGEX.test(parsed.pathname) ||
+        MEDIAWIKI_PROBE_PATH_REGEX.test(parsed.pathname) ||
+        MALICIOUS_PROBE_PATH_REGEX.test(parsed.pathname) ||
+        DANGEROUS_URL_PAYLOAD_REGEX.test(pathAndQuery) ||
+        isArchiveQueryOrPath(pathAndQuery)
+      );
+    }
+
     // Exempt Google services from third-party tracker blocking (WMN1.08.M1.01)
     if (
       isGoogleServiceHostname(host) &&
@@ -97,16 +174,26 @@ export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
       return false;
     }
     return (
+      Boolean(parsed.username || parsed.password) ||
+      MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX.test(host) ||
+      MALICIOUS_PROBE_PATH_REGEX.test(parsed.pathname) ||
+      DANGEROUS_URL_PAYLOAD_REGEX.test(pathAndQuery) ||
       NON_GOOGLE_TRACKER_DOMAIN_REGEX.test(host) ||
+      TRACKER_PROBE_PATH_REGEX.test(parsed.pathname) ||
+      THIRD_PARTY_WIKI_PROBE_PATH_REGEX.test(parsed.pathname) ||
+      WIKIMEDIA_DOMAIN_REGEX.test(host) ||
+      FANDOM_DOMAIN_REGEX.test(host) ||
+      WIKIDOT_DOMAIN_REGEX.test(host) ||
       isNonGoogleTrackerUrl(parsed.toString()) ||
       isArchiveHostname(host) ||
+      isArchiveQueryOrPath(pathAndQuery) ||
       ARCHIVE_PROBE_PATH_REGEX.test(parsed.pathname) ||
       MEDIAWIKI_PROBE_PATH_REGEX.test(parsed.pathname) ||
       checkRestrictedLinkUrl(parsed.toString()).restricted
     );
   } catch {
-    return /web\.archive\.org|archive\.org|clarity\.ms|hotjar\.com|mixpanel\.com|segment\.io|amplitude\.com|fullstory\.com|matomo\.org|plausible\.io|sentry\.io|datadoghq\.com|reddit\.com|quora\.com|wikimedia\.org|wikipedia\.org|mediawiki\.org|wa\.me|whatsapp\.com|t\.me|telegram\.org|discord\.com|discord\.gg|signal\.org|messenger\.com|slack\.com/i.test(
-      rawUrl
+    return /web\.archive\.org|archive\.org|archive-it\.org|replayweb\.page|clarity\.ms|hotjar\.com|mixpanel\.com|segment\.io|amplitude\.com|fullstory\.com|matomo\.org|plausible\.io|usefathom\.com|simpleanalytics\.com|klaviyo\.com|optimizely\.com|doubleverify\.com|moatads\.com|integralads\.com|fingerprint\.com|threatmetrix\.com|adform\.net|sentry\.io|datadoghq\.com|reddit\.com|quora\.com|wikimedia\.org|wikipedia\.org|wikipedia\.com|mediawiki\.org|fandom\.com|wikia\.com|nocookie\.net|gamepedia\.com|cursecdn\.com|wikidot\.com|wdfiles\.com|grabify\.link|iplogger\.|canarytokens\.com|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|ceye\.io|\.onion\b|\.i2p\b|wa\.me|whatsapp\.com|t\.me|telegram\.org|discord\.com|discord\.gg|signal\.org|messenger\.com|slack\.com/i.test(
+      trimmed
     );
   }
 }
@@ -156,6 +243,46 @@ function isWikimediaUrlString(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     return WIKIMEDIA_DOMAIN_REGEX.test(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function isFandomUrlString(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return FANDOM_DOMAIN_REGEX.test(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function isWikidotUrlString(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return WIKIDOT_DOMAIN_REGEX.test(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function isMaliciousUrlString(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  const trimmed = rawUrl.trim();
+  if (
+    DANGEROUS_SCHEME_REGEX.test(trimmed) ||
+    DANGEROUS_URL_PAYLOAD_REGEX.test(trimmed)
+  ) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      Boolean(parsed.username || parsed.password) ||
+      MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX.test(parsed.hostname.toLowerCase())
+    );
   } catch {
     return false;
   }
@@ -235,8 +362,11 @@ function hasWaybackGlobalInjection(win: Record<string, unknown>): boolean {
   if (
     win.__wm !== undefined ||
     win._wb_wombat !== undefined ||
+    win._WBWombat !== undefined ||
     win.__WB_pmw !== undefined ||
     win.WB_wombat_Init !== undefined ||
+    win.WB_wombat_location !== undefined ||
+    win.WB_wombat_top !== undefined ||
     win.__wb_top_frame !== undefined ||
     win.WM_ARCHIVE_URL !== undefined ||
     win.__wb_replay_prefix !== undefined ||
@@ -244,25 +374,105 @@ function hasWaybackGlobalInjection(win: Record<string, unknown>): boolean {
     win.Wombat !== undefined ||
     win.__pw_init !== undefined ||
     win.___wb !== undefined ||
-    win.__wb_location !== undefined
+    win.__wb_location !== undefined ||
+    win.__wb_hack_send !== undefined ||
+    win.__wb_orig_fetch !== undefined ||
+    win.__wb_orig_open !== undefined ||
+    win.__ait !== undefined ||
+    win.__archive_it !== undefined ||
+    win.__wb_window !== undefined ||
+    win.wb_playback !== undefined ||
+    win.$WB !== undefined
   ) {
     return true;
   }
 
   try {
+    if (typeof document !== 'undefined') {
+      const docUrlIndicators = [
+        document.baseURI || '',
+        document.URL || '',
+        document.documentURI || '',
+      ];
+      for (const indicator of docUrlIndicators) {
+        if (
+          /(web\.archive\.org|archive\.org\/web\/|archive-it\.org\/web\/|\/_static\/js\/wombat|replayweb\.page|perma\.cc|ghostarchive\.org|archive\.today|archive\.is|archive\.ph)/i.test(
+            indicator
+          ) ||
+          isArchiveQueryOrPath(indicator)
+        ) {
+          return true;
+        }
+      }
+      if (document.location && window.location && document.location !== window.location) {
+        return true;
+      }
+    }
+  } catch {
+    // Ignore restricted document inspection
+  }
+
+  try {
     const fnFetch = typeof window.fetch === 'function' ? window.fetch.toString() : '';
+    const fnXhrOpen =
+      typeof window.XMLHttpRequest === 'function'
+        ? window.XMLHttpRequest.prototype.open.toString()
+        : '';
     const fnPushState =
       typeof window.history?.pushState === 'function'
         ? window.history.pushState.toString()
         : '';
+    const fnSendBeacon =
+      typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function'
+        ? navigator.sendBeacon.toString()
+        : '';
+    const hrefDesc =
+      typeof HTMLAnchorElement !== 'undefined'
+        ? Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'href')
+        : null;
+    const fnAnchorSet = hrefDesc?.set ? hrefDesc.set.toString() : '';
+
+    const wombatSig = /wombat|wb_wombat|__wb_|pywb|web\.archive\.org|ait-client-rewrite|wb_rewrite/i;
     if (
-      /wombat|wb_wombat|__wb_|pywb|web\.archive\.org/i.test(fnFetch) ||
-      /wombat|wb_wombat|__wb_|pywb|web\.archive\.org/i.test(fnPushState)
+      wombatSig.test(fnFetch) ||
+      wombatSig.test(fnXhrOpen) ||
+      wombatSig.test(fnPushState) ||
+      wombatSig.test(fnSendBeacon) ||
+      wombatSig.test(fnAnchorSet)
     ) {
       return true;
     }
   } catch {
     // Ignore cross-origin function inspection errors
+  }
+
+  try {
+    if (
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      navigator.serviceWorker?.controller?.scriptURL
+    ) {
+      if (
+        /archive\.org|wayback|replayweb|pywb|archive-it/i.test(
+          navigator.serviceWorker.controller.scriptURL
+        )
+      ) {
+        return true;
+      }
+    }
+  } catch {
+    // Ignore restricted serviceWorker access
+  }
+
+  try {
+    if (window.parent && window.parent !== window) {
+      const parentHref = String(window.parent.location?.href || '');
+      if (parentHref && isArchiveUrlString(parentHref)) {
+        return true;
+      }
+    }
+  } catch {
+    // Expected SecurityError on normal cross-origin embeds (e.g., AI Studio iframe)
   }
 
   return false;
@@ -313,8 +523,20 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
     };
   }
   if (
+    SEARCH_ENGINE_UA_REGEX.test(userAgent) ||
+    SEARCH_ENGINE_UA_REGEX.test(uaBrandsText)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Motor de busca / rastreador de indexação bloqueado)`,
+      layer: 'search-engine-ua-shield',
+      checkedAt,
+    };
+  }
+  if (
     !isGoogleServiceUserAgent(userAgent) &&
-    ARCHIVE_USER_AGENT_REGEX.test(userAgent)
+    (ARCHIVE_USER_AGENT_REGEX.test(userAgent) ||
+      ARCHIVE_UA_REGEX.test(uaBrandsText))
   ) {
     return {
       allowed: false,
@@ -337,8 +559,41 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
   if (WIKIMEDIA_UA_REGEX.test(userAgent)) {
     return {
       allowed: false,
-      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou produto da Wikimedia Foundation / MediaWiki bloqueado)`,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou produto da Wikipedia / Wikimedia Foundation / MediaWiki bloqueado)`,
       layer: 'wikimedia-ua-shield',
+      checkedAt,
+    };
+  }
+  if (
+    FANDOM_UA_REGEX.test(userAgent) ||
+    FANDOM_UA_REGEX.test(uaBrandsText)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou telemetria do Fandom / Wikia bloqueado)`,
+      layer: 'fandom-ua-shield',
+      checkedAt,
+    };
+  }
+  if (
+    WIKIDOT_UA_REGEX.test(userAgent) ||
+    WIKIDOT_UA_REGEX.test(uaBrandsText)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou telemetria do Wikidot bloqueado)`,
+      layer: 'wikidot-ua-shield',
+      checkedAt,
+    };
+  }
+  if (
+    MALICIOUS_SCANNER_UA_REGEX.test(userAgent) ||
+    MALICIOUS_SCANNER_UA_REGEX.test(uaBrandsText)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Scanner ofensivo ou ferramenta maliciosa bloqueada)`,
+      layer: 'malicious-scanner-ua-shield',
       checkedAt,
     };
   }
@@ -360,7 +615,10 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
       checkedAt,
     };
   }
-  if (isArchiveHostname(loc.hostname) || ARCHIVE_PROBE_PATH_REGEX.test(loc.pathname)) {
+  if (
+    isArchiveHostname(loc.hostname) ||
+    isArchiveQueryOrPath(`${loc.pathname}${loc.search}`)
+  ) {
     return {
       allowed: false,
       reason: `${CHRONUS_DENIED_MESSAGE} (Domínio ou rota de arquivamento detectada: ${loc.hostname}${loc.pathname})`,
@@ -368,11 +626,38 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
       checkedAt,
     };
   }
+  if (TRACKER_PROBE_PATH_REGEX.test(loc.pathname)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rota de rastreador bloqueada: ${loc.pathname})`,
+      layer: 'tracker-probe-shield',
+      checkedAt,
+    };
+  }
   if (MEDIAWIKI_PROBE_PATH_REGEX.test(loc.pathname)) {
     return {
       allowed: false,
-      reason: `${CHRONUS_DENIED_MESSAGE} (Sonda de ferramenta MediaWiki bloqueada: ${loc.pathname})`,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Sonda de ferramenta Wikimedia / MediaWiki bloqueada: ${loc.pathname})`,
       layer: 'mediawiki-probe-shield',
+      checkedAt,
+    };
+  }
+  if (THIRD_PARTY_WIKI_PROBE_PATH_REGEX.test(loc.pathname)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rota de rastreador Fandom / Wikidot bloqueada: ${loc.pathname})`,
+      layer: 'wiki-tracker-probe-shield',
+      checkedAt,
+    };
+  }
+  if (
+    MALICIOUS_PROBE_PATH_REGEX.test(loc.pathname) ||
+    DANGEROUS_URL_PAYLOAD_REGEX.test(`${loc.pathname}${loc.search}`)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Sonda ou rota maliciosa bloqueada: ${loc.pathname})`,
+      layer: 'malicious-probe-shield',
       checkedAt,
     };
   }
@@ -383,6 +668,14 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
         allowed: false,
         reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinda de mecanismo de comunicação pessoal bloqueada)`,
         layer: 'personal-comm-referrer-shield',
+        checkedAt,
+      };
+    }
+    if (isMaliciousUrlString(document.referrer)) {
+      return {
+        allowed: false,
+        reason: `${CHRONUS_DENIED_MESSAGE} (Origem ou rastreador de site malicioso bloqueado)`,
+        layer: 'malicious-referrer-shield',
         checkedAt,
       };
     }
@@ -397,8 +690,24 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
     if (isWikimediaUrlString(document.referrer)) {
       return {
         allowed: false,
-        reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinculada à Wikimedia Foundation ou MediaWiki)`,
+        reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinculada à Wikipedia / Wikimedia Foundation / MediaWiki)`,
         layer: 'wikimedia-referrer-shield',
+        checkedAt,
+      };
+    }
+    if (isFandomUrlString(document.referrer)) {
+      return {
+        allowed: false,
+        reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinculada ao Fandom / Wikia)`,
+        layer: 'fandom-referrer-shield',
+        checkedAt,
+      };
+    }
+    if (isWikidotUrlString(document.referrer)) {
+      return {
+        allowed: false,
+        reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinculada ao Wikidot)`,
+        layer: 'wikidot-referrer-shield',
         checkedAt,
       };
     }
@@ -434,8 +743,32 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
       if (isWikimediaUrlString(origin)) {
         return {
           allowed: false,
-          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada na Wikimedia: ${origin})`,
+          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada na Wikipedia / Wikimedia: ${origin})`,
           layer: 'wikimedia-frame-shield',
+          checkedAt,
+        };
+      }
+      if (isFandomUrlString(origin)) {
+        return {
+          allowed: false,
+          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada no Fandom / Wikia: ${origin})`,
+          layer: 'fandom-frame-shield',
+          checkedAt,
+        };
+      }
+      if (isWikidotUrlString(origin)) {
+        return {
+          allowed: false,
+          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada no Wikidot: ${origin})`,
+          layer: 'wikidot-frame-shield',
+          checkedAt,
+        };
+      }
+      if (isMaliciousUrlString(origin)) {
+        return {
+          allowed: false,
+          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada em site malicioso ou perigoso: ${origin})`,
+          layer: 'malicious-frame-shield',
           checkedAt,
         };
       }
@@ -459,19 +792,35 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
     };
   }
 
+  if (
+    win.Wikia !== undefined ||
+    win.wgWikia !== undefined ||
+    win.Fandom !== undefined ||
+    win.WIKIDOT !== undefined
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Objeto global de rastreamento Fandom / Wikidot detectado)`,
+      layer: 'wiki-tracker-runtime-shield',
+      checkedAt,
+    };
+  }
+
   if (typeof document !== 'undefined') {
     if (
       document.getElementById('wm-ipp-base') ||
       document.getElementById('wm-ipp-inside') ||
+      document.getElementById('wm-toolbar') ||
+      document.getElementById('wm-graph-anchor') ||
       document.getElementById('donato') ||
       document.getElementById('__wb_spinning_logo__') ||
       document.querySelector(
-        'script[src*="web.archive.org"], script[src*="/_static/js/wombat"], script[src*="pywb"], script[src*="archive.org"], link[href*="web.archive.org/_static"], iframe[src*="web.archive.org"], iframe[src*="archive.today"]'
+        '[id^="wm-ipp"], script[src*="web.archive.org"], script[src*="ait-client-rewrite"], script[src*="bundle-playback"], script[src*="playback.bundle"], script[src*="/_static/js/wombat"], script[src*="pywb"], script[src*="archive.org"], link[href*="banner-styles.css"], link[href*="iconochive.css"], link[href*="web.archive.org/_static"], iframe[src*="web.archive.org"], iframe[src*="archive.today"], iframe[src*="archive.is"], iframe[src*="archive.ph"], iframe[src*="perma.cc"], script[src*="fandom.com"], script[src*="nocookie.net"], script[src*="wikidot.com"], script[src*="wdfiles.com"], script[src*="wikimedia.org"]'
       )
     ) {
       return {
         allowed: false,
-        reason: `${CHRONUS_DENIED_MESSAGE} (Interface ou scripts do Wayback Machine detectados)`,
+        reason: `${CHRONUS_DENIED_MESSAGE} (Interface ou scripts de arquivamento / rastreamento detectados)`,
         layer: 'dom-injection-shield',
         checkedAt,
       };
@@ -490,7 +839,7 @@ function installTrackerNetworkGuard(): void {
   if (typeof window === 'undefined' || networkGuardInstalled) return;
   networkGuardInstalled = true;
 
-  // Disable Privacy Sandbox / Topics / FLoC tracking APIs if exposed on document
+  // Disable Privacy Sandbox / Topics / FLoC / Ad-Auction tracking APIs if exposed
   try {
     const docRecord = document as unknown as Record<string, unknown>;
     if (typeof docRecord.browsingTopics === 'function') {
@@ -504,6 +853,22 @@ function installTrackerNetworkGuard(): void {
         value: async () => ({ id: '', version: '' }),
         configurable: true,
       });
+    }
+    if (typeof navigator !== 'undefined') {
+      const navRecord = navigator as unknown as Record<string, unknown>;
+      for (const apiName of [
+        'runAdAuction',
+        'joinAdInterestGroup',
+        'leaveAdInterestGroup',
+        'clearOriginJoinedAdInterestGroups',
+      ] as const) {
+        if (typeof navRecord[apiName] === 'function') {
+          Object.defineProperty(navigator, apiName, {
+            value: async () => null,
+            configurable: true,
+          });
+        }
+      }
     }
   } catch {
     // Ignore non-configurable browser properties
@@ -602,6 +967,35 @@ function installTrackerNetworkGuard(): void {
       // Ignore non-configurable EventSource
     }
   }
+
+  // Block WebSocket telemetry/tracking sockets while leaving app/Firebase sockets untouched
+  if (typeof window.WebSocket === 'function') {
+    const OriginalWebSocket = window.WebSocket;
+    try {
+      const GuardedWebSocket = function (
+        this: WebSocket,
+        url: string | URL,
+        protocols?: string | string[]
+      ) {
+        const urlStr = typeof url === 'string' ? url : url.toString();
+        const normalizedHttpUrl = urlStr.replace(/^ws/i, 'http');
+        if (isTrackerOrArchiveUrl(normalizedHttpUrl)) {
+          throw new Error(CHRONUS_DENIED_MESSAGE);
+        }
+        return protocols !== undefined
+          ? new OriginalWebSocket(url, protocols)
+          : new OriginalWebSocket(url);
+      } as unknown as typeof WebSocket;
+      GuardedWebSocket.prototype = OriginalWebSocket.prototype;
+      Object.defineProperty(GuardedWebSocket, 'CONNECTING', { value: 0 });
+      Object.defineProperty(GuardedWebSocket, 'OPEN', { value: 1 });
+      Object.defineProperty(GuardedWebSocket, 'CLOSING', { value: 2 });
+      Object.defineProperty(GuardedWebSocket, 'CLOSED', { value: 3 });
+      window.WebSocket = GuardedWebSocket;
+    } catch {
+      // Ignore non-configurable WebSocket
+    }
+  }
 }
 
 export function installAntiTrackingAndArchiveWatchers(
@@ -617,7 +1011,7 @@ export function installAntiTrackingAndArchiveWatchers(
   const scrubTrackingDomNodes = () => {
     if (typeof document === 'undefined') return;
     const candidates = document.querySelectorAll(
-      'script[src], img[src], iframe[src], link[href], source[src], object[data]'
+      'script[src], img[src], iframe[src], link[href], source[src], object[data], embed[src]'
     );
     candidates.forEach((node) => {
       const attr = node.hasAttribute('src')
@@ -632,15 +1026,49 @@ export function installAntiTrackingAndArchiveWatchers(
       }
     });
 
+    const formCandidates = document.querySelectorAll('form[action]');
+    formCandidates.forEach((form) => {
+      const actionUrl = form.getAttribute('action');
+      if (!actionUrl) return;
+      if (
+        DANGEROUS_SCHEME_REGEX.test(actionUrl.trim()) ||
+        isTrackerOrArchiveUrl(actionUrl) ||
+        checkRestrictedLinkUrl(actionUrl).restricted
+      ) {
+        form.removeAttribute('action');
+      }
+    });
+
+    document
+      .querySelectorAll('meta[http-equiv="refresh" i]')
+      .forEach((metaNode) => {
+        metaNode.remove();
+      });
+
     const anchorCandidates = document.querySelectorAll('a[href]');
     anchorCandidates.forEach((anchor) => {
       const href = anchor.getAttribute('href');
       if (!href || href.startsWith('#')) return;
-      if (checkRestrictedLinkUrl(href).restricted) {
+      if (
+        DANGEROUS_SCHEME_REGEX.test(href.trim()) ||
+        checkRestrictedLinkUrl(href).restricted
+      ) {
         anchor.removeAttribute('href');
-        anchor.setAttribute('rel', 'nofollow');
+        anchor.setAttribute('rel', 'noopener noreferrer nofollow');
         anchor.textContent = CHRONUS_DENIED_MESSAGE;
+        return;
       }
+      if (/^https?:\/\//i.test(href.trim())) {
+        anchor.setAttribute('rel', 'noopener noreferrer nofollow');
+        if (!anchor.hasAttribute('referrerpolicy')) {
+          anchor.setAttribute('referrerpolicy', 'no-referrer');
+        }
+      }
+    });
+
+    const pingCandidates = document.querySelectorAll('a[ping], area[ping]');
+    pingCandidates.forEach((node) => {
+      node.removeAttribute('ping');
     });
   };
 
@@ -659,7 +1087,7 @@ export function installAntiTrackingAndArchiveWatchers(
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['src', 'href'],
+      attributeFilter: ['src', 'href', 'data'],
     });
   }
 

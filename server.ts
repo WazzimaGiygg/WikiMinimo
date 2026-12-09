@@ -5,9 +5,18 @@ import { fileURLToPath } from 'url';
 import {
   ARCHIVE_PROBE_PATH_REGEX,
   ARCHIVE_RESTRICTED_DOMAIN_REGEX,
+  ARCHIVE_UA_REGEX,
   CHRONUS_DENIED_MESSAGE,
+  DANGEROUS_URL_PAYLOAD_REGEX,
+  FANDOM_DOMAIN_REGEX,
+  FANDOM_UA_REGEX,
+  isArchiveQueryOrPath,
   isGoogleServiceHostname,
   isGoogleServiceUserAgent,
+  isSuspiciousRawIpOrObfuscatedHost,
+  MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX,
+  MALICIOUS_PROBE_PATH_REGEX,
+  MALICIOUS_SCANNER_UA_REGEX,
   matchArchiveCrawlerIp,
   matchWikimediaIp,
   MEDIAWIKI_PROBE_PATH_REGEX,
@@ -17,8 +26,13 @@ import {
   PERSONAL_COMM_ANDROID_WEBVIEW_PACKAGES,
   PERSONAL_COMM_DOMAIN_REGEX,
   PERSONAL_COMM_UA_REGEX,
+  SEARCH_ENGINE_UA_REGEX,
   SOCIAL_BOT_UA_REGEX,
   SOCIAL_RESTRICTED_DOMAIN_REGEX,
+  THIRD_PARTY_WIKI_PROBE_PATH_REGEX,
+  TRACKER_PROBE_PATH_REGEX,
+  WIKIDOT_DOMAIN_REGEX,
+  WIKIDOT_UA_REGEX,
   WIKIMEDIA_DOMAIN_REGEX,
   WIKIMEDIA_UA_REGEX,
   WMN_RELEASE_CODE,
@@ -34,8 +48,10 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const ARCHIVE_AND_SCRAPER_UA_REGEX =
-  /ia_archiver|archive\.org_bot|archive-org|internetarchive|wayback|heritrix|archive-it|savepagenow|spn2|memento|pywb|browsertrix|brozzler|webrecorder|conifer|warc|arquivo\.pt|perma\.cc|ghostarchive|webcitation|megalodon|httrack|webcopier|teleport|offline explorer|sitegrabber|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|anthropic-ai|diffbot|perplexitybot|amazonbot|applebot-extended|yandexbot|baiduspider|sogou|rogerbot|screaming frog|sitebulb|oncrawl|netcraft|coccocbot|barkrowler|megaindex|seokicks|censysinspect|shodan|scrapy|nutch/i;
+const ARCHIVE_AND_SCRAPER_UA_REGEX = new RegExp(
+  `${ARCHIVE_UA_REGEX.source}|httrack|webcopier|teleport|offline explorer|sitegrabber|ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|dataforseobot|bytespider|petalbot|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|anthropic-ai|diffbot|perplexitybot|amazonbot|applebot-extended|yandexbot|baiduspider|sogou|rogerbot|screaming frog|sitebulb|oncrawl|netcraft|coccocbot|barkrowler|megaindex|seokicks|censysinspect|shodan|scrapy|nutch`,
+  'i'
+);
 
 interface RequestRestrictionCheck {
   allowed: boolean;
@@ -118,8 +134,11 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
     }
   }
 
-  // Block Wayback Machine / Memento / CDX archive paths & probes
-  if (ARCHIVE_PROBE_PATH_REGEX.test(req.path)) {
+  // Block Wayback Machine / Memento / CDX / SavePageNow archive paths & query probes
+  if (
+    ARCHIVE_PROBE_PATH_REGEX.test(req.path) ||
+    isArchiveQueryOrPath(req.originalUrl)
+  ) {
     return {
       allowed: false,
       reason: `${CHRONUS_DENIED_MESSAGE} (Rota ou sonda de arquivamento Wayback Machine / Memento bloqueada: ${req.path})`,
@@ -127,28 +146,96 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
     };
   }
 
+  // Block sitemap probes to prevent search engine discovery
+  if (/^\/sitemap(?:[_-]?index)?\.xml$/i.test(req.path)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Acesso a sitemap bloqueado para motores de busca)`,
+      layer: 'sitemap-shield',
+    };
+  }
+
+  // Block common third-party internet tracker / telemetry probe endpoints
+  if (TRACKER_PROBE_PATH_REGEX.test(req.path)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rota de rastreador ou telemetria bloqueada: ${req.path})`,
+      layer: 'tracker-probe-shield',
+    };
+  }
+
   // Block MediaWiki API/export endpoint probes and Wikimedia debug/tool headers
   if (MEDIAWIKI_PROBE_PATH_REGEX.test(req.path)) {
     return {
       allowed: false,
-      reason: `${CHRONUS_DENIED_MESSAGE} (Sonda MediaWiki bloqueada: ${req.path})`,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Sonda Wikipedia / Wikimedia / MediaWiki bloqueada: ${req.path})`,
       layer: 'mediawiki-probe-shield',
     };
   }
 
-  // Block Memento / Wayback Machine / Heritrix / Archiving Proxy request headers
+  // Block Fandom / Wikia and Wikidot tracker, beacon, and module endpoints
+  if (THIRD_PARTY_WIKI_PROBE_PATH_REGEX.test(req.path)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Sonda de rastreamento Fandom / Wikidot bloqueada: ${req.path})`,
+      layer: 'wiki-tracker-probe-shield',
+    };
+  }
+
+  // Block malicious exploit probes, sensitive config scanners, path traversal, and dangerous URL payloads
+  let decodedReqPath = req.path;
+  let decodedOriginalUrl = req.originalUrl;
+  try {
+    decodedReqPath = decodeURIComponent(req.path);
+  } catch {
+    // Keep raw path on malformed escape sequences
+  }
+  try {
+    decodedOriginalUrl = decodeURIComponent(req.originalUrl);
+  } catch {
+    // Keep raw URL on malformed escape sequences
+  }
+  if (
+    MALICIOUS_PROBE_PATH_REGEX.test(req.path) ||
+    MALICIOUS_PROBE_PATH_REGEX.test(decodedReqPath) ||
+    DANGEROUS_URL_PAYLOAD_REGEX.test(req.originalUrl) ||
+    DANGEROUS_URL_PAYLOAD_REGEX.test(decodedOriginalUrl)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rota ou carga potencialmente maliciosa bloqueada: ${req.path})`,
+      layer: 'malicious-probe-shield',
+    };
+  }
+
+  // Block Memento / Wayback Machine / Heritrix / Warcprox / Brozzler / Archiving Proxy request headers
   const viaHeader =
     typeof req.headers.via === 'string' ? req.headers.via : '';
+  const forwardedHeader =
+    typeof req.headers.forwarded === 'string' ? req.headers.forwarded : '';
+  const fromHeader =
+    typeof req.headers.from === 'string' ? req.headers.from : '';
+  const preferHeader =
+    typeof req.headers.prefer === 'string' ? req.headers.prefer : '';
+  const linkHeader =
+    typeof req.headers.link === 'string' ? req.headers.link : '';
+
   const hasArchiveProxyHeaders =
     req.headers['accept-datetime'] !== undefined ||
     req.headers['memento-datetime'] !== undefined ||
     req.headers['x-wayback-machine'] !== undefined ||
     Object.keys(req.headers).some((key) =>
-      /^(x-archive-orig-|x-heritrix-|x-spn-)/i.test(key)
+      /^(x-archive-|x-heritrix-|x-spn-|x-wayback-|x-warc-|x-warcprox-|x-pywb-|x-brozzler-|x-memento-|x-ait-)/i.test(
+        key
+      )
     ) ||
-    /archive\.org|wayback|heritrix|pywb|memento|archive\.today|perma\.cc|arquivo\.pt/i.test(
-      viaHeader
-    );
+    /archive\.org|wayback|warcprox|heritrix|pywb|memento|brozzler|archive\.today|perma\.cc|arquivo\.pt|replayweb/i.test(
+      `${viaHeader} ${forwardedHeader}`
+    ) ||
+    /archive\.org|wayback|alexa\.com|heritrix|brozzler|warcprox|spn|archiver/i.test(
+      fromHeader
+    ) ||
+    /\bmemento\b|\btimemap\b|\btimegate\b/i.test(`${preferHeader} ${linkHeader}`);
   if (hasArchiveProxyHeaders) {
     return {
       allowed: false,
@@ -162,18 +249,43 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
       ? req.headers['api-user-agent']
       : '';
   const hasWikimediaHeaderKeys = Object.keys(req.headers).some((key) =>
-    /^x-(wikimedia|wmf)-/i.test(key)
+    /^x-(wikimedia|wmf|mediawiki|centralauth|restbase|parsoid|wikibase|eventstreams)-/i.test(
+      key
+    )
   );
   const hasWikimediaHeaders =
     req.headers['x-analytics'] !== undefined ||
+    req.headers['x-provenance'] !== undefined ||
     hasWikimediaHeaderKeys ||
     WIKIMEDIA_UA_REGEX.test(apiUa);
 
   if (hasWikimediaHeaders) {
     return {
       allowed: false,
-      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho ou telemetria da Wikimedia Foundation / MediaWiki bloqueado)`,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho ou telemetria da Wikipedia / Wikimedia Foundation / MediaWiki bloqueado)`,
       layer: 'wikimedia-header-shield',
+    };
+  }
+
+  const hasFandomHeaders =
+    Object.keys(req.headers).some((key) => /^x-(fandom|wikia)-/i.test(key)) ||
+    FANDOM_UA_REGEX.test(apiUa);
+  if (hasFandomHeaders) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho ou telemetria do Fandom / Wikia bloqueado)`,
+      layer: 'fandom-header-shield',
+    };
+  }
+
+  const hasWikidotHeaders =
+    Object.keys(req.headers).some((key) => /^x-wikidot-/i.test(key)) ||
+    WIKIDOT_UA_REGEX.test(apiUa);
+  if (hasWikidotHeaders) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho ou telemetria do Wikidot bloqueado)`,
+      layer: 'wikidot-header-shield',
     };
   }
 
@@ -206,6 +318,19 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
     };
   }
 
+  const hasTrackerIngestionHeaders = Object.keys(req.headers).some((key) =>
+    /^(x-datadog-|x-sentry-|x-newrelic-|x-mixpanel-|x-amplitude-|x-hotjar-)/i.test(
+      key
+    )
+  );
+  if (hasTrackerIngestionHeaders) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho de telemetria ou rastreador de terceiros bloqueado)`,
+      layer: 'tracker-header-shield',
+    };
+  }
+
   const ua = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : '';
   const secChUa = typeof req.headers['sec-ch-ua'] === 'string' ? req.headers['sec-ch-ua'] : '';
   if (PERSONAL_COMM_UA_REGEX.test(ua) || PERSONAL_COMM_UA_REGEX.test(secChUa)) {
@@ -218,8 +343,32 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
   if (WIKIMEDIA_UA_REGEX.test(ua)) {
     return {
       allowed: false,
-      reason: `${CHRONUS_DENIED_MESSAGE} (Ferramenta/bot Wikimedia Foundation ou MediaWiki bloqueado)`,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Ferramenta/bot Wikipedia, Wikimedia Foundation ou MediaWiki bloqueado)`,
       layer: 'wikimedia-ua-shield',
+    };
+  }
+  if (FANDOM_UA_REGEX.test(ua) || FANDOM_UA_REGEX.test(secChUa)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou bot do Fandom / Wikia bloqueado)`,
+      layer: 'fandom-ua-shield',
+    };
+  }
+  if (WIKIDOT_UA_REGEX.test(ua) || WIKIDOT_UA_REGEX.test(secChUa)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou bot do Wikidot bloqueado)`,
+      layer: 'wikidot-ua-shield',
+    };
+  }
+  if (
+    MALICIOUS_SCANNER_UA_REGEX.test(ua) ||
+    MALICIOUS_SCANNER_UA_REGEX.test(secChUa)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Scanner ofensivo ou ferramenta maliciosa bloqueada)`,
+      layer: 'malicious-scanner-ua-shield',
     };
   }
   if (SOCIAL_BOT_UA_REGEX.test(ua)) {
@@ -229,7 +378,20 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
       layer: 'social-bot-ua-shield',
     };
   }
-  if (!isGoogleServiceUserAgent(ua) && ARCHIVE_AND_SCRAPER_UA_REGEX.test(ua)) {
+  if (
+    SEARCH_ENGINE_UA_REGEX.test(ua) ||
+    SEARCH_ENGINE_UA_REGEX.test(secChUa)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Motor de busca / rastreador de indexação bloqueado)`,
+      layer: 'search-engine-ua-shield',
+    };
+  }
+  if (
+    !isGoogleServiceUserAgent(ua) &&
+    (ARCHIVE_AND_SCRAPER_UA_REGEX.test(ua) || ARCHIVE_UA_REGEX.test(secChUa))
+  ) {
     return {
       allowed: false,
       reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador do Wayback Machine ou coletor bloqueado)`,
@@ -250,6 +412,11 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
   const originHost = inspectHostnameFromHeader(
     typeof req.headers.origin === 'string' ? req.headers.origin : undefined
   );
+  const forwardedHost = (
+    typeof req.headers['x-forwarded-host'] === 'string'
+      ? req.headers['x-forwarded-host'].split(',')[0].trim().split(':')[0]
+      : ''
+  ).toLowerCase();
 
   if (
     (refererHost && PERSONAL_COMM_DOMAIN_REGEX.test(refererHost)) ||
@@ -264,12 +431,37 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
 
   if (
     (refererHost && WIKIMEDIA_DOMAIN_REGEX.test(refererHost)) ||
-    (originHost && WIKIMEDIA_DOMAIN_REGEX.test(originHost))
+    (originHost && WIKIMEDIA_DOMAIN_REGEX.test(originHost)) ||
+    (forwardedHost && WIKIMEDIA_DOMAIN_REGEX.test(forwardedHost))
   ) {
     return {
       allowed: false,
-      reason: `${CHRONUS_DENIED_MESSAGE} (Origem/referência Wikimedia Foundation ou MediaWiki bloqueada)`,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Origem/referência Wikipedia, Wikimedia Foundation ou MediaWiki bloqueada)`,
       layer: 'wikimedia-origin-shield',
+    };
+  }
+
+  if (
+    (refererHost && FANDOM_DOMAIN_REGEX.test(refererHost)) ||
+    (originHost && FANDOM_DOMAIN_REGEX.test(originHost)) ||
+    (forwardedHost && FANDOM_DOMAIN_REGEX.test(forwardedHost))
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Origem/referência Fandom / Wikia bloqueada)`,
+      layer: 'fandom-origin-shield',
+    };
+  }
+
+  if (
+    (refererHost && WIKIDOT_DOMAIN_REGEX.test(refererHost)) ||
+    (originHost && WIKIDOT_DOMAIN_REGEX.test(originHost)) ||
+    (forwardedHost && WIKIDOT_DOMAIN_REGEX.test(forwardedHost))
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Origem/referência Wikidot bloqueada)`,
+      layer: 'wikidot-origin-shield',
     };
   }
 
@@ -286,7 +478,8 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
 
   if (
     (refererHost && ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(refererHost)) ||
-    (originHost && ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(originHost))
+    (originHost && ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(originHost)) ||
+    (forwardedHost && ARCHIVE_RESTRICTED_DOMAIN_REGEX.test(forwardedHost))
   ) {
     return {
       allowed: false,
@@ -307,6 +500,23 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
       allowed: false,
       reason: `${CHRONUS_DENIED_MESSAGE} (Origem/referência de rastreador externo bloqueada)`,
       layer: 'non-google-tracker-origin-shield',
+    };
+  }
+
+  const reqHost = (req.hostname || '').toLowerCase();
+  if (
+    (refererHost &&
+      (MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX.test(refererHost) ||
+        (refererHost !== reqHost && isSuspiciousRawIpOrObfuscatedHost(refererHost)))) ||
+    (originHost &&
+      (MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX.test(originHost) ||
+        (originHost !== reqHost && isSuspiciousRawIpOrObfuscatedHost(originHost)))) ||
+    (forwardedHost && MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX.test(forwardedHost))
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Origem ou referência de site malicioso / perigoso bloqueada)`,
+      layer: 'malicious-origin-shield',
     };
   }
 
@@ -355,11 +565,31 @@ async function startServer() {
   app.disable('x-powered-by');
 
   // Anti-tracking, privacy, and anti-archive headers on every HTTP response
-  app.use((_req: Request, res: Response, next: NextFunction) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Robots-Tag', [
-      'noarchive, nocache, noimageai, noai',
+      'noindex, nofollow, noarchive, nosnippet, nocache, noimageindex, noimageai, noai',
+      'Googlebot: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'Bingbot: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'DuckDuckBot: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'Slurp: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'YandexBot: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'Baiduspider: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'Applebot: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'PetalBot: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'Qwantify: noindex, nofollow, noarchive, nosnippet, noimageindex',
+      'Wikipedia: noindex, noarchive, nofollow, nosnippet',
+      'Wikimedia: noindex, noarchive, nofollow, nosnippet',
+      'MediaWiki: noindex, noarchive, nofollow, nosnippet',
+      'Fandom: noindex, noarchive, nofollow, nosnippet',
+      'Wikia: noindex, noarchive, nofollow, nosnippet',
+      'Wikidot: noindex, noarchive, nofollow, nosnippet',
       'ia_archiver: noindex, noarchive, nofollow, nosnippet',
       'archive.org_bot: noindex, noarchive, nofollow, nosnippet',
+      'SavePageNow: noindex, noarchive, nofollow, nosnippet',
+      'warcprox: noindex, noarchive, nofollow, nosnippet',
+      'Brozzler: noindex, noarchive, nofollow, nosnippet',
+      'special_archiver: noindex, noarchive, nofollow, nosnippet',
+      'Archive-It: noindex, noarchive, nofollow, nosnippet',
       'CCBot: noindex, noarchive, nofollow, nosnippet',
       'GPTBot: noindex, noarchive, nofollow, nosnippet',
       'AhrefsBot: noindex, noarchive, nofollow, nosnippet',
@@ -367,13 +597,24 @@ async function startServer() {
       'Bytespider: noindex, noarchive, nofollow, nosnippet',
     ]);
     res.setHeader('X-Archive-Control', 'no-archive');
+    res.setHeader('X-No-Archive', '1');
+    res.setHeader('Vary', 'User-Agent, From, Referer, Origin, Accept-Datetime');
+    if (
+      !req.path.startsWith('/assets/') &&
+      !req.path.startsWith('/api/')
+    ) {
+      res.setHeader('Cache-Control', 'private, no-cache, no-transform');
+    }
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader(
       'Permissions-Policy',
-      'interest-cohort=(), browsing-topics=(), run-ad-auction=(), join-ad-interest-group=(), attribution-reporting=(), private-aggregation=(), shared-storage=(), camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), payment=()'
+      'interest-cohort=(), browsing-topics=(), run-ad-auction=(), join-ad-interest-group=(), attribution-reporting=(), private-aggregation=(), shared-storage=(), camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), payment=(), hid=(), serial=(), screen-wake-lock=(), idle-detection=(), display-capture=()'
     );
     res.setHeader('X-DNS-Prefetch-Control', 'off');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    res.setHeader('Origin-Agent-Cluster', '?1');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     res.setHeader('X-WMN-Version', WMN_VERSION);
     next();

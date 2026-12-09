@@ -76,7 +76,7 @@ export function isWikipediaOrBlockedImportUrl(rawUrl: string): {
   if (check.restricted) {
     return {
       blocked: true,
-      message: `${CHRONUS_DENIED_MESSAGE} Wikipedia, Wikimedia, MediaWiki, social networks, web archives, and personal communication links cannot be imported.`,
+      message: `${CHRONUS_DENIED_MESSAGE} Malicious or dangerous URLs, Wikipedia, Wikimedia, MediaWiki, Fandom, Wikidot, social networks, web archives, and personal communication links cannot be imported.`,
     };
   }
 
@@ -94,18 +94,24 @@ export function isWikipediaOrBlockedImportUrl(rawUrl: string): {
       host.includes('wikisource') ||
       host.includes('wikinews') ||
       host.includes('wikiversity') ||
-      host.includes('wikivoyage')
+      host.includes('wikivoyage') ||
+      host.includes('fandom') ||
+      host.includes('wikia') ||
+      host.includes('nocookie.net') ||
+      host.includes('gamepedia') ||
+      host.includes('wikidot') ||
+      host.includes('wdfiles')
     ) {
       return {
         blocked: true,
-        message: `${CHRONUS_DENIED_MESSAGE} Wikipedia and Wikimedia sources are strictly excluded.`,
+        message: `${CHRONUS_DENIED_MESSAGE} Wikipedia, Wikimedia, Fandom, and Wikidot sources are strictly excluded.`,
       };
     }
   } catch {
-    if (/wikipedia|wikimedia|mediawiki/i.test(trimmed)) {
+    if (/wikipedia|wikimedia|mediawiki|fandom|wikia|nocookie\.net|gamepedia|wikidot|wdfiles/i.test(trimmed)) {
       return {
         blocked: true,
-        message: `${CHRONUS_DENIED_MESSAGE} Wikipedia and Wikimedia sources are strictly excluded.`,
+        message: `${CHRONUS_DENIED_MESSAGE} Wikipedia, Wikimedia, Fandom, and Wikidot sources are strictly excluded.`,
       };
     }
   }

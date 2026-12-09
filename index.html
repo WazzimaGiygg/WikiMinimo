@@ -22,13 +22,33 @@
     <meta name="format-detection" content="telephone=no, email=no, address=no" />
     <meta
       name="robots"
-      content="index, follow, noarchive, noimageai, noai, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+      content="noindex, nofollow, noarchive, nosnippet, noimageindex, noimageai, noai"
     />
-    <meta name="googlebot" content="index, follow, noarchive" />
+    <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="msnbot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="DuckDuckBot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="Slurp" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="Yandex" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="Baiduspider" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="Applebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="PetalBot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="Qwantify" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="SeznamBot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="Sogou" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="MojeekBot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="KagiBot" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
     <meta name="ia_archiver" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="ia_archiver-web.archive.org" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="archive.org_bot" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="heritrix" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="SavePageNow" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="SPN2" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="warcprox" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Brozzler" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="special_archiver" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Archive-It" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="ReplayWeb" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="arquivo.pt" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="Perma.cc" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="Browsertrix" content="noindex, noarchive, nofollow, nosnippet" />
@@ -46,8 +66,14 @@
     <meta name="SkypeUriPreview" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="generator" content="MinimoWiki WMN1.08" />
     <meta name="Wikimedia" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Wikipedia" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="WikimediaEnterprise" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="MediaWiki" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Fandom" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Wikia" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Gamepedia" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="Wikidot" content="noindex, noarchive, nofollow, nosnippet" />
+    <meta name="wdfiles" content="noindex, noarchive, nofollow, nosnippet" />
     <meta name="CCBot" content="noindex, noarchive, nofollow" />
     <meta name="GPTBot" content="noindex, noarchive, nofollow" />
     <meta name="OAI-SearchBot" content="noindex, noarchive, nofollow" />
@@ -68,42 +94,96 @@
           var path = (window.location && window.location.pathname) || '';
           var queryHash = ((window.location && window.location.search) || '') + ((window.location && window.location.hash) || '');
           var ref = (document && document.referrer) || '';
+          var baseUri = (document && document.baseURI) || '';
+          var docUrl = (document && document.URL) || '';
+          var locHref = (window.location && window.location.href) || '';
           var archiveHost =
-            /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|arquivo\.pt|webarchive\.org\.uk|ukwa\.org\.uk|webarchive\.loc\.gov|webarchive\.nla\.gov\.au|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|cachedpages\.com|timetravel\.mementoweb\.org|mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com|commoncrawl\.org|freezepage\.com|webcitation\.org|conifer\.rhizome\.org|browsertrix\.cloud|12ft\.io)$/i;
-          var waybackPath = /^\/(web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:|save\/|__wb\/|_static\/|cdx\/search|timemap\/|timegate\/|memento\/|w\/(api|index|load|rest)\.php|api\/rest_v1\/|beacon\/(event|statsv|mediawiki))/i;
+            /(^|\.)(web\.archive\.org|archive\.org|archive\.is|archive\.today|archive\.ph|archive\.vn|archive\.md|archive\.li|archive\.fo|archive-it\.org|waybackmachine\.org|replayweb\.page|wayback\.vefsafn\.is|wayback\.bibalex\.org|web\.archive\.bibalex\.org|arquivo\.pt|webarchive\.org\.uk|webarchive\.nationalarchives\.gov\.uk|ukwa\.org\.uk|webarchive\.loc\.gov|webarchive\.nla\.gov\.au|perma\.cc|ghostarchive\.org|megalodon\.jp|cachedview\.com|cachedpages\.com|timetravel\.mementoweb\.org|mementoweb\.org|webcache\.googleusercontent\.com|cc\.bingj\.com|commoncrawl\.org|freezepage\.com|webcitation\.org|conifer\.rhizome\.org|browsertrix\.cloud|12ft\.io)$/i;
+          var waybackPath = /^\/(web\/(\d{4,14}|\*)([a-z_]{2}_)?\/https?:|web\/(?:timemap|calendarcaptures)|save\/|spn2?\/|__wb\/|_static\/|cdx\/(?:search|api)|timemap\/|timegate\/|memento\/|\.well-known\/memento|savepagenow|wayback\/|replay\/|coll\/|w\/(api|index|load|rest|thumb|img_auth|opensearch_desc)\.php|api\/rest_v1\/|api\/v1\/events|beacon\/(event|eventlogging|intake|statsv|mediawiki)|evt-1|__mediawiki\/|mw-config\/|wikia\.php|__wikia\/|beacon\/wikia|fandom[-_]beacon|wikia[-_]beacon|nirvana\/|ajax-module-connector\.php|quickmodule\.php|default--flow\/|common--(?:javascript|theme|images)\/|local--(?:files|code)\/|__wikidot\/)/i;
+          var trackerProbePath = /^\/(matomo\.(php|js)|piwik\.(php|js)|__utm\.gif|fbevents\.js|g\/collect|j\/collect|_vercel\/(?:insights|speed-insights)|cdn-cgi\/(?:rum|bm\/cv|trace))/i;
+          var maliciousProbePath = /^\/(\.env(?:\.|$)|\.git(?:\/|$)|\.svn(?:\/|$)|\.hg(?:\/|$)|\.ds_store|\.htaccess|\.htpasswd|\.aws\/|\.ssh\/|wp-login\.php|wp-admin(?:\/|$)|xmlrpc\.php|phpmyadmin(?:\/|$)|adminer\.php|phpinfo\.php|cgi-bin\/|actuator(?:\/|$)|server-status)/i;
+          var maliciousPayload = /((?:\.\.|%2e%2e)(?:[\/\\]|%2f|%5c)|%00|\\x00|<script\b|%3cscript|javascript:|vbscript:|data:text\/html)/i;
+          var waybackQuery = /(?:^|[?&](?:url|uri|target|src|archive|wb|wb_url|next|redirect)=)[^&]*(?:web\.archive\.org|archive\.org\/web|archive-it\.org|archive\.today|archive\.is|archive\.ph|perma\.cc|ghostarchive\.org|mementoweb\.org|replayweb\.page)|(?:^|[?&])(?:__wb_method|wb_replay|wb_playback|timemap|timegate)=/i;
+          var waybackWrappedText = /(web\.archive\.org\/web\/|archive-it\.org\/web\/|\/_static\/js\/wombat|ait-client-rewrite|replayweb\.page)/i;
           var googleServiceUa =
-            /googlebot|google-extended|apis-google|adsbot-google|mediapartners-google|feedfetcher-google|google-inspectiontool|googleother|google-cloudvertexbot|storebot-google/i;
+            /google-extended|apis-google|adsbot-google|mediapartners-google|feedfetcher-google|google-safety|googleproducer|duplexweb-google/i;
+          var searchEngineUa =
+            /\b(googlebot|google-inspectiontool|storebot-google|googleother|google-cloudvertexbot|bingbot|msnbot|bingpreview|adidxbot|duckduckbot|duckduckgo-favicons-bot|slurp|yahoo!\s*slurp|yandexbot|yandeximages|yandexmobilebot|yandexaccessibilitybot|yandex\w*bot|baiduspider|sogou|exabot|petalbot|qwantify|qwantbot|seznambot|mojeekbot|applebot|kagibot|naverbot|yeti|daumoa|zumbot|coccocbot|360spider|sosospider|youdaobot|sputnikbot|mail\.ru_bot|gigabot|blekkoscout|ecosia|startpage|bravesearch|swisscows|marginalia|stractbot|teoma)\b/i;
+          var maliciousScannerUa =
+            /\b(zgrab|masscan|nuclei|nessus|openvas|nikto|acunetix|sqlmap|nmap|dirbuster|gobuster|ffuf|feroxbuster|wpscan|joomscan|skipfish|wapiti|arachni|vega|xsstrike|commix|hydra|medusa|metasploit|cobaltstrike|havoc|sliver|burpsuite|owasp|zap|httpx|subfinder|amass|shodan|censys|censysinspect|binaryedge|zoomeye|fofa|leakix|criminalip|driftnet|projectdiscovery|libwww-perl)\b/i;
           var archiveUa =
-            /ia_archiver|archive\.org_bot|archive-org|internetarchive|wayback|heritrix|archive-it|savepagenow|spn2|memento|pywb|browsertrix|brozzler|webrecorder|conifer|warc|arquivo\.pt|perma\.cc|ghostarchive|webcitation|megalodon|httrack|ahrefsbot|semrushbot|bytespider|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|perplexitybot|amazonbot|applebot-extended|yandexbot|baiduspider|rogerbot|barkrowler|megaindex|scrapy|wikimedia|wikipedia|mediawiki|wikibase|wikifunctions|wikimediaenterprise|wmf-bot|wmf_|wikipediaapp|wikiedudashboard|iabot|internetarchivebot|toolforge|wmcloud|wmflabs|pywikibot|mwclient|parsoid|restbase|ores|liftwing|eventstreams|eventintake|statsv|redditbot|reddit|quora|quorabot|facebookexternalhit|facebot|twitterbot|linkedinbot|pinterestbot|tiktokbot|\bwhatsapp\b|telegrambot|\btelegram\b|tgweb|tdesktop|discordbot|\bdiscord\/|slackbot|slack-imgproxy|\bslack\/|\bsignal\/|signalbot|\bmessenger\b|fb_iab|fban|fbav|skypeuripreview|\bskype\/|microsoftteams|\bteams\/|msteams|\bviber\b|\bline\/|micromessenger|\bwechat\b|kakaotalk|\bthreema\b|\bthunderbird\b|protonmail|zoomus|\bzoom\/|\bwebex\b|hubspot|marketo|pardot|hotjar|mixpanel|amplitude|fullstory|matomo|plausible|criteo|taboola|outbrain|quantcast|comscore|scorecardresearch/i;
+            /ia_archiver|archive\.org_bot|archive-org|internetarchive|wayback|wayback machine live record|heritrix|archive-it|savepagenow|spn2|memento|pywb|browsertrix|brozzler|webrecorder|conifer|replayweb|warcprox|special_archiver|archive_bot|warc|arquivo\.pt|perma\.cc|ghostarchive|webcitation|megalodon|httrack|ahrefsbot|semrushbot|bytespider|ccbot|commoncrawl|gptbot|chatgpt-user|oai-searchbot|claudebot|perplexitybot|amazonbot|applebot-extended|rogerbot|barkrowler|megaindex|scrapy|wikimedia|wikipedia|mediawiki|wikibase|wikifunctions|wikimediaenterprise|wmf-bot|wmf_|wikipediaapp|wikipedia-ios|wikipedia-android|commons-app|wikiedudashboard|iabot|internetarchivebot|toolforge|wmcloud|wmflabs|pywikibot|mwclient|parsoid|restbase|ores|liftwing|mathoid|eventstreams|eventintake|eventlogging|intake-analytics|wikimedia-analytics|wikistats|aqs-analytics|statsv|thumbor-wikimedia|fandom|fandombot|fandom-app|fandom-analytics|fandom-beacon|fandom-services|wikia|wikiabot|wikia-bot|wikia-scraper|wikia-nirvana|cursecrawler|gamepedia|wikidot|wikidotbot|wikidot-bot|wikidot-crawler|wikidot-feed|wdfiles|redditbot|reddit|quora|quorabot|facebookexternalhit|facebot|twitterbot|linkedinbot|pinterestbot|tiktokbot|\bwhatsapp\b|telegrambot|\btelegram\b|tgweb|tdesktop|discordbot|\bdiscord\/|slackbot|slack-imgproxy|\bslack\/|\bsignal\/|signalbot|\bmessenger\b|fb_iab|fban|fbav|skypeuripreview|\bskype\/|microsoftteams|\bteams\/|msteams|\bviber\b|\bline\/|micromessenger|\bwechat\b|kakaotalk|\bthreema\b|\bthunderbird\b|protonmail|zoomus|\bzoom\/|\bwebex\b|hubspot|marketo|pardot|klaviyo|braze|hotjar|mixpanel|amplitude|fullstory|clarity|matomo|piwik|plausible|fathom|umami|posthog|sentry|datadog|newrelic|dynatrace|bugsnag|rollbar|criteo|taboola|outbrain|quantcast|comscore|scorecardresearch|doubleverify|moat|integralads/i;
           var wmfAndSocialRef =
-            /(^|\.|\/\/)(wikimedia\.org|wikipedia\.org|wikidata\.org|wikifunctions\.org|mediawiki\.org|wmflabs\.org|wmcloud\.org|toolforge\.org|wikimediaenterprise\.com|w\.wiki|wikimedia\.(de|fr|org\.uk|ch|at|it|es|br|ca|pl|se|nl|ru)|reddit\.com|redd\.it|quora\.com|qr\.ae|facebook\.com|fb\.com|instagram\.com|twitter\.com|x\.com|t\.co|linkedin\.com|tiktok\.com|pinterest\.com|whatsapp\.com|wa\.me|t\.me|telegram\.org|telegram\.me|discord\.com|discord\.gg|slack\.com|signal\.org|messenger\.com|m\.me|teams\.microsoft\.com|skype\.com|zoom\.us|webex\.com|line\.me|viber\.com|wechat\.com|mail\.google\.com|outlook\.live\.com|outlook\.office\.com|mail\.yahoo\.com|mail\.proton\.me|clarity\.ms|hotjar\.com|mixpanel\.com|segment\.io|amplitude\.com|fullstory\.com|matomo\.org|plausible\.io|sentry\.io|datadoghq\.com)/i;
+            /(^|\.|\/\/)(wikimedia\.org|wikipedia\.org|wikipedia\.com|wiktionary\.org|wiktionary\.com|wikisource\.org|wikisource\.com|wikidata\.org|wikifunctions\.org|mediawiki\.org|mediawiki\.com|wmflabs\.org|wmcloud\.org|toolforge\.org|wikimediafoundation\.org|wikimedia-foundation\.org|wikimediaenterprise\.com|wikiedu\.org|w\.wiki|wikimedia\.(de|fr|org\.uk|ch|at|it|es|br|ca|pl|se|nl|ru)|fandom\.com|wikia\.com|wikia\.org|wikia-inc\.com|wikia-beacon\.com|wikia\.services|fandom\.services|fandom-dev\.us|fandom-dev\.pl|nocookie\.net|gamepedia\.com|cursecdn\.com|wikidot\.com|wikidot\.org|wikidot\.net|wdfiles\.com|grabify\.link|iplogger\.org|iplogger\.com|iplogger\.ru|2no\.co|yip\.su|blasze\.com|stopify\.co|canarytokens\.com|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|ceye\.io|requestbin\.net|webhook\.site|beeceptor\.com|pipedream\.net|tor2web\.org|onion\.ws|onion\.ly|reddit\.com|redd\.it|quora\.com|qr\.ae|facebook\.com|fb\.com|instagram\.com|twitter\.com|x\.com|t\.co|linkedin\.com|tiktok\.com|pinterest\.com|whatsapp\.com|wa\.me|t\.me|telegram\.org|telegram\.me|discord\.com|discord\.gg|slack\.com|signal\.org|messenger\.com|m\.me|teams\.microsoft\.com|skype\.com|zoom\.us|webex\.com|line\.me|viber\.com|wechat\.com|mail\.google\.com|outlook\.live\.com|outlook\.office\.com|mail\.yahoo\.com|mail\.proton\.me|clarity\.ms|hotjar\.com|mixpanel\.com|segment\.io|amplitude\.com|fullstory\.com|matomo\.org|plausible\.io|usefathom\.com|simpleanalytics\.com|splitbee\.io|pirsch\.io|goatcounter\.com|umami\.is|posthog\.com|klaviyo\.com|braze\.com|onesignal\.com|customer\.io|optimizely\.com|doubleverify\.com|moatads\.com|integralads\.com|tealiumiq\.com|adform\.net|fingerprint\.com|threatmetrix\.com|iovation\.com|skimlinks\.com|awin1\.com|shareasale\.com|logrocket\.com|heapanalytics\.com|pendo\.io|bugsnag\.com|rollbar\.com|newrelic\.com|dynatrace\.com|sentry\.io|datadoghq\.com)|\.(onion|i2p|bit)(?:$|[/:])/i;
 
-          if (!googleServiceUa.test(ua) && archiveUa.test(ua)) {
+          var patchedNative = false;
+          try {
+            var fStr = typeof window.fetch === 'function' ? window.fetch.toString() : '';
+            var pStr = window.history && typeof window.history.pushState === 'function' ? window.history.pushState.toString() : '';
+            var hrefDesc = typeof HTMLAnchorElement !== 'undefined' ? Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'href') : null;
+            var hStr = hrefDesc && hrefDesc.set ? hrefDesc.set.toString() : '';
+            patchedNative = /(wombat|wb_wombat|__wb_|pywb|web\.archive\.org|ait-client-rewrite|wb_rewrite)/i.test(fStr + ' ' + pStr + ' ' + hStr);
+          } catch (innerErr) {}
+
+          if (searchEngineUa.test(ua) || maliciousScannerUa.test(ua)) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ = deniedMsg;
-          } else if (archiveHost.test(host) || waybackPath.test(path)) {
+          } else if (!googleServiceUa.test(ua) && archiveUa.test(ua)) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ = deniedMsg;
           } else if (
-            /web\.archive\.org|archive\.org\/web\/|archive\.is|archive\.today|archive\.ph|arquivo\.pt|perma\.cc|ghostarchive\.org|mementoweb\.org|commoncrawl\.org|webcitation\.org|conifer\.rhizome\.org/i.test(
+            archiveHost.test(host) ||
+            waybackPath.test(path) ||
+            trackerProbePath.test(path) ||
+            maliciousProbePath.test(path) ||
+            maliciousPayload.test(path + queryHash) ||
+            waybackQuery.test(queryHash) ||
+            waybackWrappedText.test(baseUri) ||
+            waybackWrappedText.test(docUrl) ||
+            waybackWrappedText.test(locHref)
+          ) {
+            window.__MINIMOWIKI_ARCHIVE_BLOCKED__ = deniedMsg;
+          } else if (
+            /web\.archive\.org|archive\.org\/web\/|archive-it\.org|archive\.is|archive\.today|archive\.ph|arquivo\.pt|perma\.cc|ghostarchive\.org|mementoweb\.org|commoncrawl\.org|webcitation\.org|conifer\.rhizome\.org|replayweb\.page/i.test(
               ref
             ) ||
             wmfAndSocialRef.test(ref)
           ) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ = deniedMsg;
           } else if (
+            patchedNative ||
             window.__wm !== undefined ||
             window._wb_wombat !== undefined ||
+            window._WBWombat !== undefined ||
             window.__WB_pmw !== undefined ||
             window.WB_wombat_Init !== undefined ||
+            window.WB_wombat_location !== undefined ||
+            window.WB_wombat_top !== undefined ||
+            window.__wb_top_frame !== undefined ||
+            window.WM_ARCHIVE_URL !== undefined ||
             window.__wb_replay_prefix !== undefined ||
             window.wbinfo !== undefined ||
             window.Wombat !== undefined ||
             window.__pw_init !== undefined ||
             window.___wb !== undefined ||
+            window.__wb_location !== undefined ||
+            window.__wb_hack_send !== undefined ||
+            window.__wb_orig_fetch !== undefined ||
+            window.__wb_orig_open !== undefined ||
+            window.__ait !== undefined ||
+            window.__archive_it !== undefined ||
+            window.wb_playback !== undefined ||
+            window.$WB !== undefined ||
             window.TelegramWebviewProxy !== undefined ||
             window.DiscordNative !== undefined ||
+            window.Wikia !== undefined ||
+            window.wgWikia !== undefined ||
+            window.Fandom !== undefined ||
+            window.WIKIDOT !== undefined ||
             /(?:tgWebAppData|tgWebAppPlatform|tgWebAppStartParam)=/i.test(queryHash)
           ) {
             window.__MINIMOWIKI_ARCHIVE_BLOCKED__ = deniedMsg;
+          }
+          if (window.__MINIMOWIKI_ARCHIVE_BLOCKED__ && document && document.documentElement) {
+            document.documentElement.setAttribute('data-archive-blocked', 'true');
           }
 
           if (window.location && window.location.search && window.history && window.history.replaceState) {
@@ -113,7 +193,16 @@
               'utm_id', 'fbclid', 'msclkid', 'yclid', 'ttclid', 'twclid', 'li_fat_id',
               'scid', 'epik', 'mc_cid', 'mc_eid', 'igshid', 'igsh', '_hsenc', '_hsmi',
               'mkt_tok', 'vero_id', 'rdt_cid', 'share_id', 'ref_source', 'wa_campaign',
-              'wmf_campaign', 'wmf_source', 'wmf_medium'
+              'wmf_campaign', 'wmf_source', 'wmf_medium', 'wmf_key', 'wmf_token',
+              'centralauthtoken', 'centralauthlogin',
+              'fandom_id', 'fandom_ref', 'wikia_beacon', 'wikia_source',
+              'wikidot_token7', 'wikidot_ref', 'wd_token',
+              'klaviyo', '_kx',
+              'hsa_acc', 'hsa_cam', 'hsa_grp', 'hsa_ad', 'hsa_src', 'hsa_net', 'hsa_ver',
+              'pk_campaign', 'pk_kwd', 'mtm_campaign', 'mtm_source', 'mtm_medium', 'mtm_kwd',
+              'piwik_campaign', 'piwik_kwd', 'irclickid', 'cjevent', 'awc',
+              'fb_action_ids', 'fb_action_types', 'fb_source', 'dm_i',
+              'ml_subscriber', 'ml_subscriber_hash', 'ysclid', '_branch_match_id', 'amp'
             ];
             var stripped = false;
             for (var i = 0; i < trackers.length; i++) {

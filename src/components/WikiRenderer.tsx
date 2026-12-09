@@ -103,7 +103,7 @@ function ExternalWikiImage({
     }
     return (
       <img
-        src={url}
+        src={stripTrackingParamsFromUrl(url)}
         alt={alt}
         loading="lazy"
         referrerPolicy="no-referrer"
@@ -136,7 +136,7 @@ function ExternalWikiImage({
     <figure className={`my-4 ${alignWrapper}`}>
       <div className="inline-block border border-[#EAECF0] bg-[#F8F9FA] p-2 max-w-full">
         <img
-          src={url}
+          src={stripTrackingParamsFromUrl(url)}
           alt={alt}
           loading="lazy"
           referrerPolicy="no-referrer"

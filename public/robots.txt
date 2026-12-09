@@ -59,11 +59,35 @@ Disallow: /
 User-agent: memento
 Disallow: /
 
+User-agent: warcprox
+Disallow: /
+
+User-agent: special_archiver
+Disallow: /
+
+User-agent: Wayback Machine Live Record
+Disallow: /
+
+User-agent: ReplayWeb
+Disallow: /
+
+User-agent: archive_bot
+Disallow: /
+
 User-agent: perma.cc
 Disallow: /
 
-# Bloqueio de ferramentas e bots da Wikimedia Foundation e MediaWiki
+# Bloqueio de ferramentas, rastreadores e bots da Wikipedia, Wikimedia Foundation, MediaWiki, Fandom e Wikidot
+User-agent: Wikipedia
+Disallow: /
+
 User-agent: Wikimedia
+Disallow: /
+
+User-agent: Wikimedia-Analytics
+Disallow: /
+
+User-agent: EventStreams
 Disallow: /
 
 User-agent: MediaWiki
@@ -88,6 +112,30 @@ User-agent: wmcloud
 Disallow: /
 
 User-agent: wmflabs
+Disallow: /
+
+User-agent: Fandom
+Disallow: /
+
+User-agent: FandomBot
+Disallow: /
+
+User-agent: Wikia
+Disallow: /
+
+User-agent: WikiaBot
+Disallow: /
+
+User-agent: Gamepedia
+Disallow: /
+
+User-agent: Wikidot
+Disallow: /
+
+User-agent: WikidotBot
+Disallow: /
+
+User-agent: wdfiles
 Disallow: /
 
 # Bloqueio de redes sociais, mecanismos de comunicacao pessoal e bots de preview (Reddit, Quora, mensageiros, e-mail)
@@ -251,49 +299,97 @@ Disallow: /
 User-agent: Seokicks
 Disallow: /
 
-# Motores de busca autorizados (ecossistema WazzimaGiygg)
+# Bloqueio total de motores de busca (indexacao, snippet, imagens e cache bloqueados)
 User-agent: Googlebot
-Allow: /
-Disallow: /w/api.php
-Disallow: /w/index.php
-Disallow: /api/rest_v1/
-Disallow: /wiki/Special:Export
-Disallow: /cdx/
-Disallow: /timemap/
-Disallow: /timegate/
-Disallow: /memento/
+Disallow: /
+
+User-agent: Googlebot-Image
+Disallow: /
+
+User-agent: Googlebot-News
+Disallow: /
+
+User-agent: Googlebot-Video
+Disallow: /
+
+User-agent: Google-InspectionTool
+Disallow: /
+
+User-agent: Storebot-Google
+Disallow: /
+
+User-agent: GoogleOther
+Disallow: /
 
 User-agent: Bingbot
-Allow: /
-Disallow: /w/api.php
-Disallow: /w/index.php
-Disallow: /api/rest_v1/
-Disallow: /wiki/Special:Export
-Disallow: /cdx/
-Disallow: /timemap/
-Disallow: /timegate/
-Disallow: /memento/
+Disallow: /
+
+User-agent: msnbot
+Disallow: /
+
+User-agent: BingPreview
+Disallow: /
+
+User-agent: AdIdxBot
+Disallow: /
 
 User-agent: DuckDuckBot
-Allow: /
-Disallow: /w/api.php
-Disallow: /w/index.php
-Disallow: /api/rest_v1/
-Disallow: /wiki/Special:Export
-Disallow: /cdx/
-Disallow: /timemap/
-Disallow: /timegate/
-Disallow: /memento/
+Disallow: /
+
+User-agent: DuckDuckGo-Favicons-Bot
+Disallow: /
+
+User-agent: Slurp
+Disallow: /
+
+User-agent: Yandex
+Disallow: /
+
+User-agent: YandexBot
+Disallow: /
+
+User-agent: YandexImages
+Disallow: /
+
+User-agent: Baiduspider
+Disallow: /
+
+User-agent: Sogou
+Disallow: /
+
+User-agent: Exabot
+Disallow: /
+
+User-agent: Applebot
+Disallow: /
+
+User-agent: Qwantify
+Disallow: /
+
+User-agent: Qwantbot
+Disallow: /
+
+User-agent: SeznamBot
+Disallow: /
+
+User-agent: MojeekBot
+Disallow: /
+
+User-agent: KagiBot
+Disallow: /
+
+User-agent: NaverBot
+Disallow: /
+
+User-agent: Yeti
+Disallow: /
+
+User-agent: 360Spider
+Disallow: /
+
+User-agent: Sosospider
+Disallow: /
 
 User-agent: *
-Allow: /
-Disallow: /w/api.php
-Disallow: /w/index.php
-Disallow: /api/rest_v1/
-Disallow: /wiki/Special:Export
-Disallow: /cdx/
-Disallow: /timemap/
-Disallow: /timegate/
-Disallow: /memento/
+Disallow: /
 
-Sitemap: /sitemap.xml

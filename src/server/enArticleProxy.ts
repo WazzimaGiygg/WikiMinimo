@@ -682,12 +682,12 @@ export async function fetchAndConvertUrlToWiki(params: {
   const rawHtmlTitle = rawTitleMatch ? stripTagsClean(rawTitleMatch[1]) : '';
 
   if (
-    /mediawiki/i.test(generator) ||
+    /mediawiki|fandom|wikia|wikidot/i.test(generator) ||
     (canonical && isWikipediaOrBlockedImportUrl(canonical).blocked) ||
-    /[-–—]\s*wikipedia\b/i.test(rawHtmlTitle)
+    /[-–—|]\s*(wikipedia|fandom|wikia|wikidot)\b/i.test(rawHtmlTitle)
   ) {
     throw new ImportBlockedError(
-      `${CHRONUS_DENIED_MESSAGE} Detected Wikipedia/MediaWiki content or mirror in target page.`,
+      `${CHRONUS_DENIED_MESSAGE} Detected Wikipedia, MediaWiki, Fandom, or Wikidot content or mirror in target page.`,
       403
     );
   }
