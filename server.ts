@@ -722,7 +722,7 @@ async function startServer() {
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
     res.setHeader('Origin-Agent-Cluster', '?1');
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    res.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
     res.setHeader('X-WMN-Version', WMN_VERSION);
     next();
   });
@@ -932,11 +932,18 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use(express.static(distDir, { index: false }));
     app.get('*', (_req: Request, res: Response) => {
       const indexPath = path.join(distDir, 'index.html');
       if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
+        const html = fs.readFileSync(indexPath, 'utf8');
+        const injected = html.includes('name="mw-runtime"')
+          ? html
+          : html.replace(
+              '</head>',
+              '  <meta name="mw-runtime" content="server" />\n  </head>'
+            );
+        res.type('html').send(injected);
       } else {
         res.status(404).send('Not found');
       }

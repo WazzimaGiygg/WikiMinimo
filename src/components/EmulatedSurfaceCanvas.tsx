@@ -1,5 +1,6 @@
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { hasServerApiRuntime } from '../lib/archiveGuard';
 
 export type EmulatedSurfaceVariant = 'entry' | 'portal';
 
@@ -227,16 +228,38 @@ export function EmulatedSurfaceCanvas({
       setStatus('loading');
       try {
         const nonce = `${Date.now().toString(36)}-${reloadNonce}`;
-        const url = `/api/emulated-surface?variant=${encodeURIComponent(
-          variant
-        )}&lang=${encodeURIComponent(lang)}&w=${logicalWidth}&n=${nonce}`;
+        const normLang = (lang || 'PT').trim().toUpperCase();
+        const staticLang =
+          variant === 'portal'
+            ? normLang === 'PT'
+              ? 'PT'
+              : 'EN'
+            : ['PT', 'EN', 'ES', 'FR', 'DE', 'IT'].includes(normLang)
+              ? normLang
+              : 'PT';
+        const bucketWidth = logicalWidth < 480 ? 360 : 672;
+        const staticUrl = `/mwem/${variant}-${staticLang}-${bucketWidth}.mwem`;
+        const primaryUrl = hasServerApiRuntime()
+          ? `/api/emulated-surface?variant=${encodeURIComponent(
+              variant
+            )}&lang=${encodeURIComponent(lang)}&w=${logicalWidth}&n=${nonce}`
+          : staticUrl;
 
-        const res = await fetch(url, {
+        let res = await fetch(primaryUrl, {
           method: 'GET',
           cache: 'no-store',
           credentials: 'same-origin',
           signal: controller.signal,
         });
+
+        if (!res.ok && primaryUrl !== staticUrl) {
+          res = await fetch(staticUrl, {
+            method: 'GET',
+            cache: 'no-store',
+            credentials: 'same-origin',
+            signal: controller.signal,
+          });
+        }
 
         if (!res.ok) {
           throw new Error('Surface unavailable');

@@ -1263,11 +1263,27 @@ export function installAntiTrackingAndArchiveWatchers(
   };
 }
 
+export function hasServerApiRuntime(): boolean {
+  if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
+    return true;
+  }
+  if (typeof document !== 'undefined') {
+    return Boolean(
+      document.querySelector('meta[name="mw-runtime"][content="server"]')
+    );
+  }
+  return false;
+}
+
 export async function verifyServerNetworkAccess(
   signal?: AbortSignal
 ): Promise<ArchiveProtectionResult> {
   const checkedAt = Date.now();
-  if (typeof window === 'undefined' || typeof window.fetch !== 'function') {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.fetch !== 'function' ||
+    !hasServerApiRuntime()
+  ) {
     return { allowed: true, reason: null, layer: null, checkedAt };
   }
 

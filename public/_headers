@@ -27,7 +27,7 @@
   Cross-Origin-Resource-Policy: same-site
   Origin-Agent-Cluster: ?1
   X-DNS-Prefetch-Control: off
-  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Opener-Policy: unsafe-none
   X-WMN-Version: WMN1.08
 
 
