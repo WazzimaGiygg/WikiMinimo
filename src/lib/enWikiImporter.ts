@@ -76,7 +76,7 @@ export function isWikipediaOrBlockedImportUrl(rawUrl: string): {
   if (check.restricted) {
     return {
       blocked: true,
-      message: `${CHRONUS_DENIED_MESSAGE} Malicious or dangerous URLs, Wikipedia, Wikimedia, MediaWiki, Fandom, Wikidot, social networks, web archives, and personal communication links cannot be imported.`,
+      message: `${CHRONUS_DENIED_MESSAGE} Darkweb, Tor/.onion/.i2p, malicious or dangerous URLs, Wikipedia, Wikimedia, MediaWiki, Fandom, Wikidot, social networks, web archives, and personal communication links cannot be imported.`,
     };
   }
 
@@ -108,10 +108,14 @@ export function isWikipediaOrBlockedImportUrl(rawUrl: string): {
       };
     }
   } catch {
-    if (/wikipedia|wikimedia|mediawiki|fandom|wikia|nocookie\.net|gamepedia|wikidot|wdfiles/i.test(trimmed)) {
+    if (
+      /wikipedia|wikimedia|mediawiki|fandom|wikia|nocookie\.net|gamepedia|wikidot|wdfiles|\.(onion|i2p|loki|lokinet|bit|freenet|zeronet)\b|tor2web|torproject\.org/i.test(
+        trimmed
+      )
+    ) {
       return {
         blocked: true,
-        message: `${CHRONUS_DENIED_MESSAGE} Wikipedia, Wikimedia, Fandom, and Wikidot sources are strictly excluded.`,
+        message: `${CHRONUS_DENIED_MESSAGE} Darkweb, Tor, Wikipedia, Wikimedia, Fandom, and Wikidot sources are strictly excluded.`,
       };
     }
   }

@@ -6,6 +6,9 @@ import {
   CHRONUS_DENIED_MESSAGE,
   DANGEROUS_SCHEME_REGEX,
   DANGEROUS_URL_PAYLOAD_REGEX,
+  DARKWEB_AND_TOR_DOMAIN_REGEX,
+  DARKWEB_PROBE_PATH_REGEX,
+  DARKWEB_SCHEME_REGEX,
   FANDOM_DOMAIN_REGEX,
   FANDOM_UA_REGEX,
   isArchiveQueryOrPath,
@@ -25,6 +28,7 @@ import {
   SOCIAL_BOT_UA_REGEX,
   SOCIAL_RESTRICTED_DOMAIN_REGEX,
   THIRD_PARTY_WIKI_PROBE_PATH_REGEX,
+  TOR_AND_ANONYMIZER_UA_REGEX,
   TRACKER_PROBE_PATH_REGEX,
   WIKIDOT_DOMAIN_REGEX,
   WIKIDOT_UA_REGEX,
@@ -141,6 +145,7 @@ export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
   if (!rawUrl) return false;
   const trimmed = rawUrl.trim();
   if (
+    DARKWEB_SCHEME_REGEX.test(trimmed) ||
     DANGEROUS_SCHEME_REGEX.test(trimmed) ||
     DANGEROUS_URL_PAYLOAD_REGEX.test(trimmed) ||
     PERSONAL_COMM_SCHEME_REGEX.test(trimmed)
@@ -160,6 +165,7 @@ export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
         THIRD_PARTY_WIKI_PROBE_PATH_REGEX.test(parsed.pathname) ||
         ARCHIVE_PROBE_PATH_REGEX.test(parsed.pathname) ||
         MEDIAWIKI_PROBE_PATH_REGEX.test(parsed.pathname) ||
+        DARKWEB_PROBE_PATH_REGEX.test(parsed.pathname) ||
         MALICIOUS_PROBE_PATH_REGEX.test(parsed.pathname) ||
         DANGEROUS_URL_PAYLOAD_REGEX.test(pathAndQuery) ||
         isArchiveQueryOrPath(pathAndQuery)
@@ -175,6 +181,8 @@ export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
     }
     return (
       Boolean(parsed.username || parsed.password) ||
+      DARKWEB_AND_TOR_DOMAIN_REGEX.test(host) ||
+      DARKWEB_PROBE_PATH_REGEX.test(parsed.pathname) ||
       MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX.test(host) ||
       MALICIOUS_PROBE_PATH_REGEX.test(parsed.pathname) ||
       DANGEROUS_URL_PAYLOAD_REGEX.test(pathAndQuery) ||
@@ -192,7 +200,7 @@ export function isTrackerOrArchiveUrl(rawUrl: string): boolean {
       checkRestrictedLinkUrl(parsed.toString()).restricted
     );
   } catch {
-    return /web\.archive\.org|archive\.org|archive-it\.org|replayweb\.page|clarity\.ms|hotjar\.com|mixpanel\.com|segment\.io|amplitude\.com|fullstory\.com|matomo\.org|plausible\.io|usefathom\.com|simpleanalytics\.com|klaviyo\.com|optimizely\.com|doubleverify\.com|moatads\.com|integralads\.com|fingerprint\.com|threatmetrix\.com|adform\.net|sentry\.io|datadoghq\.com|reddit\.com|quora\.com|wikimedia\.org|wikipedia\.org|wikipedia\.com|mediawiki\.org|fandom\.com|wikia\.com|nocookie\.net|gamepedia\.com|cursecdn\.com|wikidot\.com|wdfiles\.com|grabify\.link|iplogger\.|canarytokens\.com|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|ceye\.io|\.onion\b|\.i2p\b|wa\.me|whatsapp\.com|t\.me|telegram\.org|discord\.com|discord\.gg|signal\.org|messenger\.com|slack\.com/i.test(
+    return /web\.archive\.org|archive\.org|archive-it\.org|replayweb\.page|clarity\.ms|hotjar\.com|mixpanel\.com|segment\.io|amplitude\.com|fullstory\.com|matomo\.org|plausible\.io|usefathom\.com|simpleanalytics\.com|klaviyo\.com|optimizely\.com|doubleverify\.com|moatads\.com|integralads\.com|fingerprint\.com|threatmetrix\.com|adform\.net|sentry\.io|datadoghq\.com|reddit\.com|quora\.com|wikimedia\.org|wikipedia\.org|wikipedia\.com|mediawiki\.org|fandom\.com|wikia\.com|nocookie\.net|gamepedia\.com|cursecdn\.com|wikidot\.com|wdfiles\.com|grabify\.link|iplogger\.|canarytokens\.com|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|ceye\.io|\.(onion|i2p|loki|lokinet|bit|freenet|gnunet|ygg|zeronet)\b|tor2web|torproject\.org|geti2p\.net|ahmia\.fi|dark\.fail|tor\.taxi|daunt\.link|wa\.me|whatsapp\.com|t\.me|telegram\.org|discord\.com|discord\.gg|signal\.org|messenger\.com|slack\.com/i.test(
       trimmed
     );
   }
@@ -286,6 +294,113 @@ function isMaliciousUrlString(rawUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+function isDarkwebUrlString(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  const trimmed = rawUrl.trim();
+  if (DARKWEB_SCHEME_REGEX.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      DARKWEB_SCHEME_REGEX.test(parsed.protocol) ||
+      DARKWEB_AND_TOR_DOMAIN_REGEX.test(parsed.hostname.toLowerCase()) ||
+      DARKWEB_PROBE_PATH_REGEX.test(parsed.pathname)
+    );
+  } catch {
+    return /\.(onion|i2p|loki|lokinet|bit|freenet|gnunet|ygg|zeronet)\b|tor2web|torproject\.org|geti2p\.net|ahmia\.fi|dark\.fail|tor\.taxi|daunt\.link/i.test(
+      trimmed
+    );
+  }
+}
+
+function isTorBrowserFingerprint(
+  win: Record<string, unknown>,
+  userAgent: string
+): boolean {
+  if (win.__tor !== undefined || win.TorBrowser !== undefined) {
+    return true;
+  }
+
+  try {
+    if (typeof navigator === 'undefined' || typeof document === 'undefined') {
+      return false;
+    }
+
+    const isGeckoFirefox =
+      /\bGecko\/\d+/i.test(userAgent) &&
+      /\bFirefox\/\d+/i.test(userAgent) &&
+      Boolean(
+        'MozAppearance' in document.documentElement.style ||
+          (typeof CSS !== 'undefined' &&
+            typeof CSS.supports === 'function' &&
+            CSS.supports('-moz-appearance', 'none'))
+      );
+
+    if (!isGeckoFirefox) {
+      return false;
+    }
+
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const tzOffset = new Date().getTimezoneOffset();
+    if (tz !== 'UTC' || tzOffset !== 0) {
+      return false;
+    }
+
+    const nav = navigator as unknown as {
+      hardwareConcurrency?: number;
+      plugins?: { length: number };
+      language?: string;
+      connection?: unknown;
+    };
+    const lowHardware =
+      typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 2;
+    const zeroPlugins = (nav.plugins?.length ?? 0) === 0;
+    const noNetInfo = !('connection' in navigator);
+    const englishRfpLocale =
+      nav.language === 'en-US' || nav.language === 'en';
+
+    if (!(lowHardware && zeroPlugins && noNetInfo && englishRfpLocale)) {
+      return false;
+    }
+
+    // Tor Browser Safest / NoScript disables WebAssembly on Gecko
+    if (typeof WebAssembly === 'undefined') {
+      return true;
+    }
+
+    // Tor Browser masks WebGL renderer strictly to "Mozilla" or disables WebGL
+    try {
+      const canvas = document.createElement('canvas');
+      const gl =
+        canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      if (!gl) {
+        return true;
+      }
+      const glCtx = gl as WebGLRenderingContext;
+      const renderer = String(glCtx.getParameter(glCtx.RENDERER) || '');
+      if (renderer === 'Mozilla' || renderer === '') {
+        return true;
+      }
+    } catch {
+      return true;
+    }
+
+    // Tor Browser top-level window letterboxing sets screen dimensions equal to inner viewport
+    if (
+      typeof window !== 'undefined' &&
+      window.top === window.self &&
+      window.screen.width === window.innerWidth &&
+      window.screen.height === window.innerHeight &&
+      window.screen.width === window.screen.availWidth
+    ) {
+      return true;
+    }
+  } catch {
+    // Ignore restricted environment checks
+  }
+
+  return false;
 }
 
 function isSocialRestrictedUrlString(rawUrl: string): boolean {
@@ -587,6 +702,25 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
     };
   }
   if (
+    TOR_AND_ANONYMIZER_UA_REGEX.test(userAgent) ||
+    TOR_AND_ANONYMIZER_UA_REGEX.test(uaBrandsText)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Navegador Tor, I2P ou rede anônima bloqueada)`,
+      layer: 'tor-anonymizer-ua-shield',
+      checkedAt,
+    };
+  }
+  if (isTorBrowserFingerprint(win, userAgent)) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Assinatura de navegador anônimo tipo Tor Browser detectada)`,
+      layer: 'tor-browser-fingerprint-shield',
+      checkedAt,
+    };
+  }
+  if (
     MALICIOUS_SCANNER_UA_REGEX.test(userAgent) ||
     MALICIOUS_SCANNER_UA_REGEX.test(uaBrandsText)
   ) {
@@ -651,6 +785,17 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
     };
   }
   if (
+    DARKWEB_AND_TOR_DOMAIN_REGEX.test(loc.hostname) ||
+    DARKWEB_PROBE_PATH_REGEX.test(loc.pathname)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Acesso via domínio ou rota da darkweb / Tor bloqueado: ${loc.hostname}${loc.pathname})`,
+      layer: 'darkweb-origin-path-shield',
+      checkedAt,
+    };
+  }
+  if (
     MALICIOUS_PROBE_PATH_REGEX.test(loc.pathname) ||
     DANGEROUS_URL_PAYLOAD_REGEX.test(`${loc.pathname}${loc.search}`)
   ) {
@@ -668,6 +813,14 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
         allowed: false,
         reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinda de mecanismo de comunicação pessoal bloqueada)`,
         layer: 'personal-comm-referrer-shield',
+        checkedAt,
+      };
+    }
+    if (isDarkwebUrlString(document.referrer)) {
+      return {
+        allowed: false,
+        reason: `${CHRONUS_DENIED_MESSAGE} (Origem vinda de site da darkweb, Tor ou I2P bloqueada)`,
+        layer: 'darkweb-referrer-shield',
         checkedAt,
       };
     }
@@ -764,6 +917,14 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
           checkedAt,
         };
       }
+      if (isDarkwebUrlString(origin)) {
+        return {
+          allowed: false,
+          reason: `${CHRONUS_DENIED_MESSAGE} (Incorporação bloqueada em site da darkweb ou Tor: ${origin})`,
+          layer: 'darkweb-frame-shield',
+          checkedAt,
+        };
+      }
       if (isMaliciousUrlString(origin)) {
         return {
           allowed: false,
@@ -815,12 +976,12 @@ export function evaluateWaybackProtection(): ArchiveProtectionResult {
       document.getElementById('donato') ||
       document.getElementById('__wb_spinning_logo__') ||
       document.querySelector(
-        '[id^="wm-ipp"], script[src*="web.archive.org"], script[src*="ait-client-rewrite"], script[src*="bundle-playback"], script[src*="playback.bundle"], script[src*="/_static/js/wombat"], script[src*="pywb"], script[src*="archive.org"], link[href*="banner-styles.css"], link[href*="iconochive.css"], link[href*="web.archive.org/_static"], iframe[src*="web.archive.org"], iframe[src*="archive.today"], iframe[src*="archive.is"], iframe[src*="archive.ph"], iframe[src*="perma.cc"], script[src*="fandom.com"], script[src*="nocookie.net"], script[src*="wikidot.com"], script[src*="wdfiles.com"], script[src*="wikimedia.org"]'
+        '[id^="wm-ipp"], script[src*="web.archive.org"], script[src*="ait-client-rewrite"], script[src*="bundle-playback"], script[src*="playback.bundle"], script[src*="/_static/js/wombat"], script[src*="pywb"], script[src*="archive.org"], link[href*="banner-styles.css"], link[href*="iconochive.css"], link[href*="web.archive.org/_static"], iframe[src*="web.archive.org"], iframe[src*="archive.today"], iframe[src*="archive.is"], iframe[src*="archive.ph"], iframe[src*="perma.cc"], script[src*="fandom.com"], script[src*="nocookie.net"], script[src*="wikidot.com"], script[src*="wdfiles.com"], script[src*="wikimedia.org"], script[src*=".onion"], iframe[src*=".onion"], link[rel~="onion-location" i], meta[http-equiv="onion-location" i], meta[name="onion-location" i]'
       )
     ) {
       return {
         allowed: false,
-        reason: `${CHRONUS_DENIED_MESSAGE} (Interface ou scripts de arquivamento / rastreamento detectados)`,
+        reason: `${CHRONUS_DENIED_MESSAGE} (Interface ou scripts de darkweb / arquivamento / rastreamento detectados)`,
         layer: 'dom-injection-shield',
         checkedAt,
       };
@@ -1031,6 +1192,7 @@ export function installAntiTrackingAndArchiveWatchers(
       const actionUrl = form.getAttribute('action');
       if (!actionUrl) return;
       if (
+        DARKWEB_SCHEME_REGEX.test(actionUrl.trim()) ||
         DANGEROUS_SCHEME_REGEX.test(actionUrl.trim()) ||
         isTrackerOrArchiveUrl(actionUrl) ||
         checkRestrictedLinkUrl(actionUrl).restricted
@@ -1040,7 +1202,9 @@ export function installAntiTrackingAndArchiveWatchers(
     });
 
     document
-      .querySelectorAll('meta[http-equiv="refresh" i]')
+      .querySelectorAll(
+        'meta[http-equiv="refresh" i], meta[http-equiv="onion-location" i], meta[name="onion-location" i], link[rel~="onion-location" i]'
+      )
       .forEach((metaNode) => {
         metaNode.remove();
       });
@@ -1050,6 +1214,7 @@ export function installAntiTrackingAndArchiveWatchers(
       const href = anchor.getAttribute('href');
       if (!href || href.startsWith('#')) return;
       if (
+        DARKWEB_SCHEME_REGEX.test(href.trim()) ||
         DANGEROUS_SCHEME_REGEX.test(href.trim()) ||
         checkRestrictedLinkUrl(href).restricted
       ) {

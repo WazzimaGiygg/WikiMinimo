@@ -8,6 +8,8 @@ import {
   ARCHIVE_UA_REGEX,
   CHRONUS_DENIED_MESSAGE,
   DANGEROUS_URL_PAYLOAD_REGEX,
+  DARKWEB_AND_TOR_DOMAIN_REGEX,
+  DARKWEB_PROBE_PATH_REGEX,
   FANDOM_DOMAIN_REGEX,
   FANDOM_UA_REGEX,
   isArchiveQueryOrPath,
@@ -18,6 +20,7 @@ import {
   MALICIOUS_PROBE_PATH_REGEX,
   MALICIOUS_SCANNER_UA_REGEX,
   matchArchiveCrawlerIp,
+  matchTorOrDarkwebIp,
   matchWikimediaIp,
   MEDIAWIKI_PROBE_PATH_REGEX,
   NON_GOOGLE_TRACKER_DOMAIN_REGEX,
@@ -30,6 +33,7 @@ import {
   SOCIAL_BOT_UA_REGEX,
   SOCIAL_RESTRICTED_DOMAIN_REGEX,
   THIRD_PARTY_WIKI_PROBE_PATH_REGEX,
+  TOR_AND_ANONYMIZER_UA_REGEX,
   TRACKER_PROBE_PATH_REGEX,
   WIKIDOT_DOMAIN_REGEX,
   WIKIDOT_UA_REGEX,
@@ -57,6 +61,42 @@ interface RequestRestrictionCheck {
   allowed: boolean;
   reason: string | null;
   layer: string | null;
+}
+
+const liveTorExitIps = new Set<string>();
+let lastTorSyncAttemptAt = 0;
+const TOR_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+function triggerTorExitListSync(): void {
+  if (process.env.DISABLE_TOR_EXIT_SYNC === '1') return;
+  const now = Date.now();
+  if (now - lastTorSyncAttemptAt < TOR_SYNC_INTERVAL_MS) return;
+  lastTorSyncAttemptAt = now;
+
+  void fetch('https://check.torproject.org/torbulkexitlist', {
+    signal: AbortSignal.timeout(4000),
+    headers: { 'User-Agent': 'MinimoWiki-SecurityGuard/1.0' },
+  })
+    .then(async (res) => {
+      if (!res.ok) return;
+      const body = await res.text();
+      const nextSet = new Set<string>();
+      for (const rawLine of body.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const normalized = normalizeIpCandidate(line);
+        if (normalized) nextSet.add(normalized);
+      }
+      if (nextSet.size > 0) {
+        liveTorExitIps.clear();
+        for (const ip of nextSet) {
+          liveTorExitIps.add(ip);
+        }
+      }
+    })
+    .catch(() => {
+      // Offline or unreachable; static Tor exit CIDR & authority lists remain active
+    });
 }
 
 function extractClientIpCandidates(req: Request): string[] {
@@ -132,6 +172,14 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
         layer: 'archive-ip-cidr-shield',
       };
     }
+    const torMatch = matchTorOrDarkwebIp(ip);
+    if (torMatch.matched || liveTorExitIps.has(ip)) {
+      return {
+        allowed: false,
+        reason: `${CHRONUS_DENIED_MESSAGE} (${torMatch.label ?? 'Nó de saída Tor / rede darkweb bloqueada'}${torMatch.cidr ? ` · ${torMatch.cidr}` : ''})`,
+        layer: 'tor-exit-ip-shield',
+      };
+    }
   }
 
   // Block Wayback Machine / Memento / CDX / SavePageNow archive paths & query probes
@@ -196,6 +244,17 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
     // Keep raw URL on malformed escape sequences
   }
   if (
+    DARKWEB_PROBE_PATH_REGEX.test(req.path) ||
+    DARKWEB_PROBE_PATH_REGEX.test(decodedReqPath)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Rota ou sonda Tor / Onion / darkweb bloqueada: ${req.path})`,
+      layer: 'darkweb-probe-shield',
+    };
+  }
+
+  if (
     MALICIOUS_PROBE_PATH_REGEX.test(req.path) ||
     MALICIOUS_PROBE_PATH_REGEX.test(decodedReqPath) ||
     DANGEROUS_URL_PAYLOAD_REGEX.test(req.originalUrl) ||
@@ -219,6 +278,25 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
     typeof req.headers.prefer === 'string' ? req.headers.prefer : '';
   const linkHeader =
     typeof req.headers.link === 'string' ? req.headers.link : '';
+
+  const hasDarkwebProxyHeaders =
+    req.headers['onion-location'] !== undefined ||
+    req.headers['x-onion-location'] !== undefined ||
+    Object.keys(req.headers).some((key) =>
+      /^(x-tor|x-onion|x-i2p|x-lokinet|x-freenet|x-zeronet|x-anonymous-proxy)/i.test(
+        key
+      )
+    ) ||
+    /tor2web|privoxy|polipo|obfs4|snowflake|\.(onion|i2p|loki|lokinet)\b/i.test(
+      `${viaHeader} ${forwardedHeader} ${fromHeader}`
+    );
+  if (hasDarkwebProxyHeaders) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Cabeçalho ou proxy Tor / Onion / darkweb bloqueado)`,
+      layer: 'tor-darkweb-header-shield',
+    };
+  }
 
   const hasArchiveProxyHeaders =
     req.headers['accept-datetime'] !== undefined ||
@@ -359,6 +437,17 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
       allowed: false,
       reason: `${CHRONUS_DENIED_MESSAGE} (Rastreador ou bot do Wikidot bloqueado)`,
       layer: 'wikidot-ua-shield',
+    };
+  }
+  if (
+    TOR_AND_ANONYMIZER_UA_REGEX.test(ua) ||
+    TOR_AND_ANONYMIZER_UA_REGEX.test(secChUa) ||
+    TOR_AND_ANONYMIZER_UA_REGEX.test(apiUa)
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Navegador Tor, I2P ou ferramenta anônima bloqueada)`,
+      layer: 'tor-anonymizer-ua-shield',
     };
   }
   if (
@@ -505,6 +594,19 @@ function inspectRequestAccess(req: Request): RequestRestrictionCheck {
 
   const reqHost = (req.hostname || '').toLowerCase();
   if (
+    (reqHost && DARKWEB_AND_TOR_DOMAIN_REGEX.test(reqHost)) ||
+    (refererHost && DARKWEB_AND_TOR_DOMAIN_REGEX.test(refererHost)) ||
+    (originHost && DARKWEB_AND_TOR_DOMAIN_REGEX.test(originHost)) ||
+    (forwardedHost && DARKWEB_AND_TOR_DOMAIN_REGEX.test(forwardedHost))
+  ) {
+    return {
+      allowed: false,
+      reason: `${CHRONUS_DENIED_MESSAGE} (Domínio, origem ou referência da darkweb / Tor / I2P bloqueada)`,
+      layer: 'darkweb-origin-shield',
+    };
+  }
+
+  if (
     (refererHost &&
       (MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX.test(refererHost) ||
         (refererHost !== reqHost && isSuspiciousRawIpOrObfuscatedHost(refererHost)))) ||
@@ -563,6 +665,7 @@ async function startServer() {
 
   app.set('trust proxy', true);
   app.disable('x-powered-by');
+  triggerTorExitListSync();
 
   // Anti-tracking, privacy, and anti-archive headers on every HTTP response
   app.use((req: Request, res: Response, next: NextFunction) => {

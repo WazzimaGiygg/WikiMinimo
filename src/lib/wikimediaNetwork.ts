@@ -85,6 +85,48 @@ export const TRACKER_PROBE_PATH_REGEX =
 export const DANGEROUS_SCHEME_REGEX =
   /^(javascript|vbscript|data|file|blob|about|filesystem|intent|market|itms-services|ms-msdt|search-ms|shell|cmd|powershell):/i;
 
+export const DARKWEB_SCHEME_REGEX =
+  /^(tor|onion|i2p|freenet|hyphanet|zeronet|loki|lokinet|ipfs|ipns|dat|hyper|cabal|ssb|tox):/i;
+
+export const DARKWEB_AND_TOR_DOMAIN_REGEX =
+  /(^|\.)(torproject\.org|check\.torproject\.org|tb-manual\.torproject\.org|bridges\.torproject\.org|metrics\.torproject\.org|tails\.net|tails\.boum\.org|whonix\.org|qubes-os\.org|geti2p\.net|i2p2\.de|i2p\.rocks|i2pd\.website|lokinet\.org|oxen\.io|freenetproject\.org|hyphanet\.org|zeronet\.io|zeronet\.dev|ahmia\.fi|torchsearch\.org|dark\.fail|tor\.taxi|taxi\.fail|tortaxi\.org|daunt\.link|dread\.fail|hiddenwiki\.org|thehiddenwiki\.org|onion\.live|tor2web\.org|tor2web\.fi|tor2web\.xyz|tor2web\.io|tor2web\.su|tor2web\.sh|tor2web\.cc|tor2web\.blutmagie\.de|onion\.ws|onion\.ly|onion\.pet|onion\.cab|onion\.direct|onion\.link|onion\.to|onion\.city|onion\.top|onion\.sh|onion\.nu|onion\.in\.net|onion\.foundation|onion\.dog|onion\.cafe|darkweb\.link|tor\.link|mullvad\.net)$|\.(onion|i2p|b32\.i2p|loki|lokinet|bit|freenet|gnunet|ygg|zite|zeronet|clos|anon|tor|exit|relay|darknet|darkweb)$/i;
+
+export const TOR_AND_ANONYMIZER_UA_REGEX =
+  /\b(torbrowser|tor-browser|tor\s+browser|onionbrowser|orbot|orfox|torsocks|torify|tor-client|arti|txsocksx|i2p|i2pd|kovri|freenet|hyphanet|zeronet|lokinet|tails|whonix|mullvad\s*browser|snowflake-proxy|obfs4|shadowsocks|v2ray|xray-core|psiphon|ultrasurf|lantern|freegate|anonbrowser)\b|\btor\/\d/i;
+
+export const DARKWEB_PROBE_PATH_REGEX =
+  /^\/(tor\/(?:status-vote|server|micro|keys|bytes)|onion-location|\.well-known\/(?:tor|onion|i2p|lokinet|darkweb)|hidden-service|hs_ed25519|i2p\/|zeronet\/|freenet\/|lokinet\/)/i;
+
+export const TOR_NETWORK_IPV4_CIDRS: CidrEntry[] = [
+  { cidr: '128.31.0.34/32', label: 'Tor Directory Authority (moria1)' },
+  { cidr: '86.59.21.38/32', label: 'Tor Directory Authority (tor26)' },
+  { cidr: '194.109.206.212/32', label: 'Tor Directory Authority (dizum)' },
+  { cidr: '131.188.40.189/32', label: 'Tor Directory Authority (gabelmoo)' },
+  { cidr: '193.23.244.244/32', label: 'Tor Directory Authority (dannenberg)' },
+  { cidr: '171.25.193.0/24', label: 'Tor Exit & Directory Infrastructure (DFRI / AS198093)' },
+  { cidr: '154.35.175.225/32', label: 'Tor Directory Authority (faravahar)' },
+  { cidr: '199.58.81.140/32', label: 'Tor Directory Authority (longclaw)' },
+  { cidr: '204.13.164.118/32', label: 'Tor Directory Authority (bastet)' },
+  { cidr: '45.66.33.45/32', label: 'Tor Bridge Authority (Serge)' },
+  { cidr: '116.202.120.165/32', label: 'Tor Project Infrastructure Host' },
+  { cidr: '116.202.120.166/32', label: 'Tor Project Infrastructure Host' },
+  { cidr: '204.8.96.0/24', label: 'The Tor Project, Inc. (AS204843)' },
+  { cidr: '185.220.100.0/22', label: 'Zwiebelfreunde / Torservers Tor Exits (AS205100)' },
+  { cidr: '185.100.84.0/22', label: 'Nos Oignons / Tor Exit Network' },
+  { cidr: '199.249.230.0/24', label: 'Emerald Onion Tor Exits (AS396507)' },
+  { cidr: '192.42.116.0/22', label: 'Applied Privacy Tor Exits (AS210731)' },
+  { cidr: '109.70.100.0/24', label: 'Foundation for Applied Privacy Tor Exits' },
+  { cidr: '185.129.62.0/24', label: 'Quintex Tor Exit Infrastructure' },
+  { cidr: '198.96.155.0/24', label: 'University of Waterloo CS Tor Exit Block' },
+];
+
+export const TOR_NETWORK_IPV6_CIDRS: CidrEntry[] = [
+  { cidr: '2a0b:f4c0::/29', label: 'Applied Privacy & European Tor Exits IPv6' },
+  { cidr: '2001:67c:289c::/48', label: 'DFRI Tor Exits IPv6 (AS198093)' },
+  { cidr: '2620:7:6001::/48', label: 'Emerald Onion Tor Exits IPv6 (AS396507)' },
+  { cidr: '2620:13:4000::/48', label: 'The Tor Project IPv6' },
+];
+
 export const MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX =
   /(^|\.)(grabify\.link|iplogger\.org|iplogger\.com|iplogger\.ru|2no\.co|yip\.su|blasze\.com|blasze\.tk|ps3cfw\.com|ezstat\.ru|bmwforum\.co|yo\.gy|lovebird\.guru|trulove\.guru|dateing\.club|otherhalf\.life|shrekis\.life|headshot\.media|gaming-at-my\.best|progaming\.monster|yourmy\.monster|screenshare\.host|imageshare\.best|screenshot\.best|gamingfun\.me|catsnthing\.com|curiouscat\.club|joinmy\.site|fortnitechat\.site|fortnight\.space|stopify\.co|leancoding\.co|spottyfly\.com|canarytokens\.com|oastify\.com|oast\.pro|oast\.live|oast\.site|oast\.online|oast\.fun|oast\.me|interact\.sh|interactsh\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|requestbin\.net|webhook\.site|beeceptor\.com|pipedream\.net|ngrok-free\.app|ngrok\.io|trycloudflare\.com|localtunnel\.me|serveo\.net|tor2web\.org|tor2web\.fi|tor2web\.xyz|tor2web\.io|onion\.ws|onion\.ly|onion\.pet|onion\.cab|onion\.direct|onion\.link|onion\.to)$|\.(onion|i2p|bit)$/i;
 
@@ -183,6 +225,7 @@ export type RestrictedUrlCategory =
   | 'mediawiki'
   | 'fandom'
   | 'wikidot'
+  | 'darkweb'
   | 'malicious'
   | 'social'
   | 'archive'
@@ -196,6 +239,10 @@ export interface RestrictedUrlCheckResult {
 export function checkRestrictedLinkUrl(rawUrl: string): RestrictedUrlCheckResult {
   const trimmed = rawUrl.trim();
   if (!trimmed) return { restricted: false, category: null };
+
+  if (DARKWEB_SCHEME_REGEX.test(trimmed)) {
+    return { restricted: true, category: 'darkweb' };
+  }
 
   if (
     DANGEROUS_SCHEME_REGEX.test(trimmed) ||
@@ -212,6 +259,14 @@ export function checkRestrictedLinkUrl(rawUrl: string): RestrictedUrlCheckResult
     const parsed = new URL(trimmed);
     const host = parsed.hostname.toLowerCase();
     const pathAndQuery = `${parsed.pathname}${parsed.search}`;
+
+    if (
+      DARKWEB_SCHEME_REGEX.test(parsed.protocol) ||
+      DARKWEB_AND_TOR_DOMAIN_REGEX.test(host) ||
+      DARKWEB_PROBE_PATH_REGEX.test(parsed.pathname)
+    ) {
+      return { restricted: true, category: 'darkweb' };
+    }
 
     if (
       parsed.username ||
@@ -256,6 +311,15 @@ export function checkRestrictedLinkUrl(rawUrl: string): RestrictedUrlCheckResult
     }
     for (const val of parsed.searchParams.values()) {
       if (
+        DARKWEB_SCHEME_REGEX.test(val.trim()) ||
+        DARKWEB_AND_TOR_DOMAIN_REGEX.test(val.trim()) ||
+        /\.(onion|i2p|loki|lokinet|bit|freenet|zeronet)\b|tor2web|torproject\.org|ahmia\.fi/i.test(
+          val
+        )
+      ) {
+        return { restricted: true, category: 'darkweb' };
+      }
+      if (
         DANGEROUS_SCHEME_REGEX.test(val.trim()) ||
         DANGEROUS_URL_PAYLOAD_REGEX.test(val) ||
         MALICIOUS_OR_DANGEROUS_DOMAIN_REGEX.test(val.trim())
@@ -272,7 +336,14 @@ export function checkRestrictedLinkUrl(rawUrl: string): RestrictedUrlCheckResult
     }
   } catch {
     if (
-      /grabify\.link|iplogger\.|canarytokens\.com|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|ceye\.io|\.onion\b|\.i2p\b/i.test(
+      /\.(onion|i2p|loki|lokinet|bit|freenet|gnunet|ygg|zeronet)\b|tor2web|torproject\.org|geti2p\.net|ahmia\.fi|dark\.fail|tor\.taxi|daunt\.link/i.test(
+        trimmed
+      )
+    ) {
+      return { restricted: true, category: 'darkweb' };
+    }
+    if (
+      /grabify\.link|iplogger\.|canarytokens\.com|oastify\.com|interact\.sh|burpcollaborator\.net|dnslog\.cn|ceye\.io/i.test(
         trimmed
       )
     ) {
@@ -569,6 +640,36 @@ export function matchArchiveCrawlerIp(rawIp: string): WikimediaIpCheckResult {
 
   if (cleaned.includes(':')) {
     for (const entry of ARCHIVE_CRAWLER_IPV6_CIDRS) {
+      if (matchIpv6Cidr(cleaned, entry.cidr)) {
+        return { matched: true, cidr: entry.cidr, label: entry.label };
+      }
+    }
+  }
+
+  return { matched: false, cidr: null, label: null };
+}
+
+export function matchTorOrDarkwebIp(rawIp: string): WikimediaIpCheckResult {
+  const cleaned = rawIp.trim().replace(/^\[|\]$/g, '');
+  if (!cleaned) {
+    return { matched: false, cidr: null, label: null };
+  }
+
+  const embeddedV4 = extractEmbeddedIpv4(cleaned);
+  const v4Candidate =
+    embeddedV4 ?? (parseIpv4ToUint32(cleaned) !== null ? cleaned : null);
+
+  if (v4Candidate) {
+    for (const entry of TOR_NETWORK_IPV4_CIDRS) {
+      if (matchIpv4Cidr(v4Candidate, entry.cidr)) {
+        return { matched: true, cidr: entry.cidr, label: entry.label };
+      }
+    }
+    return { matched: false, cidr: null, label: null };
+  }
+
+  if (cleaned.includes(':')) {
+    for (const entry of TOR_NETWORK_IPV6_CIDRS) {
       if (matchIpv6Cidr(cleaned, entry.cidr)) {
         return { matched: true, cidr: entry.cidr, label: entry.label };
       }

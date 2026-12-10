@@ -15,7 +15,9 @@ import {
 } from '../lib/enWikiImporter.ts';
 import {
   CHRONUS_DENIED_MESSAGE,
+  DARKWEB_AND_TOR_DOMAIN_REGEX,
   matchArchiveCrawlerIp,
+  matchTorOrDarkwebIp,
   matchWikimediaIp,
 } from '../lib/wikimediaNetwork.ts';
 
@@ -214,9 +216,13 @@ async function validateExternalTargetUrl(rawUrl: string): Promise<URL> {
     host === 'localhost' ||
     host.endsWith('.localhost') ||
     host.endsWith('.local') ||
-    host.endsWith('.internal')
+    host.endsWith('.internal') ||
+    DARKWEB_AND_TOR_DOMAIN_REGEX.test(host)
   ) {
-    throw new ImportBlockedError('Endereços locais ou internos não são permitidos.', 403);
+    throw new ImportBlockedError(
+      'Endereços locais, internos ou da darkweb (.onion, .i2p, Tor) não são permitidos.',
+      403
+    );
   }
 
   const wikiCheck = isWikipediaOrBlockedImportUrl(parsed.toString());
@@ -231,9 +237,13 @@ async function validateExternalTargetUrl(rawUrl: string): Promise<URL> {
     if (isPrivateOrReservedIp(host)) {
       throw new ImportBlockedError('Endereços IP privados ou reservados não são permitidos.', 403);
     }
-    if (matchWikimediaIp(host).matched || matchArchiveCrawlerIp(host).matched) {
+    if (
+      matchWikimediaIp(host).matched ||
+      matchArchiveCrawlerIp(host).matched ||
+      matchTorOrDarkwebIp(host).matched
+    ) {
       throw new ImportBlockedError(
-        `${CHRONUS_DENIED_MESSAGE} (IP Wikimedia/Archive bloqueado)`,
+        `${CHRONUS_DENIED_MESSAGE} (IP Tor/Darkweb/Wikimedia/Archive bloqueado)`,
         403
       );
     }
@@ -260,10 +270,11 @@ async function validateExternalTargetUrl(rawUrl: string): Promise<URL> {
     }
     if (
       matchWikimediaIp(entry.address).matched ||
-      matchArchiveCrawlerIp(entry.address).matched
+      matchArchiveCrawlerIp(entry.address).matched ||
+      matchTorOrDarkwebIp(entry.address).matched
     ) {
       throw new ImportBlockedError(
-        `${CHRONUS_DENIED_MESSAGE} (Rede Wikimedia/Archive bloqueada)`,
+        `${CHRONUS_DENIED_MESSAGE} (Rede Tor/Darkweb/Wikimedia/Archive bloqueada)`,
         403
       );
     }
