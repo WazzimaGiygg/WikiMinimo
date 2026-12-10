@@ -10,6 +10,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { EmulatedSurfaceCanvas } from './components/EmulatedSurfaceCanvas';
 import { WikiAdminPage } from './components/WikiAdminPage';
 import { WikiEditor } from './components/WikiEditor';
 import { WikiEnglishImporter } from './components/WikiEnglishImporter';
@@ -1491,14 +1492,12 @@ export default function App() {
               </div>
             )}
 
-            <section className="border border-[#EAECF0] bg-[#F8F9FA] p-6 sm:p-8 max-w-2xl">
-              <h2 className="font-serif text-xl font-normal text-[#202122] mb-2">
-                {msg.noPagesTitle}
-              </h2>
-              <p className="text-sm text-[#54595D] leading-relaxed">
-                {msg.noPagesLoggedOutBody}
-              </p>
-            </section>
+            <EmulatedSurfaceCanvas
+              variant="entry"
+              lang={urlLangState.lang}
+              retryLabel={msg.extensionsRetryBtn}
+              className="max-w-2xl"
+            />
           </div>
         </main>
 
@@ -2319,16 +2318,20 @@ export default function App() {
                 </aside>
               )}
 
+              <EmulatedSurfaceCanvas
+                variant="portal"
+                lang={urlLangState.lang}
+                retryLabel={msg.extensionsRetryBtn}
+                className="max-w-2xl"
+              />
+
               {!pagesLoaded ? (
                 <p className="text-sm text-[#54595D]">{msg.loadingPages}</p>
               ) : filteredPages.length === 0 ? (
-                <section className="border border-[#EAECF0] bg-[#F8F9FA] p-6 sm:p-8 max-w-2xl space-y-4">
+                <section className="border border-[#EAECF0] bg-[#F8F9FA] p-5 sm:p-6 max-w-2xl space-y-3">
                   <h2 className="font-serif text-xl font-normal text-[#202122]">
                     {msg.noPagesTitle}
                   </h2>
-                  <p className="text-sm text-[#54595D] leading-relaxed">
-                    {msg.noPagesLoggedInBody}
-                  </p>
                   {canCreatePages && (
                     <button
                       type="button"

@@ -48,6 +48,10 @@ import {
   ImportBlockedError,
   verifyFirebaseBearerToken,
 } from './src/server/enArticleProxy.ts';
+import {
+  renderEmulatedSurfaceBinary,
+  type EmulatedSurfaceVariant,
+} from './src/server/emulatedSurface.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -756,6 +760,41 @@ async function startServer() {
       release: WMN_RELEASE_CODE,
       checkedAt: Date.now(),
     });
+  });
+
+  app.get('/api/emulated-surface', (req: Request, res: Response) => {
+    res.setHeader(
+      'Cache-Control',
+      'no-store, no-cache, must-revalidate, private'
+    );
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    const rawVariant =
+      typeof req.query.variant === 'string' ? req.query.variant.trim() : '';
+    const variant: EmulatedSurfaceVariant =
+      rawVariant === 'portal' ? 'portal' : 'entry';
+    const lang =
+      typeof req.query.lang === 'string' && req.query.lang.trim()
+        ? req.query.lang.trim().toUpperCase().slice(0, 5)
+        : 'PT';
+    const parsedWidth = Number(req.query.w);
+    const logicalWidth =
+      Number.isFinite(parsedWidth) && parsedWidth >= 280
+        ? Math.min(720, Math.round(parsedWidth))
+        : 640;
+
+    try {
+      const payload = renderEmulatedSurfaceBinary({
+        variant,
+        lang,
+        logicalWidth,
+      });
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.send(payload);
+    } catch {
+      res.status(500).end();
+    }
   });
 
   app.use('/api/en-articles', express.json({ limit: '64kb' }));
