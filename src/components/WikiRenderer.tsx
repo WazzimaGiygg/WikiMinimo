@@ -1,3 +1,10 @@
+import {
+  AlertCircle,
+  AlertTriangle,
+  BookOpen,
+  Info,
+  Quote,
+} from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { stripTrackingParamsFromUrl } from '../lib/archiveGuard';
 import {
@@ -5,18 +12,28 @@ import {
   CHRONUS_DENIED_MESSAGE,
 } from '../lib/wikimediaNetwork';
 import {
+  parseInlineTokens,
   parseWikiContent,
   resolveWikiLinkPage,
   slugifyWikiTitle,
   type InlineToken,
   type TextAlign,
 } from '../lib/wikiParser';
+import {
+  normalizeTemplateKey,
+  resolveBuiltInTemplate,
+  type ParsedTemplateCall,
+  type ResolvedTemplateModel,
+} from '../lib/wikiTemplates';
 import type { WikiPage } from '../types/wiki';
 
 interface WikiRendererProps {
   content: string;
   pagesBySlug: Map<string, WikiPage>;
   currentLang?: string;
+  pageTitle?: string;
+  totalArticlesCount?: number;
+  transclusionDepth?: number;
   categoriesEnabled?: boolean;
   canCreateMissingPages?: boolean;
   onNavigateSlug: (slug: string) => void;
@@ -43,16 +60,49 @@ function getAlignClass(align?: TextAlign, defaultJustify = true): string {
   }
 }
 
+function isSafeHttpUrl(rawUrl?: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function substituteTemplatePlaceholders(
+  source: string,
+  parsed: ParsedTemplateCall
+): string {
+  return source.replace(
+    /\{\{\{([^{}|]+?)(?:\|([^{}]*))?\}\}\}/g,
+    (_full, rawParam: string, defaultVal?: string) => {
+      const cleanParam = rawParam.trim();
+      const idx = Number(cleanParam);
+      if (Number.isInteger(idx) && idx >= 1 && parsed.positional[idx - 1]) {
+        return parsed.positional[idx - 1];
+      }
+      const namedVal = parsed.named[normalizeTemplateKey(cleanParam)];
+      if (namedVal !== undefined && namedVal !== '') {
+        return namedVal;
+      }
+      return defaultVal ?? '';
+    }
+  );
+}
+
 function ExternalWikiImage({
   url,
   alt,
   align,
   inline = false,
+  compact = false,
 }: {
   url: string;
   alt: string;
   align?: TextAlign;
   inline?: boolean;
+  compact?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const restriction = checkRestrictedLinkUrl(url);
@@ -76,7 +126,7 @@ function ExternalWikiImage({
       );
     }
     return (
-      <figure className={`my-4 ${alignWrapper}`}>
+      <figure className={compact ? 'my-1' : `my-4 ${alignWrapper}`}>
         <div
           role="alert"
           className="border border-[#BA0000]/40 bg-[#FEE7E6] px-4 py-3 text-xs text-[#8B0000] font-mono max-w-lg"
@@ -115,8 +165,8 @@ function ExternalWikiImage({
 
   if (failed) {
     return (
-      <figure className={`my-4 ${alignWrapper}`}>
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] max-w-lg">
+      <figure className={compact ? 'my-1' : `my-4 ${alignWrapper}`}>
+        <div className="border border-[#EAECF0] bg-[#F8F9FA] px-3 py-2 text-xs text-[#54595D] max-w-lg">
           <span>{alt ? `${alt} — ` : ''}</span>
           <a
             href={stripTrackingParamsFromUrl(url)}
@@ -133,18 +183,28 @@ function ExternalWikiImage({
   }
 
   return (
-    <figure className={`my-4 ${alignWrapper}`}>
-      <div className="inline-block border border-[#EAECF0] bg-[#F8F9FA] p-2 max-w-full">
+    <figure className={compact ? 'my-0' : `my-4 ${alignWrapper}`}>
+      <div
+        className={
+          compact
+            ? 'bg-white border border-[#EAECF0] p-1.5'
+            : 'inline-block border border-[#EAECF0] bg-[#F8F9FA] p-2 max-w-full'
+        }
+      >
         <img
           src={stripTrackingParamsFromUrl(url)}
           alt={alt}
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="max-w-full max-h-[520px] object-contain block mx-auto bg-white"
+          className={
+            compact
+              ? 'max-w-full max-h-52 object-contain block mx-auto bg-white'
+              : 'max-w-full max-h-[520px] object-contain block mx-auto bg-white'
+          }
         />
         {alt && (
-          <figcaption className="mt-2 px-1 text-xs text-[#54595D] leading-snug text-center max-w-xl mx-auto">
+          <figcaption className="mt-1.5 px-1 text-xs text-[#54595D] leading-snug text-center max-w-xl mx-auto">
             {alt}
           </figcaption>
         )}
@@ -157,6 +217,9 @@ export function WikiRenderer({
   content,
   pagesBySlug,
   currentLang = 'PT',
+  pageTitle,
+  totalArticlesCount,
+  transclusionDepth = 0,
   categoriesEnabled = true,
   canCreateMissingPages = true,
   onNavigateSlug,
@@ -168,8 +231,13 @@ export function WikiRenderer({
   categoryPlaceholder = 'Nome da categoria...',
 }: WikiRendererProps) {
   const { blocks, toc, categories } = useMemo(
-    () => parseWikiContent(content),
-    [content]
+    () =>
+      parseWikiContent(content, {
+        pageTitle,
+        totalArticlesCount: totalArticlesCount ?? pagesBySlug.size,
+        lang: currentLang,
+      }),
+    [content, pageTitle, totalArticlesCount, pagesBySlug.size, currentLang]
   );
   const [addingCat, setAddingCat] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -188,7 +256,101 @@ export function WikiRenderer({
     }
   };
 
-  const renderInlineTokens = (tokens: InlineToken[]) =>
+  const renderWikiLinkButton = (
+    target: string,
+    label: string,
+    key?: string | number
+  ) => {
+    const { targetSlug, page: resolvedPage } = resolveWikiLinkPage(
+      target,
+      pagesBySlug,
+      currentLang
+    );
+    const exists = resolvedPage !== undefined;
+    if (!exists && !canCreateMissingPages) {
+      return (
+        <span
+          key={key}
+          title={`${target} (extensão Nova Página desativada)`}
+          className="text-[#54595D]"
+        >
+          {label}
+        </span>
+      );
+    }
+    return (
+      <button
+        key={key}
+        type="button"
+        onClick={() =>
+          exists ? onNavigateSlug(targetSlug) : onCreateMissingPage(target)
+        }
+        title={
+          exists
+            ? `Abrir ${target}`
+            : `${target} (página ainda não existe — clique para criar)`
+        }
+        className={`inline font-normal underline-offset-2 hover:underline cursor-pointer ${
+          exists
+            ? 'text-[#3366CC] hover:text-[#447FF5]'
+            : 'text-[#BA0000] hover:text-[#D33]'
+        }`}
+      >
+        {label}
+      </button>
+    );
+  };
+
+  const renderTemplateCitation = (
+    model: Extract<ResolvedTemplateModel, { kind: 'citation' }>,
+    inline = false
+  ) => {
+    const isBlocked = model.url ? checkRestrictedLinkUrl(model.url).restricted : false;
+    const isValidUrl = isSafeHttpUrl(model.url);
+    const body = (
+      <>
+        {model.author && <span>{model.author}. </span>}
+        {isBlocked ? (
+          <span
+            role="alert"
+            className="inline-block border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-1.5 py-0.5 text-xs font-mono"
+          >
+            {CHRONUS_DENIED_MESSAGE}
+          </span>
+        ) : isValidUrl && model.url ? (
+          <a
+            href={stripTrackingParamsFromUrl(model.url)}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            referrerPolicy="no-referrer"
+            className="text-[#3366CC] hover:text-[#447FF5] hover:underline"
+          >
+            «{model.title}»
+          </a>
+        ) : (
+          <span>«{model.title}»</span>
+        )}
+        {model.publisher && <span className="italic">. {model.publisher}</span>}
+        {model.date && <span> ({model.date})</span>}
+        <span>.</span>
+      </>
+    );
+
+    if (inline) {
+      return (
+        <span className="text-[0.95em] text-[#202122] bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5">
+          {body}
+        </span>
+      );
+    }
+    return (
+      <p className="text-sm text-[#202122] border border-[#EAECF0] bg-[#F8F9FA] px-4 py-2.5">
+        {body}
+      </p>
+    );
+  };
+
+  const renderInlineTokens = (tokens: InlineToken[]): React.ReactNode =>
     tokens.map((token, idx) => {
       switch (token.type) {
         case 'text':
@@ -265,53 +427,297 @@ export function WikiRenderer({
               {token.label}
             </button>
           );
-        case 'wikilink': {
-          const { targetSlug, page: resolvedPage } = resolveWikiLinkPage(
-            token.target,
-            pagesBySlug,
-            currentLang
-          );
-          const exists = resolvedPage !== undefined;
-          if (!exists && !canCreateMissingPages) {
+        case 'wikilink':
+          return renderWikiLinkButton(token.target, token.label, idx);
+        case 'template': {
+          const model = resolveBuiltInTemplate(token.parsed, currentLang);
+          if (model?.kind === 'citation') {
+            return <Fragment key={idx}>{renderTemplateCitation(model, true)}</Fragment>;
+          }
+          if (model?.kind === 'ambox') {
             return (
               <span
                 key={idx}
-                title={`${token.target} (extensão Nova Página desativada)`}
-                className="text-[#54595D]"
+                className="inline-block text-xs font-medium border border-[#A2A9B1] bg-[#F8F9FA] text-[#54595D] px-1.5 py-0.5 mx-0.5"
+                title={model.body}
               >
-                {token.label}
+                [{model.badge}]
               </span>
             );
           }
-          return (
-            <button
-              key={idx}
-              type="button"
-              onClick={() =>
-                exists
-                  ? onNavigateSlug(targetSlug)
-                  : onCreateMissingPage(token.target)
-              }
-              title={
-                exists
-                  ? `Abrir ${token.target}`
-                  : `${token.target} (página ainda não existe — clique para criar)`
-              }
-              className={`inline font-normal underline-offset-2 hover:underline cursor-pointer ${
-                exists
-                  ? 'text-[#3366CC] hover:text-[#447FF5]'
-                  : 'text-[#BA0000] hover:text-[#D33]'
-              }`}
-            >
-              {token.label}
-            </button>
-          );
+          if (model?.kind === 'quote') {
+            return (
+              <q key={idx} className="italic text-[#202122]">
+                {model.text}
+              </q>
+            );
+          }
+          const tplPageTarget = `Predefinição:${token.parsed.name}`;
+          return renderWikiLinkButton(tplPageTarget, token.raw, idx);
         }
       }
     });
 
+  const renderTemplateBlock = (
+    parsed: ParsedTemplateCall,
+    key: number
+  ): React.ReactNode => {
+    const model = resolveBuiltInTemplate(parsed, currentLang);
+
+    if (!model) {
+      // Attempt local Predefinição:... or Template:... page transclusion
+      const candidateNames = [
+        `Predefinição:${parsed.name}`,
+        `Template:${parsed.name}`,
+        parsed.name,
+      ];
+      for (const candidate of candidateNames) {
+        const { page: tplPage } = resolveWikiLinkPage(
+          candidate,
+          pagesBySlug,
+          currentLang
+        );
+        if (tplPage && transclusionDepth < 2) {
+          const expanded = substituteTemplatePlaceholders(tplPage.content, parsed);
+          return (
+            <div
+              key={key}
+              className="border border-[#EAECF0] bg-[#F8F9FA]/70 px-4 py-3 my-3"
+            >
+              <WikiRenderer
+                content={expanded}
+                pagesBySlug={pagesBySlug}
+                currentLang={currentLang}
+                pageTitle={pageTitle}
+                totalArticlesCount={totalArticlesCount ?? pagesBySlug.size}
+                transclusionDepth={transclusionDepth + 1}
+                categoriesEnabled={false}
+                canCreateMissingPages={canCreateMissingPages}
+                onNavigateSlug={onNavigateSlug}
+                onCreateMissingPage={onCreateMissingPage}
+                onNavigateCategory={onNavigateCategory}
+              />
+            </div>
+          );
+        }
+      }
+
+      return (
+        <div
+          key={key}
+          className="border border-[#EAECF0] bg-[#F8F9FA] px-3.5 py-2 text-xs text-[#54595D] font-mono"
+        >
+          {renderWikiLinkButton(
+            `Predefinição:${parsed.name}`,
+            parsed.raw,
+            `tpl-missing-${key}`
+          )}
+        </div>
+      );
+    }
+
+    switch (model.kind) {
+      case 'infobox':
+        return (
+          <aside
+            key={key}
+            aria-label={model.title}
+            className="sm:float-right sm:w-72 sm:ml-6 mb-5 clear-right border border-[#A2A9B1] bg-[#F8F9FA] text-sm leading-snug"
+          >
+            <div className="bg-[#EAECF0] px-3.5 py-2.5 text-center border-b border-[#A2A9B1]">
+              <div className="font-serif text-base font-semibold text-[#202122]">
+                {model.title}
+              </div>
+              {model.subtitle && (
+                <div className="text-xs text-[#54595D] mt-0.5">
+                  {model.subtitle}
+                </div>
+              )}
+            </div>
+
+            {model.imageUrl && isSafeHttpUrl(model.imageUrl) && (
+              <div className="p-2.5 border-b border-[#EAECF0] bg-white">
+                <ExternalWikiImage
+                  url={model.imageUrl}
+                  alt={model.imageCaption || model.title}
+                  compact
+                />
+              </div>
+            )}
+
+            {model.fields.length > 0 && (
+              <dl className="divide-y divide-[#EAECF0]">
+                {model.fields.map((field, fIdx) => (
+                  <div
+                    key={fIdx}
+                    className="grid grid-cols-5 gap-2 px-3 py-2 text-xs"
+                  >
+                    <dt className="col-span-2 font-semibold text-[#54595D] break-words">
+                      {field.label}
+                    </dt>
+                    <dd className="col-span-3 text-[#202122] break-words">
+                      {renderInlineTokens(parseInlineTokens(field.value))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </aside>
+        );
+
+      case 'ambox': {
+        const toneStyles =
+          model.tone === 'alert'
+            ? 'border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000]'
+            : model.tone === 'warning'
+              ? 'border-[#B45309]/35 bg-[#FEF6E7] text-[#202122]'
+              : model.tone === 'notice'
+                ? 'border-[#A2A9B1] bg-[#F8F9FA] text-[#202122]'
+                : 'border-[#3366CC]/35 bg-[#F8F9FA] text-[#202122]';
+        const Icon =
+          model.tone === 'alert'
+            ? AlertCircle
+            : model.tone === 'warning'
+              ? AlertTriangle
+              : model.tone === 'notice'
+                ? BookOpen
+                : Info;
+        const iconColor =
+          model.tone === 'alert'
+            ? 'text-[#BA0000]'
+            : model.tone === 'warning'
+              ? 'text-[#B45309]'
+              : model.tone === 'notice'
+                ? 'text-[#54595D]'
+                : 'text-[#3366CC]';
+
+        return (
+          <div
+            key={key}
+            role="note"
+            className={`border px-4 py-3 flex items-start gap-3 ${toneStyles}`}
+          >
+            <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconColor}`} aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-semibold leading-snug">{model.title}</p>
+              {model.body && (
+                <p className="text-xs text-[#54595D] leading-relaxed">
+                  {renderInlineTokens(parseInlineTokens(model.body))}
+                </p>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      case 'hatnote': {
+        const isEn = currentLang.toUpperCase() === 'EN';
+        return (
+          <p
+            key={key}
+            className="pl-4 text-sm italic text-[#54595D] leading-relaxed"
+          >
+            {model.variant === 'main' && (
+              <>
+                <span>{isEn ? 'Main article: ' : 'Artigo principal: '}</span>
+                {model.targets.map((t, tIdx) => (
+                  <Fragment key={tIdx}>
+                    {tIdx > 0 && ', '}
+                    {renderWikiLinkButton(t, t, `hat-${key}-${tIdx}`)}
+                  </Fragment>
+                ))}
+              </>
+            )}
+            {model.variant === 'seealso' && (
+              <>
+                <span>{isEn ? 'See also: ' : 'Ver também: '}</span>
+                {model.targets.map((t, tIdx) => (
+                  <Fragment key={tIdx}>
+                    {tIdx > 0 && ', '}
+                    {renderWikiLinkButton(t, t, `see-${key}-${tIdx}`)}
+                  </Fragment>
+                ))}
+              </>
+            )}
+            {model.variant === 'note' && model.text && (
+              <>{renderInlineTokens(parseInlineTokens(model.text))}</>
+            )}
+          </p>
+        );
+      }
+
+      case 'quote':
+        return (
+          <blockquote
+            key={key}
+            className="my-4 border-y border-[#EAECF0] bg-[#F8F9FA]/70 px-5 py-4 space-y-2"
+          >
+            <div className="flex items-start gap-2.5">
+              <Quote
+                className="w-4 h-4 text-[#A2A9B1] shrink-0 mt-1"
+                aria-hidden="true"
+              />
+              <p className="font-serif italic text-[#202122] leading-relaxed">
+                {renderInlineTokens(parseInlineTokens(model.text))}
+              </p>
+            </div>
+            {(model.author || model.source) && (
+              <footer className="pl-6 text-xs text-[#54595D]">
+                — {[model.author, model.source].filter(Boolean).join(', ')}
+              </footer>
+            )}
+          </blockquote>
+        );
+
+      case 'citation':
+        return <Fragment key={key}>{renderTemplateCitation(model, false)}</Fragment>;
+
+      case 'references':
+        return (
+          <div
+            key={key}
+            className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] leading-relaxed"
+          >
+            {model.title}
+          </div>
+        );
+
+      case 'navbox':
+        return (
+          <nav
+            key={key}
+            aria-label={model.title}
+            className="my-6 clear-both border border-[#A2A9B1] bg-white text-xs"
+          >
+            <div className="bg-[#EAECF0] px-3.5 py-2 text-center font-semibold text-[#202122] border-b border-[#A2A9B1]">
+              {model.title}
+            </div>
+            {model.rows.length > 0 && (
+              <table className="w-full border-collapse">
+                <tbody>
+                  {model.rows.map((row, rIdx) => (
+                    <tr key={rIdx} className="border-t border-[#EAECF0] first:border-t-0">
+                      <th
+                        scope="row"
+                        className="bg-[#F8F9FA] px-3 py-2 font-semibold text-[#202122] text-right w-32 sm:w-40 align-top border-r border-[#EAECF0]"
+                      >
+                        {row.group}
+                      </th>
+                      <td className="px-3 py-2 text-[#202122] leading-relaxed">
+                        {renderInlineTokens(parseInlineTokens(row.items))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </nav>
+        );
+    }
+  };
+
   return (
-    <div className="max-w-3xl text-[#202122] text-[15.5px] leading-[1.7] space-y-4">
+    <div className="max-w-3xl text-[#202122] text-[15.5px] leading-[1.7] space-y-4 flow-root">
       {toc.length >= 2 && (
         <nav
           aria-label="Índice do artigo"
@@ -339,6 +745,8 @@ export function WikiRenderer({
 
       {blocks.map((block, index) => {
         switch (block.type) {
+          case 'template':
+            return renderTemplateBlock(block.parsed, index);
           case 'heading':
             if (block.level === 2) {
               return (
@@ -428,7 +836,7 @@ export function WikiRenderer({
       {categoriesEnabled && (categories.length > 0 || onQuickAddCategory) && (
         <nav
           aria-label={categoriesLabel}
-          className="mt-8 border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-sm space-y-2.5"
+          className="mt-8 clear-both border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-sm space-y-2.5"
         >
           <div className="flex flex-wrap items-center gap-y-1.5">
             <span className="font-semibold text-[#202122] mr-2">

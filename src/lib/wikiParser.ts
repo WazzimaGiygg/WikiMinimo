@@ -1,3 +1,8 @@
+import {
+  parseTemplateCall,
+  resolveMagicWords,
+  type ParsedTemplateCall,
+} from './wikiTemplates.ts';
 import { PERSONAL_COMM_SCHEME_REGEX } from './wikimediaNetwork.ts';
 
 export type InlineToken =
@@ -8,7 +13,8 @@ export type InlineToken =
   | { type: 'wikilink'; target: string; label: string }
   | { type: 'categorylink'; name: string; label: string }
   | { type: 'extlink'; url: string; label: string }
-  | { type: 'image'; url: string; alt: string };
+  | { type: 'image'; url: string; alt: string }
+  | { type: 'template'; raw: string; parsed: ParsedTemplateCall };
 
 export type TextAlign = 'left' | 'center' | 'right' | 'justify';
 
@@ -20,6 +26,7 @@ export type WikiBlock =
   | { type: 'ol'; items: InlineToken[][]; align?: TextAlign }
   | { type: 'image'; url: string; alt: string; align?: TextAlign }
   | { type: 'codeblock'; language: string; code: string }
+  | { type: 'template'; raw: string; parsed: ParsedTemplateCall }
   | { type: 'hr' };
 
 export interface TocEntry {
@@ -116,7 +123,7 @@ export function parseInlineTokens(line: string): InlineToken[] {
   let remaining = line;
 
   const pattern =
-    /(!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|\[((?:https?:\/\/|(?:mailto|tel|sms|smsto|mms|whatsapp|tg|sgnl|signal|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):)[^\s\]]+)(?:\s+([^\]]+))?\]|((?:https?:\/\/|(?:mailto|whatsapp|tg|sgnl|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):|(?:tel|sms|smsto|mms):(?=\+?\d))[^\s<>\]"')`]+)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
+    /(\{\{[^{}]*(?:\{\{[^{}]*\}\}[^{}]*)*\}\}|!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|\[((?:https?:\/\/|(?:mailto|tel|sms|smsto|mms|whatsapp|tg|sgnl|signal|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):)[^\s\]]+)(?:\s+([^\]]+))?\]|((?:https?:\/\/|(?:mailto|whatsapp|tg|sgnl|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):|(?:tel|sms|smsto|mms):(?=\+?\d))[^\s<>\]"')`]+)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
 
   while (remaining.length > 0) {
     const match = pattern.exec(remaining);
@@ -131,7 +138,14 @@ export function parseInlineTokens(line: string): InlineToken[] {
 
     let matchedLength = match[0].length;
 
-    if (match[3] !== undefined) {
+    if (match[1] !== undefined && match[1].startsWith('{{')) {
+      const parsedTpl = parseTemplateCall(match[1]);
+      if (parsedTpl) {
+        tokens.push({ type: 'template', raw: match[1], parsed: parsedTpl });
+      } else {
+        tokens.push({ type: 'text', value: match[0] });
+      }
+    } else if (match[3] !== undefined) {
       const alt = (match[2] ?? '').trim();
       const url = match[3].trim();
       if (isSafeExternalUrl(url)) {
@@ -380,9 +394,33 @@ export function removeCategoryFromContent(
   return keptLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-export function parseWikiContent(content: string): ParsedWikiDocument {
+export interface ParseWikiOptions {
+  pageTitle?: string;
+  totalArticlesCount?: number;
+  lang?: string;
+}
+
+function countBraceDelta(line: string): number {
+  let delta = 0;
+  for (let idx = 0; idx < line.length - 1; idx += 1) {
+    if (line[idx] === '{' && line[idx + 1] === '{') {
+      delta += 1;
+      idx += 1;
+    } else if (line[idx] === '}' && line[idx + 1] === '}') {
+      delta -= 1;
+      idx += 1;
+    }
+  }
+  return delta;
+}
+
+export function parseWikiContent(
+  content: string,
+  options: ParseWikiOptions = {}
+): ParsedWikiDocument {
   const categories = extractCategories(content);
-  const rawLines = content.replace(/\r\n/g, '\n').split('\n');
+  const resolvedSource = resolveMagicWords(content, options);
+  const rawLines = resolvedSource.replace(/\r\n/g, '\n').split('\n');
   const lines: string[] = [];
   let inFenced = false;
   for (const rawLine of rawLines) {
@@ -509,6 +547,40 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
       continue;
     }
 
+    // Standalone Wikipedia template block ({{Info|...}}, {{Esboço}}, {{Navbox|...}}, etc.)
+    if (trimmed.startsWith('{{')) {
+      let depth = countBraceDelta(trimmed);
+      if (depth <= 0 && /^\{\{[\s\S]+\}\}$/.test(trimmed)) {
+        const parsedTpl = parseTemplateCall(trimmed);
+        if (parsedTpl) {
+          blocks.push({ type: 'template', raw: trimmed, parsed: parsedTpl });
+          i++;
+          continue;
+        }
+      } else if (depth > 0) {
+        const tplLines: string[] = [rawLine];
+        let look = i + 1;
+        while (look < lines.length && depth > 0) {
+          tplLines.push(lines[look]);
+          depth += countBraceDelta(lines[look]);
+          look += 1;
+        }
+        const combinedTpl = tplLines.join('\n').trim();
+        if (depth <= 0 && combinedTpl.endsWith('}}')) {
+          const parsedTpl = parseTemplateCall(combinedTpl);
+          if (parsedTpl) {
+            blocks.push({
+              type: 'template',
+              raw: combinedTpl,
+              parsed: parsedTpl,
+            });
+            i = look;
+            continue;
+          }
+        }
+      }
+    }
+
     // Standalone external image block
     const alignedCandidate = extractBlockAlignment(trimmed);
     const standaloneImg = parseStandaloneImage(alignedCandidate.text);
@@ -536,6 +608,7 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
         next.startsWith('> ') ||
         /^[-*]\s+/.test(next) ||
         /^\d+\.\s+/.test(next) ||
+        (next.startsWith('{{') && (next.endsWith('}}') || countBraceDelta(next) > 0)) ||
         parseStandaloneImage(extractBlockAlignment(next).text) !== null
       ) {
         break;
@@ -557,8 +630,14 @@ export function parseWikiContent(content: string): ParsedWikiDocument {
 }
 
 export function extractExcerpt(content: string, maxLength = 150): string {
-  const plain = content
-    .replace(/```[\s\S]*?```/g, '')
+  let strippedTemplates = content.replace(/```[\s\S]*?```/g, '');
+  for (let pass = 0; pass < 4; pass += 1) {
+    const next = strippedTemplates.replace(/\{\{[^{}]*\}\}/g, ' ');
+    if (next === strippedTemplates) break;
+    strippedTemplates = next;
+  }
+
+  const plain = strippedTemplates
     .replace(/\[\[(?:Categoria|Category):([^\]|]+?)(?:\|[^\]]*)?\]\]/gi, '')
     .replace(/\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]/gi, (_, name, label) => label || name)
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')

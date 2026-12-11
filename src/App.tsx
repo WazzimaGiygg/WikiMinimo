@@ -2528,6 +2528,8 @@ export default function App() {
                 content={selectedPage.content}
                 pagesBySlug={pagesBySlug}
                 currentLang={selectedPage.language ?? urlLangState.lang}
+                pageTitle={selectedPage.title}
+                totalArticlesCount={pages.length}
                 categoriesEnabled={categoriesEnabled}
                 canCreateMissingPages={canCreatePages}
                 onNavigateSlug={navigateToSlug}

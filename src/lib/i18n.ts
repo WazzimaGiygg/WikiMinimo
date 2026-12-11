@@ -116,6 +116,15 @@ export interface TranslationMessages {
   invalidImageUrlMsg: string;
   listBtn: string;
   codeBtn: string;
+  templatesBtn: string;
+  templatesPanelTitle: string;
+  templatesCatNotices: string;
+  templatesCatBoxes: string;
+  templatesCatHatnotes: string;
+  templatesCatCitations: string;
+  templatesCatLocal: string;
+  templatesEmptyLocal: string;
+  templatesInsertHint: string;
   editorPlaceholder: string;
   nothingToPreview: string;
   linkHint: string;
@@ -296,6 +305,16 @@ const PT: TranslationMessages = {
   invalidImageUrlMsg: 'Informe uma URL externa válida iniciada por http:// ou https://.',
   listBtn: 'Lista',
   codeBtn: 'Código',
+  templatesBtn: '{{ }} Predefinições',
+  templatesPanelTitle: 'Predefinições da Wiki (estilo Wikipédia)',
+  templatesCatNotices: 'Avisos & Manutenção',
+  templatesCatBoxes: 'Infocaixas & Navbox',
+  templatesCatHatnotes: 'Remissivas & Notas',
+  templatesCatCitations: 'Referências & Fontes',
+  templatesCatLocal: 'Predefinições locais',
+  templatesEmptyLocal:
+    'Nenhuma página "Predefinição:Nome" foi criada neste idioma ainda. Crie uma página com o prefixo Predefinição: para reutilizá-la via {{Nome}}.',
+  templatesInsertHint: 'Clique para inserir no editor e pré-visualizar',
   editorPlaceholder:
     'Escreva o conteúdo do artigo usando sintaxe Wiki (== Seção ==, [[Link interno]], ![Legenda](https://...), **negrito**, *itálico*)...',
   nothingToPreview: 'Nada para pré-visualizar ainda.',
@@ -483,6 +502,16 @@ const EN: TranslationMessages = {
   invalidImageUrlMsg: 'Enter a valid external URL starting with http:// or https://.',
   listBtn: 'List',
   codeBtn: 'Code',
+  templatesBtn: '{{ }} Templates',
+  templatesPanelTitle: 'Wiki Templates (Wikipedia presets)',
+  templatesCatNotices: 'Notices & Cleanup',
+  templatesCatBoxes: 'Infobox & Navbox',
+  templatesCatHatnotes: 'Hatnotes',
+  templatesCatCitations: 'Citations & Refs',
+  templatesCatLocal: 'Local templates',
+  templatesEmptyLocal:
+    'No "Predefinição:Name" or "Template:Name" page exists in this language yet.',
+  templatesInsertHint: 'Click any preset to insert at cursor',
   editorPlaceholder:
     'Write article content using Wiki syntax (== Section ==, [[Internal link]], ![Caption](https://...), **bold**, *italic*)...',
   nothingToPreview: 'Nothing to preview yet.',
@@ -649,6 +678,13 @@ const ES: TranslationMessages = {
   articleLanguageLabel: 'Idioma del artículo',
   writeCodeTab: 'Editar código',
   previewTab: 'Previsualizar',
+  templatesBtn: '{{ }} Plantillas',
+  templatesPanelTitle: 'Plantillas de Wiki (estilo Wikipedia)',
+  templatesCatNotices: 'Avisos y mantenimiento',
+  templatesCatBoxes: 'Infobox y Navbox',
+  templatesCatHatnotes: 'Notas remissivas',
+  templatesCatCitations: 'Citas y referencias',
+  templatesCatLocal: 'Plantillas locales',
   publishPage: 'Publicar página',
   saveChanges: 'Guardar cambios',
   userPrefix: 'Usuario',
@@ -737,6 +773,8 @@ const FR: TranslationMessages = {
   articleIndex: 'Index des articles',
   readTab: 'Lire',
   editTab: 'Modifier',
+  templatesBtn: '{{ }} Modèles',
+  templatesPanelTitle: 'Modèles Wiki (préréglages Wikipédia)',
   historyTab: 'Voir l’historique',
   protectPage: 'Protéger la page',
   unprotectPage: 'Déprotéger la page',
@@ -806,6 +844,8 @@ const DE: TranslationMessages = {
   filteringByLanguage: 'Artikel gefiltert nach Sprache',
   readTab: 'Lesen',
   editTab: 'Bearbeiten',
+  templatesBtn: '{{ }} Vorlagen',
+  templatesPanelTitle: 'Wiki-Vorlagen (Wikipedia-Stil)',
   historyTab: 'Versionsgeschichte',
   cancel: 'Abbrechen',
   userPrefix: 'Benutzer',
@@ -846,6 +886,8 @@ const IT: TranslationMessages = {
   filteringByLanguage: 'Articoli filtrati per lingua',
   readTab: 'Leggi',
   editTab: 'Modifica',
+  templatesBtn: '{{ }} Template',
+  templatesPanelTitle: 'Template Wiki (modelli Wikipedia)',
   historyTab: 'Cronologia',
   cancel: 'Annulla',
   userPrefix: 'Utente',

@@ -13,6 +13,10 @@ import {
   removeCategoryFromContent,
   slugifyWikiTitle,
 } from '../lib/wikiParser';
+import {
+  WIKIPEDIA_TEMPLATE_PRESETS,
+  type WikipediaTemplatePreset,
+} from '../lib/wikiTemplates';
 import type { WikiPage } from '../types/wiki';
 import { WikiRenderer } from './WikiRenderer';
 
@@ -68,6 +72,10 @@ export function WikiEditor({
   );
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
   const [showImageForm, setShowImageForm] = useState(false);
+  const [showTemplatesPanel, setShowTemplatesPanel] = useState(false);
+  const [templateCategory, setTemplateCategory] = useState<
+    WikipediaTemplatePreset['category'] | 'local'
+  >('notices');
   const [imageUrl, setImageUrl] = useState('');
   const [imageCaption, setImageCaption] = useState('');
   const [imageError, setImageError] = useState<string | null>(null);
@@ -75,6 +83,39 @@ export function WikiEditor({
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const localTemplatePages = useMemo(() => {
+    const items: WikiPage[] = [];
+    for (const page of pagesBySlug.values()) {
+      const lowerTitle = page.title.trim().toLowerCase();
+      if (
+        lowerTitle.startsWith('predefinição:') ||
+        lowerTitle.startsWith('predefinicao:') ||
+        lowerTitle.startsWith('template:')
+      ) {
+        items.push(page);
+      }
+    }
+    return items.sort((a, b) => a.title.localeCompare(b.title));
+  }, [pagesBySlug]);
+
+  const insertRawTemplateBlock = (rawSnippet: string) => {
+    const el = textareaRef.current;
+    const start = el ? el.selectionStart : content.length;
+    const end = el ? el.selectionEnd : content.length;
+    const prefix = start > 0 && !content.slice(0, start).endsWith('\n') ? '\n' : '';
+    const suffix = '\n';
+    const insertion = `${prefix}${rawSnippet}${suffix}`;
+    const updated = content.slice(0, start) + insertion + content.slice(end);
+    setContent(updated.slice(0, BLUEPRINT_LIMITS.CONTENT_MAX));
+    setShowTemplatesPanel(false);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      const pos = Math.min(updated.length, start + insertion.length);
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   const editorCategories = useMemo(
     () => extractCategories(content),
@@ -335,6 +376,7 @@ export function WikiEditor({
                 type="button"
                 onClick={() => {
                   setImageError(null);
+                  setShowTemplatesPanel(false);
                   setShowImageForm((prev) => !prev);
                 }}
                 className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
@@ -344,6 +386,20 @@ export function WikiEditor({
                 }`}
               >
                 {msg.imageBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowImageForm(false);
+                  setShowTemplatesPanel((prev) => !prev);
+                }}
+                className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                  showTemplatesPanel
+                    ? 'bg-[#EAECF0] font-semibold text-[#202122]'
+                    : 'text-[#3366CC] hover:bg-[#EAECF0]'
+                }`}
+              >
+                {msg.templatesBtn}
               </button>
               <button
                 type="button"
@@ -362,6 +418,116 @@ export function WikiEditor({
             </div>
           )}
         </div>
+
+        {activeTab === 'write' && showTemplatesPanel && (
+          <div className="border-b border-[#EAECF0] bg-[#F8F9FA] px-3.5 py-3 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-[#202122]">
+                  {msg.templatesPanelTitle}
+                </p>
+                <p className="text-[11px] text-[#54595D]">
+                  {msg.templatesInsertHint}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTemplatesPanel(false)}
+                className="px-2.5 py-1 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap cursor-pointer"
+              >
+                {msg.close}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 border-b border-[#EAECF0] pb-2">
+              {(
+                [
+                  ['notices', msg.templatesCatNotices],
+                  ['boxes', msg.templatesCatBoxes],
+                  ['hatnotes', msg.templatesCatHatnotes],
+                  ['citations', msg.templatesCatCitations],
+                  ['local', `${msg.templatesCatLocal} (${localTemplatePages.length})`],
+                ] as const
+              ).map(([catKey, catLabel]) => (
+                <button
+                  key={catKey}
+                  type="button"
+                  onClick={() => setTemplateCategory(catKey)}
+                  className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                    templateCategory === catKey
+                      ? 'bg-white border border-[#A2A9B1] font-medium text-[#202122]'
+                      : 'text-[#54595D] hover:text-[#202122]'
+                  }`}
+                >
+                  {catLabel}
+                </button>
+              ))}
+            </div>
+
+            {templateCategory === 'local' ? (
+              localTemplatePages.length === 0 ? (
+                <p className="text-xs text-[#54595D] py-1">
+                  {msg.templatesEmptyLocal}
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {localTemplatePages.map((tplPage) => {
+                    const bareName = tplPage.title
+                      .replace(/^(?:predefinição|predefinicao|template)\s*:\s*/i, '')
+                      .trim();
+                    return (
+                      <button
+                        key={tplPage.id}
+                        type="button"
+                        onClick={() => insertRawTemplateBlock(`{{${bareName}}}`)}
+                        className="text-left border border-[#EAECF0] bg-white hover:border-[#3366CC] p-2.5 transition-colors cursor-pointer"
+                      >
+                        <div className="font-mono text-xs font-semibold text-[#3366CC]">
+                          {`{{${bareName}}}`}
+                        </div>
+                        <div className="text-[11px] text-[#54595D] mt-0.5 truncate">
+                          {tplPage.title}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {WIKIPEDIA_TEMPLATE_PRESETS.filter(
+                  (preset) => preset.category === templateCategory
+                ).map((preset) => {
+                  const isEn = language.toUpperCase() === 'EN';
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() =>
+                        insertRawTemplateBlock(
+                          isEn ? preset.snippetEn : preset.snippetPt
+                        )
+                      }
+                      className="text-left border border-[#EAECF0] bg-white hover:border-[#3366CC] p-2.5 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold text-[#3366CC]">
+                          {preset.name}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#54595D] truncate">
+                          {preset.syntax}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#54595D] mt-1 leading-snug">
+                        {isEn ? preset.descriptionEn : preset.descriptionPt}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {activeTab === 'write' && showImageForm && (
           <div className="border-b border-[#EAECF0] bg-[#F8F9FA] px-3 py-3 space-y-2">
@@ -423,6 +589,8 @@ export function WikiEditor({
                 content={content}
                 pagesBySlug={pagesBySlug}
                 currentLang={language}
+                pageTitle={title}
+                totalArticlesCount={pagesBySlug.size}
                 categoriesEnabled={categoriesEnabled}
                 canCreateMissingPages={canCreateMissingPages}
                 onNavigateSlug={onNavigateSlug}
