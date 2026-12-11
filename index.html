@@ -351,7 +351,27 @@
         <p style="font-size:0.925rem;line-height:1.55;margin:0">JavaScript é obrigatório para o MinimoWiki. Navegadores com execução bloqueada (como modo restrito do Tor Browser) ou acesso via darkweb não são permitidos.</p>
       </main>
     </noscript>
-    <div id="root"></div>
+    <mw-portal data-mw-vm="WMN1.08" data-ts-emu="mwml-v1"></mw-portal>
+    <script id="mw-vm-spec" type="application/x-mwml">
+      <mwml:application xmlns:mwml="urn:minimowiki:ts-emulator:v1" vm="ts-emu-1.08" seal="closed-shadow">
+        <mwml:enum id="BootPhase" tokens="PARSE|DECODE|TYPECHECK|GUARD|ISOLATE|MOUNT" />
+        <mwml:enum id="IsolationMode" tokens="NONE|CLOSED_SHADOW" />
+        <mwml:interface id="TsEmulatorContract">
+          <mwml:field name="hostTag" type="string" required="true" />
+          <mwml:field name="mountRole" type="string" required="true" />
+          <mwml:field name="isolation" type="IsolationMode" required="true" />
+          <mwml:field name="obfuscateDom" type="boolean" required="true" />
+          <mwml:field name="antiTrackerGate" type="boolean" required="true" />
+        </mwml:interface>
+        <mwml:pipe id="TsTokenDecoder" codec="xor-hex-v1" key="4d57">
+          <mwml:token name="hostTag" value="202060272225393621" />
+          <mwml:token name="mountRole" value="2020602124323a27222539" />
+          <mwml:token name="surfaceGate" value="283a383b2c23287a3924" />
+        </mwml:pipe>
+        <mwml:guard id="AntiTrackerGate" phase="GUARD" policy="wayback+bot+tor+darkweb+wmf" strict="true" />
+        <mwml:mount id="ShadowViewport" phase="MOUNT" targetToken="hostTag" slotToken="mountRole" isolation="CLOSED_SHADOW" obfuscateDom="true" cssSync="head-mirror" />
+      </mwml:application>
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
