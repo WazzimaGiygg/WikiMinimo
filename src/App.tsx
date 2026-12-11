@@ -719,6 +719,8 @@ export default function App() {
   const sidebarLanguagesEnabled = extensionsConfig.sidebarLanguagesList;
   const navigationMenuEnabled = extensionsConfig.navigationMenu;
   const searchBoxEnabled = extensionsConfig.searchBox;
+  const templatesEnabled = extensionsConfig.templates;
+  const botVerificationEnabled = extensionsConfig.botVerification;
 
   const canCreatePages =
     newPageLinkEnabled &&
@@ -1127,7 +1129,9 @@ export default function App() {
       if (isBlocked) setStatusNotice(msg.blockedAccountNotice);
       return;
     }
-    const slug = await createWikiPage(user, title, content, summary, language);
+    const slug = await createWikiPage(user, title, content, summary, language, {
+      skipAutoBotCheck: !botVerificationEnabled,
+    });
     navigateToSlug(slug);
   };
 
@@ -2029,6 +2033,7 @@ export default function App() {
               msg={msg}
               pagesBySlug={pagesBySlug}
               categoriesEnabled={categoriesEnabled}
+              templatesEnabled={templatesEnabled}
               canCreateMissingPages={canCreatePages}
               onSave={handleCreateSave}
               onCancel={() => navigateToSlug(null)}
@@ -2046,6 +2051,7 @@ export default function App() {
               onlyPrivacyMode={!userPageFullEnabled}
               requestedTab={requestedUserTab}
               categoriesEnabled={categoriesEnabled}
+              templatesEnabled={templatesEnabled}
               canCreateMissingPages={canCreatePages}
               activeLang={urlLangState.lang}
               msg={msg}
@@ -2067,6 +2073,8 @@ export default function App() {
               pages={pages}
               pagesBySlug={pagesBySlug}
               categoriesEnabled={categoriesEnabled}
+              templatesEnabled={templatesEnabled}
+              botVerificationEnabled={botVerificationEnabled}
               msg={msg}
               onNavigateSlug={navigateToSlug}
               onCreateMissingPage={startCreatePage}
@@ -2531,6 +2539,7 @@ export default function App() {
                 pageTitle={selectedPage.title}
                 totalArticlesCount={pages.length}
                 categoriesEnabled={categoriesEnabled}
+                templatesEnabled={templatesEnabled}
                 canCreateMissingPages={canCreatePages}
                 onNavigateSlug={navigateToSlug}
                 onCreateMissingPage={(missingTitle) =>
@@ -2585,6 +2594,7 @@ export default function App() {
                 existingPage={selectedPage}
                 pagesBySlug={pagesBySlug}
                 categoriesEnabled={categoriesEnabled}
+                templatesEnabled={templatesEnabled}
                 canCreateMissingPages={canCreatePages}
                 onSave={handleEditSave}
                 onCancel={() => setMode('read')}
@@ -2633,6 +2643,7 @@ export default function App() {
                 pagesBySlug={pagesBySlug}
                 canRestore={canEditSelected}
                 categoriesEnabled={categoriesEnabled}
+                templatesEnabled={templatesEnabled}
                 canCreateMissingPages={canCreatePages}
                 onRestore={handleRestoreRevision}
                 onNavigateSlug={navigateToSlug}

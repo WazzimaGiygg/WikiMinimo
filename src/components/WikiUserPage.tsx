@@ -34,6 +34,7 @@ interface WikiUserPageProps {
   onlyPrivacyMode?: boolean;
   requestedTab?: UserTab;
   categoriesEnabled?: boolean;
+  templatesEnabled?: boolean;
   canCreateMissingPages?: boolean;
   activeLang: string;
   msg: TranslationMessages;
@@ -83,6 +84,7 @@ export function WikiUserPage({
   onlyPrivacyMode = false,
   requestedTab,
   categoriesEnabled = true,
+  templatesEnabled = true,
   canCreateMissingPages = true,
   activeLang,
   msg,
@@ -522,6 +524,7 @@ export function WikiUserPage({
               pagesBySlug={pagesBySlug}
               currentLang={activeLang}
               categoriesEnabled={categoriesEnabled}
+              templatesEnabled={templatesEnabled}
               canCreateMissingPages={canCreateMissingPages}
               onNavigateSlug={onNavigateSlug}
               onCreateMissingPage={onCreateMissingPage}
@@ -601,6 +604,7 @@ export function WikiUserPage({
                         pagesBySlug={pagesBySlug}
                         currentLang={activeLang}
                         categoriesEnabled={categoriesEnabled}
+                        templatesEnabled={templatesEnabled}
                         canCreateMissingPages={canCreateMissingPages}
                         onNavigateSlug={onNavigateSlug}
                         onCreateMissingPage={onCreateMissingPage}

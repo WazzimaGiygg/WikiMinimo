@@ -29,6 +29,7 @@ interface WikiEditorProps {
   existingPage?: WikiPage | null;
   pagesBySlug: Map<string, WikiPage>;
   categoriesEnabled?: boolean;
+  templatesEnabled?: boolean;
   canCreateMissingPages?: boolean;
   onSave: (
     title: string,
@@ -51,6 +52,7 @@ export function WikiEditor({
   existingPage,
   pagesBySlug,
   categoriesEnabled = true,
+  templatesEnabled = true,
   canCreateMissingPages = true,
   onSave,
   onCancel,
@@ -387,20 +389,22 @@ export function WikiEditor({
               >
                 {msg.imageBtn}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowImageForm(false);
-                  setShowTemplatesPanel((prev) => !prev);
-                }}
-                className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
-                  showTemplatesPanel
-                    ? 'bg-[#EAECF0] font-semibold text-[#202122]'
-                    : 'text-[#3366CC] hover:bg-[#EAECF0]'
-                }`}
-              >
-                {msg.templatesBtn}
-              </button>
+              {templatesEnabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowImageForm(false);
+                    setShowTemplatesPanel((prev) => !prev);
+                  }}
+                  className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                    showTemplatesPanel
+                      ? 'bg-[#EAECF0] font-semibold text-[#202122]'
+                      : 'text-[#3366CC] hover:bg-[#EAECF0]'
+                  }`}
+                >
+                  {msg.templatesBtn}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => insertSnippet('\n- ', '', 'Item da lista')}
@@ -419,7 +423,7 @@ export function WikiEditor({
           )}
         </div>
 
-        {activeTab === 'write' && showTemplatesPanel && (
+        {activeTab === 'write' && templatesEnabled && showTemplatesPanel && (
           <div className="border-b border-[#EAECF0] bg-[#F8F9FA] px-3.5 py-3 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -592,6 +596,7 @@ export function WikiEditor({
                 pageTitle={title}
                 totalArticlesCount={pagesBySlug.size}
                 categoriesEnabled={categoriesEnabled}
+                templatesEnabled={templatesEnabled}
                 canCreateMissingPages={canCreateMissingPages}
                 onNavigateSlug={onNavigateSlug}
                 onCreateMissingPage={onCreateMissingPage}

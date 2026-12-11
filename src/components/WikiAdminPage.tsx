@@ -116,6 +116,15 @@ export function WikiAdminPage({
   >([]);
   const [checksLoading, setChecksLoading] = useState(true);
 
+  const templatesEnabled = extensionsConfig.templates;
+  const botVerificationEnabled = extensionsConfig.botVerification;
+
+  useEffect(() => {
+    if (activeTab === 'bot-check' && !botVerificationEnabled) {
+      setActiveTab('general');
+    }
+  }, [activeTab, botVerificationEnabled]);
+
   useEffect(() => {
     setSiteSubtitle(wikiConfig.siteSubtitle);
     setWelcomeNotice(wikiConfig.welcomeNotice);
@@ -478,20 +487,22 @@ export function WikiAdminPage({
           >
             Verificação de Contas (Fantoches)
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('bot-check');
-              setAdminError(null);
-            }}
-            className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-              activeTab === 'bot-check'
-                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
-            }`}
-          >
-            Verificação por Bots
-          </button>
+          {botVerificationEnabled && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('bot-check');
+                setAdminError(null);
+              }}
+              className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'bot-check'
+                  ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
+                  : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+              }`}
+            >
+              Verificação por Bots
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -556,11 +567,13 @@ export function WikiAdminPage({
           onNotify={(msg) => setAdminStatus(msg)}
           onError={(msg) => setAdminError(msg || null)}
         />
-      ) : activeTab === 'bot-check' ? (
+      ) : activeTab === 'bot-check' && botVerificationEnabled ? (
         <WikiBotVerification
           user={user}
           pages={pages}
           isBlocked={isBlocked}
+          botVerificationEnabled={botVerificationEnabled}
+          templatesEnabled={templatesEnabled}
           onNavigateSlug={onNavigateSlug}
           onNotify={(statusMsg) => setAdminStatus(statusMsg)}
           onError={(errMsg) => setAdminError(errMsg || null)}
@@ -574,6 +587,8 @@ export function WikiAdminPage({
           pages={pages}
           pagesBySlug={pagesBySlug}
           categoriesEnabled={categoriesEnabled}
+          templatesEnabled={templatesEnabled}
+          botVerificationEnabled={botVerificationEnabled}
           msg={effectiveMsg}
           onNavigateSlug={onNavigateSlug}
           onCreateMissingPage={

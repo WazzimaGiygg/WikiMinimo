@@ -44,6 +44,8 @@ interface WikiEnglishImporterProps {
   pages: WikiPage[];
   pagesBySlug: Map<string, WikiPage>;
   categoriesEnabled: boolean;
+  templatesEnabled?: boolean;
+  botVerificationEnabled?: boolean;
   msg: TranslationMessages;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string, category?: string, lang?: string) => void;
@@ -88,6 +90,8 @@ export function WikiEnglishImporter({
   activeLang,
   pagesBySlug,
   categoriesEnabled,
+  templatesEnabled = true,
+  botVerificationEnabled = true,
   msg,
   onNavigateSlug,
   onCreateMissingPage,
@@ -350,7 +354,8 @@ export function WikiEnglishImporter({
         payload.title,
         payload.content,
         payload.summary,
-        chosenLang
+        chosenLang,
+        { skipAutoBotCheck: !botVerificationEnabled }
       );
       const text = `Artigo "${payload.title}" importado para o idioma ${chosenLang} e salvo no banco de dados com fontes.`;
       setSuccessBanner({ message: text, slug: createdSlug });
@@ -404,7 +409,8 @@ export function WikiEnglishImporter({
             payload.title,
             payload.content,
             payload.summary,
-            chosenLang
+            chosenLang,
+            { skipAutoBotCheck: !botVerificationEnabled }
           );
           importedCount += 1;
           lastSlug = slug;
@@ -543,7 +549,8 @@ export function WikiEnglishImporter({
           chosenLang
         ),
         draft.summary.trim() || `Imported article (${chosenLang} · ${draft.publisher})`,
-        chosenLang
+        chosenLang,
+        { skipAutoBotCheck: !botVerificationEnabled }
       );
       const notice = `Artigo "${titleCheck.sanitized.trim()}" publicado em versão Wiki (${chosenLang}) no banco de dados.`;
       setSuccessBanner({ message: notice, slug: createdSlug });
@@ -1067,6 +1074,7 @@ export function WikiEnglishImporter({
                   pagesBySlug={pagesBySlug}
                   currentLang={draft.language}
                   categoriesEnabled={categoriesEnabled}
+                  templatesEnabled={templatesEnabled}
                   canCreateMissingPages={canCreatePages}
                   onNavigateSlug={onNavigateSlug}
                   onCreateMissingPage={(t) =>

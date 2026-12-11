@@ -86,6 +86,20 @@ const EXTENSION_ITEMS: ExtensionItemMeta[] = [
     description:
       'Exibe o campo de pesquisa na barra lateral esquerda para filtrar artigos.',
   },
+  {
+    key: 'templates',
+    label: 'Predefinições',
+    description:
+      'Ativa o sistema de predefinições estilo Wikipédia ({{Info}}, {{Esboço}}, {{Carece de fontes}}, {{Citação}}, {{Navbox}}, transclusão de Predefinição:... e o botão {{ }} no editor).',
+    note: 'Quando desativada, o seletor de predefinições é ocultado no editor e chamadas {{...}} são exibidas apenas como texto.',
+  },
+  {
+    key: 'botVerification',
+    label: 'Bots de verificação automática',
+    description:
+      'Ativa os bots automáticos (FonteBot, EsbocoBot, EstiloBot e SegurancaBot) na criação de artigos e a aba "Verificação por Bots" na administração.',
+    note: 'Quando desativada, novos artigos não recebem verificação automática nem notificações na discussão do criador.',
+  },
 ];
 
 const NON_DISABLEABLE_LGPD_ITEMS = [
@@ -134,6 +148,8 @@ export function WikiExtensionsPanel({
     sidebarLanguagesList: extensionsConfig.sidebarLanguagesList,
     navigationMenu: extensionsConfig.navigationMenu,
     searchBox: extensionsConfig.searchBox,
+    templates: extensionsConfig.templates,
+    botVerification: extensionsConfig.botVerification,
   });
   const [saving, setSaving] = useState(false);
 
@@ -149,6 +165,8 @@ export function WikiExtensionsPanel({
       sidebarLanguagesList: extensionsConfig.sidebarLanguagesList,
       navigationMenu: extensionsConfig.navigationMenu,
       searchBox: extensionsConfig.searchBox,
+      templates: extensionsConfig.templates,
+      botVerification: extensionsConfig.botVerification,
     });
   }, [extensionsConfig]);
 
@@ -173,6 +191,8 @@ export function WikiExtensionsPanel({
       sidebarLanguagesList: true,
       navigationMenu: true,
       searchBox: true,
+      templates: true,
+      botVerification: true,
     });
   };
 

@@ -140,7 +140,9 @@ export type WikiExtensionKey =
   | 'sidebarPagesList'
   | 'sidebarLanguagesList'
   | 'navigationMenu'
-  | 'searchBox';
+  | 'searchBox'
+  | 'templates'
+  | 'botVerification';
 
 export interface WikiExtensionsConfig {
   categories: boolean;
@@ -153,6 +155,8 @@ export interface WikiExtensionsConfig {
   sidebarLanguagesList: boolean;
   navigationMenu: boolean;
   searchBox: boolean;
+  templates: boolean;
+  botVerification: boolean;
   updatedBy: string;
   updatedByName: string;
   updatedAt: Timestamp | null;

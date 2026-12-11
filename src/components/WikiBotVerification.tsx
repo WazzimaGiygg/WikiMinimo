@@ -19,6 +19,8 @@ interface WikiBotVerificationProps {
   user: User;
   pages: WikiPage[];
   isBlocked?: boolean;
+  botVerificationEnabled?: boolean;
+  templatesEnabled?: boolean;
   onNavigateSlug: (slug: string) => void;
   onNotify: (message: string) => void;
   onError: (message: string) => void;
@@ -30,6 +32,8 @@ export function WikiBotVerification({
   user,
   pages,
   isBlocked = false,
+  botVerificationEnabled = true,
+  templatesEnabled = true,
   onNavigateSlug,
   onNotify,
   onError,
@@ -107,6 +111,12 @@ export function WikiBotVerification({
   };
 
   const handleRunAllBots = async () => {
+    if (!botVerificationEnabled) {
+      onError(
+        'A extensão "Bots de verificação automática" está desativada em Administração -> Extensões.'
+      );
+      return;
+    }
     if (isBlocked) {
       onError('Sua conta está bloqueada temporariamente para ações editoriais.');
       return;
@@ -149,6 +159,12 @@ export function WikiBotVerification({
   };
 
   const handleRunSinglePage = async (page: WikiPage) => {
+    if (!botVerificationEnabled) {
+      onError(
+        'A extensão "Bots de verificação automática" está desativada em Administração -> Extensões.'
+      );
+      return;
+    }
     if (isBlocked) {
       onError('Sua conta está bloqueada temporariamente para ações editoriais.');
       return;
@@ -286,7 +302,12 @@ export function WikiBotVerification({
 
           <button
             type="button"
-            disabled={runningBatch || selectedBotIds.length === 0 || isBlocked}
+            disabled={
+              runningBatch ||
+              selectedBotIds.length === 0 ||
+              isBlocked ||
+              !botVerificationEnabled
+            }
             onClick={() => void handleRunAllBots()}
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
@@ -302,6 +323,12 @@ export function WikiBotVerification({
             </span>
           </button>
         </div>
+
+        {!templatesEnabled && (
+          <div className="border border-[#B45309]/40 bg-[#FEF6E7] px-4 py-2.5 text-xs text-[#202122]">
+            A extensão <strong>Predefinições</strong> está desativada no momento. As marcações inseridas pelos bots aparecerão apenas como código simples até que a extensão seja reativada.
+          </div>
+        )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="border border-[#EAECF0] bg-[#F8F9FA] p-3">

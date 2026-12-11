@@ -398,6 +398,7 @@ export interface ParseWikiOptions {
   pageTitle?: string;
   totalArticlesCount?: number;
   lang?: string;
+  templatesEnabled?: boolean;
 }
 
 function countBraceDelta(line: string): number {
@@ -419,7 +420,10 @@ export function parseWikiContent(
   options: ParseWikiOptions = {}
 ): ParsedWikiDocument {
   const categories = extractCategories(content);
-  const resolvedSource = resolveMagicWords(content, options);
+  const resolvedSource =
+    options.templatesEnabled === false
+      ? content
+      : resolveMagicWords(content, options);
   const rawLines = resolvedSource.replace(/\r\n/g, '\n').split('\n');
   const lines: string[] = [];
   let inFenced = false;

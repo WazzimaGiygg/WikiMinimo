@@ -302,6 +302,14 @@
           "type": "boolean",
           "description": "Enables the search input box in the left sidebar."
         },
+        "templates": {
+          "type": "boolean",
+          "description": "Enables Wikipedia-style templates ({{Info}}, {{Esboço}}, {{Carece de fontes}}, etc.), transclusion, and the editor templates picker."
+        },
+        "botVerification": {
+          "type": "boolean",
+          "description": "Enables automated verification bots on article creation and the bot verification admin panel."
+        },
         "updatedBy": {
           "type": "string",
           "minLength": 1,
@@ -332,6 +340,8 @@
         "sidebarLanguagesList",
         "navigationMenu",
         "searchBox",
+        "templates",
+        "botVerification",
         "updatedBy",
         "updatedByName",
         "updatedAt"

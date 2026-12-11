@@ -220,12 +220,14 @@ service cloud.firestore {
           'categories', 'newPageLink', 'randomArticleLink', 'recentArticlesLink',
           'userPageLink', 'sidebarCategoriesList', 'sidebarPagesList',
           'sidebarLanguagesList', 'navigationMenu', 'searchBox',
+          'templates', 'botVerification',
           'updatedBy', 'updatedByName', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'categories', 'newPageLink', 'randomArticleLink', 'recentArticlesLink',
           'userPageLink', 'sidebarCategoriesList', 'sidebarPagesList',
           'sidebarLanguagesList', 'navigationMenu', 'searchBox',
+          'templates', 'botVerification',
           'updatedBy', 'updatedByName', 'updatedAt'
         ])
         && data.categories is bool
@@ -238,6 +240,8 @@ service cloud.firestore {
         && data.sidebarLanguagesList is bool
         && data.navigationMenu is bool
         && data.searchBox is bool
+        && data.templates is bool
+        && data.botVerification is bool
         && data.updatedBy is string && isValidId(data.updatedBy)
         && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
         && data.updatedAt is timestamp;
@@ -495,6 +499,7 @@ service cloud.firestore {
           'categories', 'newPageLink', 'randomArticleLink', 'recentArticlesLink',
           'userPageLink', 'sidebarCategoriesList', 'sidebarPagesList',
           'sidebarLanguagesList', 'navigationMenu', 'searchBox',
+          'templates', 'botVerification',
           'updatedBy', 'updatedByName', 'updatedAt'
         ]);
       allow delete: if false;

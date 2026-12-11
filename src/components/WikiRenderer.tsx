@@ -35,6 +35,7 @@ interface WikiRendererProps {
   totalArticlesCount?: number;
   transclusionDepth?: number;
   categoriesEnabled?: boolean;
+  templatesEnabled?: boolean;
   canCreateMissingPages?: boolean;
   onNavigateSlug: (slug: string) => void;
   onCreateMissingPage: (title: string) => void;
@@ -221,6 +222,7 @@ export function WikiRenderer({
   totalArticlesCount,
   transclusionDepth = 0,
   categoriesEnabled = true,
+  templatesEnabled = true,
   canCreateMissingPages = true,
   onNavigateSlug,
   onCreateMissingPage,
@@ -236,8 +238,9 @@ export function WikiRenderer({
         pageTitle,
         totalArticlesCount: totalArticlesCount ?? pagesBySlug.size,
         lang: currentLang,
+        templatesEnabled,
       }),
-    [content, pageTitle, totalArticlesCount, pagesBySlug.size, currentLang]
+    [content, pageTitle, totalArticlesCount, pagesBySlug.size, currentLang, templatesEnabled]
   );
   const [addingCat, setAddingCat] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -430,6 +433,9 @@ export function WikiRenderer({
         case 'wikilink':
           return renderWikiLinkButton(token.target, token.label, idx);
         case 'template': {
+          if (!templatesEnabled) {
+            return <Fragment key={idx}>{token.raw}</Fragment>;
+          }
           const model = resolveBuiltInTemplate(token.parsed, currentLang);
           if (model?.kind === 'citation') {
             return <Fragment key={idx}>{renderTemplateCitation(model, true)}</Fragment>;
@@ -462,6 +468,13 @@ export function WikiRenderer({
     parsed: ParsedTemplateCall,
     key: number
   ): React.ReactNode => {
+    if (!templatesEnabled) {
+      return (
+        <p key={key} className="font-mono text-xs text-[#54595D] whitespace-pre-wrap">
+          {parsed.raw}
+        </p>
+      );
+    }
     const model = resolveBuiltInTemplate(parsed, currentLang);
 
     if (!model) {
@@ -492,6 +505,7 @@ export function WikiRenderer({
                 totalArticlesCount={totalArticlesCount ?? pagesBySlug.size}
                 transclusionDepth={transclusionDepth + 1}
                 categoriesEnabled={false}
+                templatesEnabled={templatesEnabled}
                 canCreateMissingPages={canCreateMissingPages}
                 onNavigateSlug={onNavigateSlug}
                 onCreateMissingPage={onCreateMissingPage}

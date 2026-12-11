@@ -77,6 +77,8 @@ export const DEFAULT_WIKI_EXTENSIONS: WikiExtensionsConfig = {
   sidebarLanguagesList: true,
   navigationMenu: true,
   searchBox: true,
+  templates: true,
+  botVerification: true,
   updatedBy: '',
   updatedByName: '',
   updatedAt: null,
@@ -1351,6 +1353,12 @@ function parseWikiExtensionsData(
       typeof data.navigationMenu === 'boolean' ? data.navigationMenu : true,
     searchBox:
       typeof data.searchBox === 'boolean' ? data.searchBox : true,
+    templates:
+      typeof data.templates === 'boolean' ? data.templates : true,
+    botVerification:
+      typeof data.botVerification === 'boolean'
+        ? data.botVerification
+        : true,
     updatedBy: String(data.updatedBy ?? ''),
     updatedByName: String(data.updatedByName ?? ''),
     updatedAt: (data.updatedAt as Timestamp | null) ?? null,
@@ -1443,6 +1451,8 @@ export async function saveWikiExtensions(
       sidebarLanguagesList: Boolean(flags.sidebarLanguagesList),
       navigationMenu: Boolean(flags.navigationMenu),
       searchBox: Boolean(flags.searchBox),
+      templates: Boolean(flags.templates),
+      botVerification: Boolean(flags.botVerification),
       updatedBy: actor.uid,
       updatedByName,
       updatedAt: serverTimestamp(),
