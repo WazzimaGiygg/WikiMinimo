@@ -28,6 +28,7 @@ import type {
 } from '../types/wiki';
 import { getMessages, type TranslationMessages } from '../lib/i18n';
 import { WikiAccountVerification } from './WikiAccountVerification';
+import { WikiBotVerification } from './WikiBotVerification';
 import { WikiEnglishImporter } from './WikiEnglishImporter';
 import { WikiExtensionsPanel } from './WikiExtensionsPanel';
 
@@ -107,7 +108,7 @@ export function WikiAdminPage({
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    'general' | 'extensions' | 'account-check' | 'import-en'
+    'general' | 'extensions' | 'account-check' | 'bot-check' | 'import-en'
   >('general');
   const [accountChecks, setAccountChecks] = useState<AccountCheckRecord[]>([]);
   const [sockpuppetCases, setSockpuppetCases] = useState<
@@ -480,6 +481,20 @@ export function WikiAdminPage({
           <button
             type="button"
             onClick={() => {
+              setActiveTab('bot-check');
+              setAdminError(null);
+            }}
+            className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'bot-check'
+                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
+                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+            }`}
+          >
+            Verificação por Bots
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab('import-en');
               setAdminError(null);
             }}
@@ -540,6 +555,15 @@ export function WikiAdminPage({
           onNavigateSlug={onNavigateSlug}
           onNotify={(msg) => setAdminStatus(msg)}
           onError={(msg) => setAdminError(msg || null)}
+        />
+      ) : activeTab === 'bot-check' ? (
+        <WikiBotVerification
+          user={user}
+          pages={pages}
+          isBlocked={isBlocked}
+          onNavigateSlug={onNavigateSlug}
+          onNotify={(statusMsg) => setAdminStatus(statusMsg)}
+          onError={(errMsg) => setAdminError(errMsg || null)}
         />
       ) : activeTab === 'import-en' ? (
         <WikiEnglishImporter

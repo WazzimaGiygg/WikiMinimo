@@ -10,6 +10,7 @@ import {
   doc,
   getDoc,
   getDocFromServer,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -29,6 +30,14 @@ import {
   OperationType,
 } from './firebase';
 import { buildDeterministicCaseId } from './sockpuppetCheck';
+import {
+  BOT_ACTOR_DISPLAY_NAME,
+  buildBotTalkNotificationPayload,
+  hasExistingBotTalkNotification,
+  inspectArticleWithBots,
+  prependBotTemplatesToContent,
+  type WikiBotRuleId,
+} from './wikiBots';
 import { sanitizeRestrictedLinksInText } from './wikimediaNetwork';
 import { buildWikiPageSlug } from './wikiParser';
 import type {
@@ -1606,7 +1615,8 @@ export async function seedFirstWikiArticle(user: User): Promise<boolean> {
       FIRST_ARTICLE_TITLE,
       FIRST_ARTICLE_CONTENT,
       FIRST_ARTICLE_SUMMARY,
-      'PT'
+      'PT',
+      { skipAutoBotCheck: true }
     );
     return true;
   } catch (error) {
@@ -1617,12 +1627,325 @@ export async function seedFirstWikiArticle(user: User): Promise<boolean> {
   }
 }
 
+export interface BotPageExecutionResult {
+  slug: string;
+  title: string;
+  authorId: string;
+  authorName: string;
+  status: 'clean' | 'updated' | 'skipped-duplicate' | 'error';
+  findingsCount: number;
+  addedTemplates: string[];
+  skippedPageTemplates: string[];
+  talkNotified: boolean;
+  skippedTalkDuplicate: boolean;
+  errorMessage?: string;
+}
+
+export interface BotBatchExecutionResult {
+  scannedCount: number;
+  cleanCount: number;
+  updatedPagesCount: number;
+  notifiedTalksCount: number;
+  skippedDuplicatesCount: number;
+  errorCount: number;
+  results: BotPageExecutionResult[];
+}
+
+export async function fetchUserTalkMessagesOnce(
+  targetUserId: string
+): Promise<TalkMessage[]> {
+  if (!targetUserId) return [];
+  const path = `user_talks/${targetUserId}/messages`;
+  const talkQuery = query(
+    collection(db, 'user_talks', targetUserId, 'messages'),
+    where('isVisible', '==', true)
+  );
+  try {
+    const snapshot = await getDocs(talkQuery);
+    return snapshot.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        targetUserId: String(data.targetUserId ?? targetUserId),
+        authorId: String(data.authorId ?? ''),
+        authorName: String(data.authorName ?? 'Colaborador'),
+        topic: String(data.topic ?? ''),
+        body: String(data.body ?? ''),
+        isVisible: Boolean(data.isVisible),
+        messageType:
+          data.messageType === 'decision' ? 'decision' : 'comment',
+        createdAt: data.createdAt ?? null,
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function runBotVerificationForPage(params: {
+  actor: User;
+  page: WikiPage;
+  existingTalkMessages?: TalkMessage[];
+  selectedBotIds?: WikiBotRuleId[];
+}): Promise<BotPageExecutionResult> {
+  const { actor, page, existingTalkMessages, selectedBotIds } = params;
+  const inspection = inspectArticleWithBots(page, selectedBotIds);
+
+  if (inspection.findings.length === 0) {
+    return {
+      slug: page.slug,
+      title: page.title,
+      authorId: page.authorId,
+      authorName: page.authorName,
+      status: 'clean',
+      findingsCount: 0,
+      addedTemplates: [],
+      skippedPageTemplates: [],
+      talkNotified: false,
+      skippedTalkDuplicate: false,
+    };
+  }
+
+  const templatesToAdd = inspection.missingTemplates;
+  const skippedPageTemplates = inspection.alreadyTaggedFindings.map(
+    (f) => f.templateMarkup
+  );
+
+  const talkMessages =
+    existingTalkMessages !== undefined
+      ? existingTalkMessages
+      : page.authorId
+        ? await fetchUserTalkMessagesOnce(page.authorId)
+        : [];
+
+  const talkAlreadyExists = page.authorId
+    ? hasExistingBotTalkNotification(talkMessages, page)
+    : true;
+
+  // Deduplication rule:
+  // If notifications/templates already exist on the article page (templatesToAdd === 0)
+  // AND/OR on the creator's talk page, never insert duplicates.
+  const shouldUpdatePage = templatesToAdd.length > 0;
+  const shouldNotifyTalk =
+    Boolean(page.authorId) && !talkAlreadyExists && templatesToAdd.length > 0;
+
+  if (!shouldUpdatePage && !shouldNotifyTalk) {
+    return {
+      slug: page.slug,
+      title: page.title,
+      authorId: page.authorId,
+      authorName: page.authorName,
+      status: 'skipped-duplicate',
+      findingsCount: inspection.findings.length,
+      addedTemplates: [],
+      skippedPageTemplates,
+      talkNotified: false,
+      skippedTalkDuplicate: talkAlreadyExists,
+    };
+  }
+
+  const botName = clampString(BOT_ACTOR_DISPLAY_NAME, BLUEPRINT_LIMITS.DISPLAY_NAME_MAX);
+  const batch = writeBatch(db);
+  let nextContent = page.content;
+
+  if (shouldUpdatePage) {
+    nextContent = prependBotTemplatesToContent(
+      page.content,
+      templatesToAdd
+    ).slice(0, BLUEPRINT_LIMITS.CONTENT_MAX);
+    const addedList = templatesToAdd.map((f) => f.templateMarkup);
+    const botSummary = clampString(
+      `Verificação automática (${templatesToAdd.map((f) => f.botName).join(', ')}): ${addedList.join(' ')}`,
+      BLUEPRINT_LIMITS.SUMMARY_MAX
+    );
+    const nextVersion = page.version + 1;
+    const language = normalizeLanguageCode(page.language ?? 'PT');
+    const pageRef = doc(db, 'pages', page.slug);
+    const revisionRef = doc(
+      db,
+      'pages',
+      page.slug,
+      'revisions',
+      `v${nextVersion}`
+    );
+    const editLogId = `${page.slug}_v${nextVersion}`.slice(
+      0,
+      BLUEPRINT_LIMITS.ID_MAX
+    );
+    const userEditRef = doc(db, 'users', actor.uid, 'edits', editLogId);
+
+    batch.update(pageRef, {
+      title: page.title,
+      content: nextContent,
+      summary: botSummary,
+      language,
+      lastEditorId: actor.uid,
+      lastEditorName: botName,
+      version: nextVersion,
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.set(revisionRef, {
+      pageId: page.slug,
+      version: nextVersion,
+      title: page.title,
+      content: nextContent,
+      summary: botSummary,
+      editorId: actor.uid,
+      editorName: botName,
+      isPublished: true,
+      createdAt: serverTimestamp(),
+    });
+
+    batch.set(userEditRef, {
+      uid: actor.uid,
+      pageId: page.slug,
+      pageTitle: page.title,
+      version: nextVersion,
+      summary: botSummary,
+      action: 'edit',
+      language,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  if (shouldNotifyTalk && page.authorId) {
+    const payload = buildBotTalkNotificationPayload(page, templatesToAdd);
+    const talkRef = doc(
+      db,
+      'user_talks',
+      page.authorId,
+      'messages',
+      payload.messageId
+    );
+    batch.set(talkRef, {
+      targetUserId: page.authorId,
+      authorId: actor.uid,
+      authorName: botName,
+      topic: clampString(payload.topic, BLUEPRINT_LIMITS.TALK_TOPIC_MAX),
+      body: payload.body.slice(0, BLUEPRINT_LIMITS.TALK_BODY_MAX),
+      isVisible: true,
+      messageType: 'comment',
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+    return {
+      slug: page.slug,
+      title: page.title,
+      authorId: page.authorId,
+      authorName: page.authorName,
+      status: 'updated',
+      findingsCount: inspection.findings.length,
+      addedTemplates: templatesToAdd.map((f) => f.templateMarkup),
+      skippedPageTemplates,
+      talkNotified: shouldNotifyTalk,
+      skippedTalkDuplicate: talkAlreadyExists,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `pages/${page.slug}`);
+  }
+}
+
+export async function runBatchBotVerification(params: {
+  actor: User;
+  pages: WikiPage[];
+  selectedBotIds?: WikiBotRuleId[];
+}): Promise<BotBatchExecutionResult> {
+  const { actor, pages, selectedBotIds } = params;
+  const talkCache = new Map<string, TalkMessage[]>();
+  const results: BotPageExecutionResult[] = [];
+
+  let cleanCount = 0;
+  let updatedPagesCount = 0;
+  let notifiedTalksCount = 0;
+  let skippedDuplicatesCount = 0;
+  let errorCount = 0;
+
+  for (const page of pages) {
+    try {
+      let existingTalkMessages: TalkMessage[] = [];
+      if (page.authorId) {
+        const cached = talkCache.get(page.authorId);
+        if (cached) {
+          existingTalkMessages = cached;
+        } else {
+          existingTalkMessages = await fetchUserTalkMessagesOnce(page.authorId);
+          talkCache.set(page.authorId, existingTalkMessages);
+        }
+      }
+
+      const res = await runBotVerificationForPage({
+        actor,
+        page,
+        existingTalkMessages,
+        selectedBotIds,
+      });
+
+      if (res.talkNotified && page.authorId) {
+        const list = talkCache.get(page.authorId) ?? [];
+        const payload = buildBotTalkNotificationPayload(page, []);
+        list.push({
+          id: payload.messageId,
+          targetUserId: page.authorId,
+          authorId: actor.uid,
+          authorName: BOT_ACTOR_DISPLAY_NAME,
+          topic: payload.topic,
+          body: payload.body,
+          isVisible: true,
+          messageType: 'comment',
+          createdAt: null,
+        });
+        talkCache.set(page.authorId, list);
+      }
+
+      results.push(res);
+      if (res.status === 'clean') cleanCount += 1;
+      else if (res.status === 'updated') {
+        if (res.addedTemplates.length > 0) updatedPagesCount += 1;
+        if (res.talkNotified) notifiedTalksCount += 1;
+      } else if (res.status === 'skipped-duplicate') {
+        skippedDuplicatesCount += 1;
+      }
+    } catch (err) {
+      errorCount += 1;
+      results.push({
+        slug: page.slug,
+        title: page.title,
+        authorId: page.authorId,
+        authorName: page.authorName,
+        status: 'error',
+        findingsCount: 0,
+        addedTemplates: [],
+        skippedPageTemplates: [],
+        talkNotified: false,
+        skippedTalkDuplicate: false,
+        errorMessage:
+          err instanceof Error ? err.message : 'Erro na verificação por bots.',
+      });
+    }
+  }
+
+  return {
+    scannedCount: pages.length,
+    cleanCount,
+    updatedPagesCount,
+    notifiedTalksCount,
+    skippedDuplicatesCount,
+    errorCount,
+    results,
+  };
+}
+
 export async function createWikiPage(
   user: User,
   rawTitle: string,
   rawContent: string,
   rawSummary: string,
-  rawLanguage = 'PT'
+  rawLanguage = 'PT',
+  options?: { skipAutoBotCheck?: boolean }
 ): Promise<string> {
   const title = clampString(rawTitle, BLUEPRINT_LIMITS.TITLE_MAX);
   const content = sanitizeRestrictedLinksInText(rawContent)
@@ -1710,10 +2033,39 @@ export async function createWikiPage(
 
   try {
     await batch.commit();
-    return slug;
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `pages/${slug}`);
   }
+
+  if (!options?.skipAutoBotCheck) {
+    try {
+      const createdPage: WikiPage = {
+        id: slug,
+        title,
+        slug,
+        content,
+        summary,
+        language,
+        authorId: user.uid,
+        authorName,
+        lastEditorId: user.uid,
+        lastEditorName: authorName,
+        version: 1,
+        isPublished: true,
+        isLocked: false,
+        createdAt: null,
+        updatedAt: null,
+      };
+      await runBotVerificationForPage({
+        actor: user,
+        page: createdPage,
+      });
+    } catch {
+      // Non-blocking: article creation succeeds even if post-create bot tagging fails
+    }
+  }
+
+  return slug;
 }
 
 export async function updateWikiPage(
