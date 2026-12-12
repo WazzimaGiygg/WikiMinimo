@@ -119,6 +119,7 @@ export interface TranslationMessages {
   templatesBtn: string;
   templatesPanelTitle: string;
   templatesCatNotices: string;
+  templatesCatInfoboxes: string;
   templatesCatBoxes: string;
   templatesCatHatnotes: string;
   templatesCatCitations: string;
@@ -310,7 +311,8 @@ const PT: TranslationMessages = {
   templatesBtn: '{{ }} Predefinições',
   templatesPanelTitle: 'Predefinições da Wiki (estilo Wikipédia)',
   templatesCatNotices: 'Avisos & Manutenção',
-  templatesCatBoxes: 'Infocaixas & Navbox',
+  templatesCatInfoboxes: 'Infocaixas (Infobox)',
+  templatesCatBoxes: 'Caixas & Formatação',
   templatesCatHatnotes: 'Remissivas & Notas',
   templatesCatCitations: 'Referências & Fontes',
   templatesCatAdmin: 'Administração',
@@ -509,7 +511,8 @@ const EN: TranslationMessages = {
   templatesBtn: '{{ }} Templates',
   templatesPanelTitle: 'Wiki Templates (Wikipedia presets)',
   templatesCatNotices: 'Notices & Cleanup',
-  templatesCatBoxes: 'Infobox & Navbox',
+  templatesCatInfoboxes: 'Infoboxes',
+  templatesCatBoxes: 'Boxes & Formatting',
   templatesCatHatnotes: 'Hatnotes',
   templatesCatCitations: 'Citations & Refs',
   templatesCatAdmin: 'Administration',
@@ -687,7 +690,8 @@ const ES: TranslationMessages = {
   templatesBtn: '{{ }} Plantillas',
   templatesPanelTitle: 'Plantillas de Wiki (estilo Wikipedia)',
   templatesCatNotices: 'Avisos y mantenimiento',
-  templatesCatBoxes: 'Infobox y Navbox',
+  templatesCatInfoboxes: 'Infocaixas (Infobox)',
+  templatesCatBoxes: 'Cajas y formato',
   templatesCatHatnotes: 'Notas remissivas',
   templatesCatCitations: 'Citas y referencias',
   templatesCatAdmin: 'Administración',

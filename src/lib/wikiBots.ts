@@ -386,6 +386,21 @@ function detectCitationTemplates(templates: ParsedTemplateCall[]): boolean {
       n === 'citar jornal' ||
       n === 'cite journal' ||
       n === 'cite news' ||
+      n === 'citar video' ||
+      n === 'citar audiovisual' ||
+      n === 'cite av media' ||
+      n === 'citar legislacao' ||
+      n === 'citar lei' ||
+      n === 'cite act' ||
+      n === 'citar tese' ||
+      n === 'cite thesis' ||
+      n === 'citar conferencia' ||
+      n === 'cite conference' ||
+      n === 'citar enciclopedia' ||
+      n === 'cite encyclopedia' ||
+      n === 'citar noticia' ||
+      n === 'citar mapa' ||
+      n === 'cite map' ||
       n === 'citar'
     );
   });

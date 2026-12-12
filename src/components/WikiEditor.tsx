@@ -78,6 +78,7 @@ export function WikiEditor({
   const [templateCategory, setTemplateCategory] = useState<
     WikipediaTemplatePreset['category'] | 'local'
   >('notices');
+  const [templateSearch, setTemplateSearch] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [imageCaption, setImageCaption] = useState('');
   const [imageError, setImageError] = useState<string | null>(null);
@@ -101,6 +102,33 @@ export function WikiEditor({
     return items.sort((a, b) => a.title.localeCompare(b.title));
   }, [pagesBySlug]);
 
+  const filteredPresets = useMemo(() => {
+    const query = templateSearch.trim().toLowerCase();
+    if (query) {
+      return WIKIPEDIA_TEMPLATE_PRESETS.filter((preset) => {
+        return (
+          preset.name.toLowerCase().includes(query) ||
+          preset.syntax.toLowerCase().includes(query) ||
+          preset.descriptionPt.toLowerCase().includes(query) ||
+          preset.descriptionEn.toLowerCase().includes(query) ||
+          preset.snippetPt.toLowerCase().includes(query) ||
+          preset.snippetEn.toLowerCase().includes(query)
+        );
+      });
+    }
+    return WIKIPEDIA_TEMPLATE_PRESETS.filter(
+      (preset) => preset.category === templateCategory
+    );
+  }, [templateCategory, templateSearch]);
+
+  const filteredLocalTemplatePages = useMemo(() => {
+    const query = templateSearch.trim().toLowerCase();
+    if (!query) return localTemplatePages;
+    return localTemplatePages.filter((page) =>
+      page.title.toLowerCase().includes(query)
+    );
+  }, [localTemplatePages, templateSearch]);
+
   const insertRawTemplateBlock = (rawSnippet: string) => {
     const el = textareaRef.current;
     const start = el ? el.selectionStart : content.length;
@@ -111,6 +139,7 @@ export function WikiEditor({
     const updated = content.slice(0, start) + insertion + content.slice(end);
     setContent(updated.slice(0, BLUEPRINT_LIMITS.CONTENT_MAX));
     setShowTemplatesPanel(false);
+    setTemplateSearch('');
     requestAnimationFrame(() => {
       if (!el) return;
       el.focus();
@@ -434,19 +463,41 @@ export function WikiEditor({
                   {msg.templatesInsertHint}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowTemplatesPanel(false)}
-                className="px-2.5 py-1 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap cursor-pointer"
-              >
-                {msg.close}
-              </button>
+              <div className="flex items-center gap-2">
+                <input
+                  type="search"
+                  value={templateSearch}
+                  onChange={(e) => setTemplateSearch(e.target.value)}
+                  placeholder={
+                    language.toUpperCase() === 'EN'
+                      ? 'Filter templates...'
+                      : 'Filtrar predefinições...'
+                  }
+                  aria-label={
+                    language.toUpperCase() === 'EN'
+                      ? 'Filter templates'
+                      : 'Filtrar predefinições'
+                  }
+                  className="border border-[#A2A9B1] bg-white px-2.5 py-1 text-xs text-[#202122] focus:outline-none focus:border-[#3366CC] w-44 sm:w-56"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowTemplatesPanel(false);
+                    setTemplateSearch('');
+                  }}
+                  className="px-2.5 py-1 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] whitespace-nowrap cursor-pointer"
+                >
+                  {msg.close}
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1 border-b border-[#EAECF0] pb-2">
               {(
                 [
                   ['notices', msg.templatesCatNotices],
+                  ['infoboxes', msg.templatesCatInfoboxes],
                   ['boxes', msg.templatesCatBoxes],
                   ['hatnotes', msg.templatesCatHatnotes],
                   ['citations', msg.templatesCatCitations],
@@ -458,9 +509,12 @@ export function WikiEditor({
                 <button
                   key={catKey}
                   type="button"
-                  onClick={() => setTemplateCategory(catKey)}
+                  onClick={() => {
+                    setTemplateSearch('');
+                    setTemplateCategory(catKey);
+                  }}
                   className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
-                    templateCategory === catKey
+                    templateCategory === catKey && !templateSearch.trim()
                       ? 'bg-white border border-[#A2A9B1] font-medium text-[#202122]'
                       : 'text-[#54595D] hover:text-[#202122]'
                   }`}
@@ -470,14 +524,14 @@ export function WikiEditor({
               ))}
             </div>
 
-            {templateCategory === 'local' ? (
-              localTemplatePages.length === 0 ? (
+            {templateCategory === 'local' && !templateSearch.trim() ? (
+              filteredLocalTemplatePages.length === 0 ? (
                 <p className="text-xs text-[#54595D] py-1">
                   {msg.templatesEmptyLocal}
                 </p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {localTemplatePages.map((tplPage) => {
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+                  {filteredLocalTemplatePages.map((tplPage) => {
                     const bareName = tplPage.title
                       .replace(/^(?:predefinição|predefinicao|template)\s*:\s*/i, '')
                       .trim();
@@ -499,11 +553,15 @@ export function WikiEditor({
                   })}
                 </div>
               )
+            ) : filteredPresets.length === 0 && filteredLocalTemplatePages.length === 0 ? (
+              <p className="text-xs text-[#54595D] py-1">
+                {language.toUpperCase() === 'EN'
+                  ? 'No matching templates found.'
+                  : 'Nenhuma predefinição encontrada para esta busca.'}
+              </p>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {WIKIPEDIA_TEMPLATE_PRESETS.filter(
-                  (preset) => preset.category === templateCategory
-                ).map((preset) => {
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+                {filteredPresets.map((preset) => {
                   const isEn = language.toUpperCase() === 'EN';
                   return (
                     <button
@@ -530,6 +588,27 @@ export function WikiEditor({
                     </button>
                   );
                 })}
+                {templateSearch.trim() &&
+                  filteredLocalTemplatePages.map((tplPage) => {
+                    const bareName = tplPage.title
+                      .replace(/^(?:predefinição|predefinicao|template)\s*:\s*/i, '')
+                      .trim();
+                    return (
+                      <button
+                        key={tplPage.id}
+                        type="button"
+                        onClick={() => insertRawTemplateBlock(`{{${bareName}}}`)}
+                        className="text-left border border-[#EAECF0] bg-white hover:border-[#3366CC] p-2.5 transition-colors cursor-pointer"
+                      >
+                        <div className="font-mono text-xs font-semibold text-[#3366CC]">
+                          {`{{${bareName}}}`}
+                        </div>
+                        <div className="text-[11px] text-[#54595D] mt-0.5 truncate">
+                          {tplPage.title}
+                        </div>
+                      </button>
+                    );
+                  })}
               </div>
             )}
           </div>

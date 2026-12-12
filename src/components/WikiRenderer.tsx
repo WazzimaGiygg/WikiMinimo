@@ -335,6 +335,7 @@ export function WikiRenderer({
           <span>«{model.title}»</span>
         )}
         {model.publisher && <span className="italic">. {model.publisher}</span>}
+        {model.extra && <span> · {model.extra}</span>}
         {model.date && <span> ({model.date})</span>}
         <span>.</span>
       </>
@@ -474,6 +475,58 @@ export function WikiRenderer({
           if (model?.kind === 'inline-text') {
             return <Fragment key={idx}>{model.text}</Fragment>;
           }
+          if (model?.kind === 'anchor') {
+            return <span key={idx} id={model.id} className="scroll-mt-16" />;
+          }
+          if (model?.kind === 'inline-tag') {
+            return (
+              <sup
+                key={idx}
+                title={model.title}
+                className="text-[11px] font-sans font-normal text-[#3366CC] ml-0.5 select-none"
+              >
+                [<span className="italic">{model.label}</span>]
+              </sup>
+            );
+          }
+          if (model?.kind === 'inline-code') {
+            return (
+              <code
+                key={idx}
+                className="font-mono text-[0.875em] bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5 text-[#202122]"
+              >
+                {model.text}
+              </code>
+            );
+          }
+          if (model?.kind === 'ipa') {
+            return (
+              <span
+                key={idx}
+                className="font-mono text-xs text-[#202122] bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5"
+                title="Alfabeto Fonético Internacional"
+              >
+                /{model.transcription}/{model.label ? ` (${model.label})` : ''}
+              </span>
+            );
+          }
+          if (model?.kind === 'lang-span') {
+            return (
+              <span
+                key={idx}
+                lang={model.langCode}
+                className="italic text-[#202122]"
+              >
+                <span className="not-italic text-xs font-mono text-[#54595D] mr-1">
+                  [{model.langCode}]
+                </span>
+                {model.text}
+              </span>
+            );
+          }
+          if (model?.kind === 'clear') {
+            return <span key={idx} className="block clear-both" aria-hidden="true" />;
+          }
           const tplPageTarget = `Predefinição:${token.parsed.name}`;
           return renderWikiLinkButton(tplPageTarget, token.raw, idx);
         }
@@ -547,20 +600,52 @@ export function WikiRenderer({
     }
 
     switch (model.kind) {
-      case 'infobox':
+      case 'infobox': {
+        const headerBg =
+          model.headerTone === 'nature'
+            ? 'bg-[#E9F0E6]'
+            : model.headerTone === 'bio'
+              ? 'bg-[#EFECE4]'
+              : model.headerTone === 'geo'
+                ? 'bg-[#E8EFF6]'
+                : model.headerTone === 'science'
+                  ? 'bg-[#E6EEF2]'
+                  : model.headerTone === 'tech'
+                    ? 'bg-[#EAECEF]'
+                    : model.headerTone === 'culture'
+                      ? 'bg-[#EFEAF2]'
+                      : model.headerTone === 'sport'
+                        ? 'bg-[#E8F1EC]'
+                        : model.headerTone === 'institution'
+                          ? 'bg-[#ECEEE9]'
+                          : 'bg-[#EAECF0]';
+        const rows =
+          model.rows && model.rows.length > 0
+            ? model.rows
+            : model.fields.map((f) => ({
+                type: 'field' as const,
+                label: f.label,
+                value: f.value,
+              }));
+
         return (
           <aside
             key={key}
             aria-label={model.title}
             className="sm:float-right sm:w-72 sm:ml-6 mb-5 clear-right border border-[#A2A9B1] bg-[#F8F9FA] text-sm leading-snug"
           >
-            <div className="bg-[#EAECF0] px-3.5 py-2.5 text-center border-b border-[#A2A9B1]">
+            <div className={`${headerBg} px-3.5 py-2.5 text-center border-b border-[#A2A9B1]`}>
+              {model.headerLabel && (
+                <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#54595D] mb-0.5">
+                  {model.headerLabel}
+                </div>
+              )}
               <div className="font-serif text-base font-semibold text-[#202122]">
                 {model.title}
               </div>
               {model.subtitle && (
                 <div className="text-xs text-[#54595D] mt-0.5">
-                  {model.subtitle}
+                  {renderInlineTokens(parseInlineTokens(model.subtitle))}
                 </div>
               )}
             </div>
@@ -575,25 +660,41 @@ export function WikiRenderer({
               </div>
             )}
 
-            {model.fields.length > 0 && (
+            {rows.length > 0 && (
               <dl className="divide-y divide-[#EAECF0]">
-                {model.fields.map((field, fIdx) => (
-                  <div
-                    key={fIdx}
-                    className="grid grid-cols-5 gap-2 px-3 py-2 text-xs"
-                  >
-                    <dt className="col-span-2 font-semibold text-[#54595D] break-words">
-                      {field.label}
-                    </dt>
-                    <dd className="col-span-3 text-[#202122] break-words">
-                      {renderInlineTokens(parseInlineTokens(field.value))}
-                    </dd>
-                  </div>
-                ))}
+                {rows.map((row, fIdx) =>
+                  row.type === 'section' ? (
+                    <div
+                      key={fIdx}
+                      className={`${headerBg} px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#202122] text-center`}
+                    >
+                      {row.title}
+                    </div>
+                  ) : (
+                    <div
+                      key={fIdx}
+                      className="grid grid-cols-5 gap-2 px-3 py-2 text-xs"
+                    >
+                      <dt className="col-span-2 font-semibold text-[#54595D] break-words">
+                        {row.label}
+                      </dt>
+                      <dd className="col-span-3 text-[#202122] break-words">
+                        {renderInlineTokens(parseInlineTokens(row.value))}
+                      </dd>
+                    </div>
+                  )
+                )}
               </dl>
+            )}
+
+            {model.footer && (
+              <div className="border-t border-[#A2A9B1] bg-[#EAECF0]/60 px-3 py-2 text-[11px] text-[#54595D] text-center">
+                {renderInlineTokens(parseInlineTokens(model.footer))}
+              </div>
             )}
           </aside>
         );
+      }
 
       case 'ambox': {
         const toneStyles =
@@ -699,6 +800,57 @@ export function WikiRenderer({
                   <Fragment key={tIdx}>
                     {tIdx > 0 && ', '}
                     {renderWikiLinkButton(t, t, `redir-${key}-${tIdx}`)}
+                  </Fragment>
+                ))}
+                <span>.</span>
+              </>
+            )}
+            {model.variant === 'further' && (
+              <>
+                <span>{isEn ? 'Further information: ' : 'Mais detalhes: '}</span>
+                {model.targets.map((t, tIdx) => (
+                  <Fragment key={tIdx}>
+                    {tIdx > 0 && ', '}
+                    {renderWikiLinkButton(t, t, `further-${key}-${tIdx}`)}
+                  </Fragment>
+                ))}
+              </>
+            )}
+            {model.variant === 'about' && (
+              <>
+                <span>
+                  {model.aboutTopic
+                    ? isEn
+                      ? `This article is about ${model.aboutTopic}. For ${model.text || 'other uses'}, see `
+                      : `Este artigo é sobre ${model.aboutTopic}. Para ${model.text || 'outros significados'}, veja `
+                    : isEn
+                      ? `For ${model.text || 'other uses'}, see `
+                      : `Para ${model.text || 'outros significados'}, veja `}
+                </span>
+                {model.targets.map((t, tIdx) => (
+                  <Fragment key={tIdx}>
+                    {tIdx > 0 && ', '}
+                    {renderWikiLinkButton(t, t, `about-${key}-${tIdx}`)}
+                  </Fragment>
+                ))}
+                <span>.</span>
+              </>
+            )}
+            {model.variant === 'for' && (
+              <>
+                <span>
+                  {model.text
+                    ? isEn
+                      ? `For ${model.text}, see `
+                      : `Para ${model.text}, veja `
+                    : isEn
+                      ? 'For other uses, see '
+                      : 'Para outros significados, veja '}
+                </span>
+                {model.targets.map((t, tIdx) => (
+                  <Fragment key={tIdx}>
+                    {tIdx > 0 && ', '}
+                    {renderWikiLinkButton(t, t, `for-${key}-${tIdx}`)}
                   </Fragment>
                 ))}
                 <span>.</span>
@@ -814,6 +966,243 @@ export function WikiRenderer({
           </div>
         );
       }
+
+      case 'timeline':
+        return (
+          <section
+            key={key}
+            aria-label={model.title || 'Cronologia'}
+            className="my-4 border border-[#A2A9B1] bg-white"
+          >
+            {model.title && (
+              <div className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] border-b border-[#A2A9B1]">
+                {model.title}
+              </div>
+            )}
+            <ol className="divide-y divide-[#EAECF0]">
+              {model.items.map((item, tIdx) => (
+                <li
+                  key={tIdx}
+                  className="grid grid-cols-1 sm:grid-cols-5 gap-2 px-3.5 py-2.5 text-sm"
+                >
+                  <div className="sm:col-span-1 font-mono text-xs font-semibold text-[#3366CC] tabular-nums">
+                    {item.date}
+                  </div>
+                  <div className="sm:col-span-4 space-y-0.5">
+                    <div className="font-medium text-[#202122] leading-snug">
+                      {renderInlineTokens(parseInlineTokens(item.title))}
+                    </div>
+                    {item.description && (
+                      <p className="text-xs text-[#54595D] leading-relaxed">
+                        {renderInlineTokens(parseInlineTokens(item.description))}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+
+      case 'glossary':
+        return (
+          <section
+            key={key}
+            aria-label={model.title || 'Glossário'}
+            className="my-4 border border-[#A2A9B1] bg-white"
+          >
+            {model.title && (
+              <div className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] border-b border-[#A2A9B1]">
+                {model.title}
+              </div>
+            )}
+            <dl className="divide-y divide-[#EAECF0]">
+              {model.items.map((item, gIdx) => (
+                <div
+                  key={gIdx}
+                  className="grid grid-cols-1 sm:grid-cols-4 gap-2 px-3.5 py-2.5 text-sm"
+                >
+                  <dt className="sm:col-span-1 font-semibold text-[#202122] break-words">
+                    {renderInlineTokens(parseInlineTokens(item.term))}
+                  </dt>
+                  <dd className="sm:col-span-3 text-[#202122] text-xs sm:text-sm leading-relaxed">
+                    {renderInlineTokens(parseInlineTokens(item.definition))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        );
+
+      case 'portal': {
+        const isEn = currentLang.toUpperCase() === 'EN';
+        return (
+          <nav
+            key={key}
+            aria-label={model.title || (isEn ? 'Portals' : 'Portais')}
+            className="my-4 border border-[#EAECF0] bg-[#F8F9FA] px-3.5 py-2.5 text-xs text-[#54595D] flex flex-wrap items-center gap-x-2 gap-y-1"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#3366CC] shrink-0" aria-hidden="true" />
+            <span className="font-semibold text-[#202122]">
+              {model.title || (isEn ? 'Related portals:' : 'Portais relacionados:')}
+            </span>
+            {model.portals.map((portalName, pIdx) => (
+              <Fragment key={pIdx}>
+                {pIdx > 0 && <span aria-hidden="true">·</span>}
+                {renderWikiLinkButton(`Portal:${portalName}`, portalName, `portal-${key}-${pIdx}`)}
+              </Fragment>
+            ))}
+          </nav>
+        );
+      }
+
+      case 'anchor':
+        return <span key={key} id={model.id} className="block scroll-mt-16" />;
+
+      case 'inline-tag':
+        return (
+          <p
+            key={key}
+            title={model.title}
+            className="text-xs italic text-[#3366CC]"
+          >
+            [{model.label}]
+          </p>
+        );
+
+      case 'inline-code':
+        return (
+          <p key={key} className="my-2">
+            <code className="font-mono text-xs bg-[#F8F9FA] border border-[#EAECF0] px-2 py-1 text-[#202122]">
+              {model.text}
+            </code>
+          </p>
+        );
+
+      case 'legend':
+        return (
+          <aside
+            key={key}
+            aria-label={model.title || 'Legenda'}
+            className="my-4 border border-[#A2A9B1] bg-white max-w-md"
+          >
+            {model.title && (
+              <div className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] border-b border-[#A2A9B1]">
+                {model.title}
+              </div>
+            )}
+            <ul className="divide-y divide-[#EAECF0] px-3.5 py-1.5">
+              {model.items.map((item, lIdx) => (
+                <li
+                  key={lIdx}
+                  className="flex items-center gap-2.5 py-1.5 text-xs text-[#202122]"
+                >
+                  <span
+                    className={`w-3.5 h-3.5 shrink-0 border border-[#54595D]/40 ${item.colorClass}`}
+                    aria-hidden="true"
+                  />
+                  <span>{renderInlineTokens(parseInlineTokens(item.label))}</span>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        );
+
+      case 'comparison':
+        return (
+          <section
+            key={key}
+            aria-label={model.title || 'Tabela comparativa'}
+            className="my-4 border border-[#A2A9B1] bg-white overflow-x-auto"
+          >
+            {model.title && (
+              <div className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] border-b border-[#A2A9B1]">
+                {model.title}
+              </div>
+            )}
+            <table className="w-full border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr className="bg-[#F8F9FA] border-b border-[#A2A9B1] text-left">
+                  <th className="px-3.5 py-2 font-semibold text-[#202122] w-1/2 border-r border-[#EAECF0]">
+                    {model.leftHeader}
+                  </th>
+                  <th className="px-3.5 py-2 font-semibold text-[#202122] w-1/2">
+                    {model.rightHeader}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAECF0]">
+                {model.rows.map((row, cIdx) => (
+                  <tr key={cIdx}>
+                    <td className="px-3.5 py-2 text-[#202122] align-top border-r border-[#EAECF0]">
+                      {renderInlineTokens(parseInlineTokens(row.left))}
+                    </td>
+                    <td className="px-3.5 py-2 text-[#202122] align-top">
+                      {renderInlineTokens(parseInlineTokens(row.right))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        );
+
+      case 'clear':
+        return <div key={key} className="clear-both h-0" aria-hidden="true" />;
+
+      case 'collapse':
+        return (
+          <details key={key} className="my-4 border border-[#A2A9B1] bg-white">
+            <summary className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] cursor-pointer select-none">
+              {model.title}
+            </summary>
+            <div className="px-4 py-3 text-sm text-[#202122] leading-relaxed border-t border-[#EAECF0]">
+              {renderInlineTokens(parseInlineTokens(model.content))}
+            </div>
+          </details>
+        );
+
+      case 'authority':
+        return (
+          <aside
+            key={key}
+            aria-label={model.title}
+            className="my-4 border border-[#A2A9B1] bg-[#F8F9FA] text-xs"
+          >
+            <div className="bg-[#EAECF0] px-3.5 py-1.5 font-semibold text-[#202122] border-b border-[#A2A9B1]">
+              {model.title}
+            </div>
+            <dl className="flex flex-wrap gap-x-5 gap-y-1.5 px-3.5 py-2 tabular-nums font-mono">
+              {model.entries.map((entry, aIdx) => (
+                <div key={aIdx} className="flex items-center gap-1.5">
+                  <dt className="font-semibold text-[#54595D]">{entry.label}:</dt>
+                  <dd className="text-[#202122]">{entry.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </aside>
+        );
+
+      case 'lang-span':
+        return (
+          <p key={key} lang={model.langCode} className="italic text-[#202122]">
+            <span className="not-italic text-xs font-mono text-[#54595D] mr-1.5">
+              [{model.langCode}]
+            </span>
+            {model.text}
+          </p>
+        );
+
+      case 'ipa':
+        return (
+          <p
+            key={key}
+            className="font-mono text-xs text-[#202122] bg-[#F8F9FA] border border-[#EAECF0] inline-block px-2.5 py-1"
+            title="Alfabeto Fonético Internacional"
+          >
+            /{model.transcription}/{model.label ? ` (${model.label})` : ''}
+          </p>
+        );
     }
   };
 
