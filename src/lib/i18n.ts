@@ -122,6 +122,8 @@ export interface TranslationMessages {
   templatesCatBoxes: string;
   templatesCatHatnotes: string;
   templatesCatCitations: string;
+  templatesCatAdmin: string;
+  templatesCatBots: string;
   templatesCatLocal: string;
   templatesEmptyLocal: string;
   templatesInsertHint: string;
@@ -311,6 +313,8 @@ const PT: TranslationMessages = {
   templatesCatBoxes: 'Infocaixas & Navbox',
   templatesCatHatnotes: 'Remissivas & Notas',
   templatesCatCitations: 'Referências & Fontes',
+  templatesCatAdmin: 'Administração',
+  templatesCatBots: 'Bots',
   templatesCatLocal: 'Predefinições locais',
   templatesEmptyLocal:
     'Nenhuma página "Predefinição:Nome" foi criada neste idioma ainda. Crie uma página com o prefixo Predefinição: para reutilizá-la via {{Nome}}.',
@@ -508,6 +512,8 @@ const EN: TranslationMessages = {
   templatesCatBoxes: 'Infobox & Navbox',
   templatesCatHatnotes: 'Hatnotes',
   templatesCatCitations: 'Citations & Refs',
+  templatesCatAdmin: 'Administration',
+  templatesCatBots: 'Bots',
   templatesCatLocal: 'Local templates',
   templatesEmptyLocal:
     'No "Predefinição:Name" or "Template:Name" page exists in this language yet.',
@@ -684,6 +690,8 @@ const ES: TranslationMessages = {
   templatesCatBoxes: 'Infobox y Navbox',
   templatesCatHatnotes: 'Notas remissivas',
   templatesCatCitations: 'Citas y referencias',
+  templatesCatAdmin: 'Administración',
+  templatesCatBots: 'Bots',
   templatesCatLocal: 'Plantillas locales',
   publishPage: 'Publicar página',
   saveChanges: 'Guardar cambios',

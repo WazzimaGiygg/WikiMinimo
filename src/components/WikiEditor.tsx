@@ -450,6 +450,8 @@ export function WikiEditor({
                   ['boxes', msg.templatesCatBoxes],
                   ['hatnotes', msg.templatesCatHatnotes],
                   ['citations', msg.templatesCatCitations],
+                  ['admin', msg.templatesCatAdmin],
+                  ['bots', msg.templatesCatBots],
                   ['local', `${msg.templatesCatLocal} (${localTemplatePages.length})`],
                 ] as const
               ).map(([catKey, catLabel]) => (

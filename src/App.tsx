@@ -15,7 +15,7 @@ import { WikiAdminPage } from './components/WikiAdminPage';
 import { WikiEditor } from './components/WikiEditor';
 import { WikiEnglishImporter } from './components/WikiEnglishImporter';
 import { WikiFooterBadges } from './components/WikiFooterBadges';
-import { WikiHistory } from './components/WikiHistory';
+import { WikiHistory, type DiffSelection } from './components/WikiHistory';
 import {
   loadPrivacyConsent,
   PRIVACY_CONSENT_KEY,
@@ -136,6 +136,8 @@ function formatDateTime(ts: WikiPage['updatedAt'], locale: string): string {
 interface HashTarget {
   slug: string | null;
   categorySlug: string | null;
+  viewMode: 'read' | 'history';
+  diff: DiffSelection | null;
 }
 
 function parseLegalTabFromHash(hash: string): LegalTab | null {
@@ -155,26 +157,70 @@ function parseLegalTabFromHash(hash: string): LegalTab | null {
 
 function parseTargetFromHash(hash: string): HashTarget {
   const cleaned = hash.replace(/^#\/?/, '');
-  const parts = cleaned.split('/').filter(Boolean);
+  const rawParts = cleaned.split('/').filter(Boolean);
+  const parts = rawParts.filter((seg) => !/^idioma:[a-zA-Z]{2,10}$/i.test(seg));
+
   if (parts.length < 2) {
-    return { slug: null, categorySlug: null };
+    return { slug: null, categorySlug: null, viewMode: 'read', diff: null };
   }
   if (parts[0] === 'pagina') {
-    return { slug: decodeURIComponent(parts[1]), categorySlug: null };
+    const slug = decodeURIComponent(parts[1]);
+    if (parts[2] === 'historico') {
+      return { slug, categorySlug: null, viewMode: 'history', diff: null };
+    }
+    if (parts[2] === 'diff' && parts[3] !== undefined) {
+      const firstNum = Number(parts[3]);
+      const secondNum = parts[4] !== undefined ? Number(parts[4]) : NaN;
+      if (Number.isInteger(firstNum) && firstNum >= 0 && Number.isInteger(secondNum) && secondNum >= 1) {
+        return {
+          slug,
+          categorySlug: null,
+          viewMode: 'history',
+          diff: {
+            from: Math.min(firstNum, secondNum),
+            to: Math.max(firstNum, secondNum),
+          },
+        };
+      }
+      if (Number.isInteger(firstNum) && firstNum >= 1 && parts[4] === undefined) {
+        return {
+          slug,
+          categorySlug: null,
+          viewMode: 'history',
+          diff: { from: Math.max(0, firstNum - 1), to: firstNum },
+        };
+      }
+    }
+    return { slug, categorySlug: null, viewMode: 'read', diff: null };
   }
   if (parts[0] === 'categoria') {
-    return { slug: null, categorySlug: decodeURIComponent(parts[1]) };
+    return {
+      slug: null,
+      categorySlug: decodeURIComponent(parts[1]),
+      viewMode: 'read',
+      diff: null,
+    };
   }
-  return { slug: null, categorySlug: null };
+  return { slug: null, categorySlug: null, viewMode: 'read', diff: null };
 }
 
 function buildHash(
-  target: { slug?: string | null; categorySlug?: string | null },
+  target: {
+    slug?: string | null;
+    categorySlug?: string | null;
+    viewMode?: 'read' | 'history';
+    diff?: DiffSelection | null;
+  },
   urlLangState: UrlLanguageState
 ): string {
   const parts: string[] = [];
   if (target.slug) {
     parts.push(`pagina/${encodeURIComponent(target.slug)}`);
+    if (target.diff) {
+      parts.push(`diff/${target.diff.from}/${target.diff.to}`);
+    } else if (target.viewMode === 'history') {
+      parts.push('historico');
+    }
   } else if (target.categorySlug) {
     parts.push(`categoria/${encodeURIComponent(target.categorySlug)}`);
   }
@@ -461,7 +507,14 @@ export default function App() {
     string | null
   >(null);
   const [mode, setMode] = useState<ViewMode>(
-    initialHashTarget.categorySlug ? 'category' : 'read'
+    initialHashTarget.categorySlug
+      ? 'category'
+      : initialHashTarget.viewMode === 'history' && initialHashTarget.slug
+        ? 'history'
+        : 'read'
+  );
+  const [activeDiff, setActiveDiff] = useState<DiffSelection | null>(
+    initialHashTarget.diff
   );
   const [draftInitialTitle, setDraftInitialTitle] = useState('');
   const [draftInitialCategory, setDraftInitialCategory] = useState('');
@@ -592,10 +645,12 @@ export default function App() {
         setSelectedSlug(target.slug);
         setSelectedCategorySlug(null);
         setSelectedCategoryDisplayName(null);
-        setMode('read');
+        setActiveDiff(target.diff);
+        setMode(target.viewMode === 'history' ? 'history' : 'read');
       } else if (target.categorySlug) {
         setSelectedSlug(null);
         setSelectedCategorySlug(target.categorySlug);
+        setActiveDiff(null);
         setMode('category');
       }
     };
@@ -635,6 +690,7 @@ export default function App() {
         setSelectedCategoryDisplayName(null);
         setDraftInitialCategory('');
         setDraftInitialLanguage(null);
+        setActiveDiff(null);
         setMode('read');
         setStatusNotice(null);
       }
@@ -989,7 +1045,11 @@ export default function App() {
     const nextHash = buildHash(
       mode === 'category'
         ? { categorySlug: selectedCategorySlug }
-        : { slug: selectedSlug },
+        : {
+            slug: selectedSlug,
+            viewMode: mode === 'history' ? 'history' : 'read',
+            diff: mode === 'history' ? activeDiff : null,
+          },
       nextState
     );
     if (nextHash) {
@@ -1031,6 +1091,59 @@ export default function App() {
     await signOut(auth);
   };
 
+  const buildPageDiffHref = (
+    slug: string,
+    fromVersion: number,
+    toVersion: number
+  ) =>
+    buildHash(
+      {
+        slug,
+        viewMode: 'history',
+        diff: {
+          from: Math.min(fromVersion, toVersion),
+          to: Math.max(fromVersion, toVersion),
+        },
+      },
+      urlLangState
+    );
+
+  const openPageHistory = (slug: string) => {
+    setConfirmingDelete(false);
+    setStatusNotice(null);
+    setSelectedCategorySlug(null);
+    setSelectedCategoryDisplayName(null);
+    setSelectedSlug(slug);
+    setActiveDiff(null);
+    setMode('history');
+    window.location.hash = buildHash(
+      { slug, viewMode: 'history' },
+      urlLangState
+    );
+  };
+
+  const openPageDiff = (
+    slug: string,
+    fromVersion: number,
+    toVersion: number
+  ) => {
+    const normalizedDiff: DiffSelection = {
+      from: Math.min(fromVersion, toVersion),
+      to: Math.max(fromVersion, toVersion),
+    };
+    setConfirmingDelete(false);
+    setStatusNotice(null);
+    setSelectedCategorySlug(null);
+    setSelectedCategoryDisplayName(null);
+    setSelectedSlug(slug);
+    setActiveDiff(normalizedDiff);
+    setMode('history');
+    window.location.hash = buildHash(
+      { slug, viewMode: 'history', diff: normalizedDiff },
+      urlLangState
+    );
+  };
+
   const navigateToSlug = (slug: string | null) => {
     setConfirmingDelete(false);
     setStatusNotice(null);
@@ -1039,6 +1152,7 @@ export default function App() {
     setSelectedCategorySlug(null);
     setSelectedCategoryDisplayName(null);
     setSelectedSlug(slug);
+    setActiveDiff(null);
     setMode('read');
     window.location.hash = buildHash({ slug }, urlLangState);
   };
@@ -1053,6 +1167,7 @@ export default function App() {
     setSelectedSlug(null);
     setSelectedCategorySlug(catSlug);
     setSelectedCategoryDisplayName(categoryNameOrSlug);
+    setActiveDiff(null);
     setMode('category');
     window.location.hash = buildHash({ categorySlug: catSlug }, urlLangState);
   };
@@ -1071,6 +1186,7 @@ export default function App() {
     setSelectedSlug(null);
     setSelectedCategorySlug(null);
     setSelectedCategoryDisplayName(null);
+    setActiveDiff(null);
     setMode(nextMode);
     window.location.hash = buildHash({}, urlLangState);
   };
@@ -1099,6 +1215,7 @@ export default function App() {
     setSelectedSlug(null);
     setSelectedCategorySlug(null);
     setSelectedCategoryDisplayName(null);
+    setActiveDiff(null);
     setMode('create');
     window.location.hash = buildHash({}, urlLangState);
   };
@@ -2061,6 +2178,8 @@ export default function App() {
               onCreateMissingPage={startCreatePage}
               onOpenAdmin={() => openView('admin')}
               onOpenLegal={(tab) => setLegalModalTab(tab)}
+              buildDiffHref={buildPageDiffHref}
+              onOpenDiff={openPageDiff}
             />
           )}
 
@@ -2431,7 +2550,7 @@ export default function App() {
                     )}
                     <button
                       type="button"
-                      onClick={() => setMode('history')}
+                      onClick={() => openPageHistory(selectedPage.slug)}
                       className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {msg.historyTab}
@@ -2567,21 +2686,24 @@ export default function App() {
               <div className="max-w-4xl flex items-center gap-5 border-b border-[#EAECF0] text-sm">
                 <button
                   type="button"
-                  onClick={() => setMode('read')}
+                  onClick={() => navigateToSlug(selectedPage.slug)}
                   className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.readTab}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMode('edit')}
+                  onClick={() => {
+                    setActiveDiff(null);
+                    setMode('edit');
+                  }}
                   className="pb-2 border-b-2 border-[#3366CC] font-medium text-[#202122] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.editTab}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMode('history')}
+                  onClick={() => openPageHistory(selectedPage.slug)}
                   className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.historyTab}
@@ -2597,7 +2719,7 @@ export default function App() {
                 templatesEnabled={templatesEnabled}
                 canCreateMissingPages={canCreatePages}
                 onSave={handleEditSave}
-                onCancel={() => setMode('read')}
+                onCancel={() => navigateToSlug(selectedPage.slug)}
                 onNavigateSlug={navigateToSlug}
                 onCreateMissingPage={(missingTitle) =>
                   startCreatePage(
@@ -2613,10 +2735,10 @@ export default function App() {
 
           {mode === 'history' && selectedPage !== null && (
             <div className="space-y-4">
-              <div className="max-w-4xl flex items-center gap-5 border-b border-[#EAECF0] text-sm">
+              <div className="max-w-5xl flex items-center gap-5 border-b border-[#EAECF0] text-sm">
                 <button
                   type="button"
-                  onClick={() => setMode('read')}
+                  onClick={() => navigateToSlug(selectedPage.slug)}
                   className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.readTab}
@@ -2624,7 +2746,10 @@ export default function App() {
                 {canEditSelected && (
                   <button
                     type="button"
-                    onClick={() => setMode('edit')}
+                    onClick={() => {
+                      setActiveDiff(null);
+                      setMode('edit');
+                    }}
                     className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {msg.editTab}
@@ -2632,7 +2757,7 @@ export default function App() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setMode('history')}
+                  onClick={() => openPageHistory(selectedPage.slug)}
                   className="pb-2 border-b-2 border-[#3366CC] font-medium text-[#202122] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.historyTab}
@@ -2645,6 +2770,14 @@ export default function App() {
                 categoriesEnabled={categoriesEnabled}
                 templatesEnabled={templatesEnabled}
                 canCreateMissingPages={canCreatePages}
+                activeDiff={activeDiff}
+                buildDiffHref={(fromVer, toVer) =>
+                  buildPageDiffHref(selectedPage.slug, fromVer, toVer)
+                }
+                onSelectDiff={(fromVer, toVer) =>
+                  openPageDiff(selectedPage.slug, fromVer, toVer)
+                }
+                onCloseDiff={() => openPageHistory(selectedPage.slug)}
                 onRestore={handleRestoreRevision}
                 onNavigateSlug={navigateToSlug}
                 onCreateMissingPage={(missingTitle) =>

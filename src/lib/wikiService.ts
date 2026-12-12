@@ -33,9 +33,10 @@ import { buildDeterministicCaseId } from './sockpuppetCheck';
 import {
   BOT_ACTOR_DISPLAY_NAME,
   buildBotTalkNotificationPayload,
-  hasExistingBotTalkNotification,
+  getUnnotifiedBotFindings,
   inspectArticleWithBots,
   prependBotTemplatesToContent,
+  type BotFinding,
   type WikiBotRuleId,
 } from './wikiBots';
 import { sanitizeRestrictedLinksInText } from './wikimediaNetwork';
@@ -1728,16 +1729,22 @@ export async function runBotVerificationForPage(params: {
         ? await fetchUserTalkMessagesOnce(page.authorId)
         : [];
 
+  const unnotifiedFindings: BotFinding[] = page.authorId
+    ? getUnnotifiedBotFindings(talkMessages, page, templatesToAdd)
+    : [];
   const talkAlreadyExists = page.authorId
-    ? hasExistingBotTalkNotification(talkMessages, page)
+    ? templatesToAdd.length > 0 && unnotifiedFindings.length === 0
     : true;
+  const hasAnyPriorBotTalkForPage = page.authorId
+    ? talkMessages.some((m) => m.isVisible && m.body.includes(`bot-verificacao:${page.slug}`))
+    : false;
 
-  // Deduplication rule:
-  // If notifications/templates already exist on the article page (templatesToAdd === 0)
-  // AND/OR on the creator's talk page, never insert duplicates.
+  // Rule WKM.B.C.1957.7EA + Deduplication:
+  // Whenever bots add any template(s) to the article, insert a warning notice ({{Aviso-bot}})
+  // on the creator's talk page for any newly added template not yet notified; never duplicate.
   const shouldUpdatePage = templatesToAdd.length > 0;
   const shouldNotifyTalk =
-    Boolean(page.authorId) && !talkAlreadyExists && templatesToAdd.length > 0;
+    Boolean(page.authorId) && unnotifiedFindings.length > 0;
 
   if (!shouldUpdatePage && !shouldNotifyTalk) {
     return {
@@ -1820,7 +1827,11 @@ export async function runBotVerificationForPage(params: {
   }
 
   if (shouldNotifyTalk && page.authorId) {
-    const payload = buildBotTalkNotificationPayload(page, templatesToAdd);
+    const payload = buildBotTalkNotificationPayload(
+      page,
+      unnotifiedFindings,
+      hasAnyPriorBotTalkForPage
+    );
     const talkRef = doc(
       db,
       'user_talks',
@@ -1896,7 +1907,11 @@ export async function runBatchBotVerification(params: {
 
       if (res.talkNotified && page.authorId) {
         const list = talkCache.get(page.authorId) ?? [];
-        const payload = buildBotTalkNotificationPayload(page, []);
+        const notifiedFindings = inspectArticleWithBots(
+          page,
+          selectedBotIds
+        ).missingTemplates;
+        const payload = buildBotTalkNotificationPayload(page, notifiedFindings);
         list.push({
           id: payload.messageId,
           targetUserId: page.authorId,

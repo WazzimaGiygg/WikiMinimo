@@ -296,7 +296,7 @@ export function WikiBotVerification({
               <span>Verificação Automática por Bots</span>
             </h2>
             <p className="text-sm text-[#54595D] max-w-2xl leading-relaxed">
-              Cada artigo criado é verificado automaticamente e o administrador pode executar uma varredura completa abaixo. Artigos com irregularidades recebem a predefinição correspondente e o criador recebe uma notificação na página de discussão — sem duplicar se o aviso já existir na página ou na discussão.
+              Cada artigo criado é verificado automaticamente e o administrador pode executar uma varredura completa abaixo. Sempre que qualquer predefinição de bot for adicionada ao artigo, um aviso automático (<code>{'{{Aviso-bot}}'}</code>) é inserido na página de discussão do criador — sem duplicar avisos já existentes na página ou na discussão.
             </p>
           </div>
 

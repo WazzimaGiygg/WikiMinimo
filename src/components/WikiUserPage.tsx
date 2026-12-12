@@ -44,6 +44,8 @@ interface WikiUserPageProps {
   onCreateMissingPage: (title: string) => void;
   onOpenAdmin: () => void;
   onOpenLegal?: (tab: LegalTab) => void;
+  buildDiffHref?: (slug: string, fromVersion: number, toVersion: number) => string;
+  onOpenDiff?: (slug: string, fromVersion: number, toVersion: number) => void;
 }
 
 function formatDate(
@@ -94,6 +96,8 @@ export function WikiUserPage({
   onCreateMissingPage,
   onOpenAdmin,
   onOpenLegal,
+  buildDiffHref,
+  onOpenDiff,
 }: WikiUserPageProps) {
   const [activeTab, setActiveTab] = useState<UserTab>(
     onlyPrivacyMode ? 'privacy' : (requestedTab ?? 'profile')
@@ -739,7 +743,34 @@ export function WikiUserPage({
                           {actionLabel(item.action)}
                         </td>
                         <td className="py-2.5 px-4 font-mono tabular-nums text-[#54595D] whitespace-nowrap">
-                          v{item.version}
+                          <span>v{item.version}</span>
+                          {pageExists && item.version >= 1 && onOpenDiff && (
+                            <>
+                              {' '}
+                              <a
+                                href={
+                                  buildDiffHref
+                                    ? buildDiffHref(
+                                        item.pageId,
+                                        item.version > 1 ? item.version - 1 : 0,
+                                        item.version
+                                      )
+                                    : `#/pagina/${encodeURIComponent(item.pageId)}/diff/${item.version > 1 ? item.version - 1 : 0}/${item.version}`
+                                }
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  onOpenDiff(
+                                    item.pageId,
+                                    item.version > 1 ? item.version - 1 : 0,
+                                    item.version
+                                  );
+                                }}
+                                className="font-sans text-xs text-[#3366CC] hover:underline ml-1"
+                              >
+                                (diff)
+                              </a>
+                            </>
+                          )}
                         </td>
                         <td className="py-2.5 px-4 font-mono text-xs text-[#54595D] whitespace-nowrap">
                           {item.language}

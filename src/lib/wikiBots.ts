@@ -13,7 +13,12 @@ export type WikiBotRuleId =
   | 'carece-de-fontes'
   | 'esboco'
   | 'revisao'
-  | 'aviso-seguranca';
+  | 'aviso-seguranca'
+  | 'sem-saida'
+  | 'parcial'
+  | 'vda'
+  | 'wikificar'
+  | 'atualizar';
 
 export interface WikiBotDefinition {
   id: WikiBotRuleId;
@@ -31,7 +36,7 @@ export const WIKI_BOTS: WikiBotDefinition[] = [
     botName: 'FonteBot',
     labelPt: 'Verificador de Fontes',
     descriptionPt:
-      'Detecta artigos sem referências bibliográficas, citações ({{Citar web}}) ou links externos confiáveis.',
+      'Detecta artigos sem referências bibliográficas, citações ({{Citar web}}/{{Citar livro}}) ou links externos confiáveis.',
     templateLabel: '{{Carece de fontes}}',
   },
   {
@@ -57,6 +62,46 @@ export const WIKI_BOTS: WikiBotDefinition[] = [
     descriptionPt:
       'Detecta tentativas de inserção de links restritos, rastreadores ou bloqueados pelo escudo anti-rastreamento.',
     templateLabel: '{{Aviso|tipo=alerta|...}}',
+  },
+  {
+    id: 'sem-saida',
+    botName: 'OrfaoBot',
+    labelPt: 'Verificador de Vínculos Internos',
+    descriptionPt:
+      'Identifica artigos sem nenhum link interno ([[Página]]) conectando o verbete a outros temas da wiki.',
+    templateLabel: '{{Sem saída}}',
+  },
+  {
+    id: 'parcial',
+    botName: 'NeutralidadeBot',
+    labelPt: 'Auditor de Imparcialidade (NPOV)',
+    descriptionPt:
+      'Detecta linguagem promocional, opinativa em primeira pessoa ou excesso de exclamações fora do tom enciclopédico.',
+    templateLabel: '{{Parcial|motivo=...}}',
+  },
+  {
+    id: 'vda',
+    botName: 'CopyrightBot',
+    labelPt: 'Auditor de Direitos Autorais',
+    descriptionPt:
+      'Sinaliza indícios de cópia com avisos de copyright restrito ou reprodução proibida sem licença livre.',
+    templateLabel: '{{VDA|motivo=...}}',
+  },
+  {
+    id: 'wikificar',
+    botName: 'FormataBot',
+    labelPt: 'Verificador de Sintaxe Wiki',
+    descriptionPt:
+      'Detecta tags HTML brutas, URLs soltas não formatadas ou citações sem bloco {{Referências}} correspondente.',
+    templateLabel: '{{Wikificar|motivo=...}}',
+  },
+  {
+    id: 'atualizar',
+    botName: 'AtualizaBot',
+    labelPt: 'Detector de Dados Desatualizados',
+    descriptionPt:
+      'Identifica expressões temporais antigas marcadas como atuais ou previsões expiradas em anos anteriores.',
+    templateLabel: '{{Atualizar}}',
   },
 ];
 
@@ -90,18 +135,32 @@ function fnv1aHex(input: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-export function buildBotTalkMessageId(pageSlug: string): string {
+export function buildBotTalkMessageId(
+  pageSlug: string,
+  ruleIds?: WikiBotRuleId[]
+): string {
   const safeSlug = pageSlug
     .replace(/[^a-zA-Z0-9_-]/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  const hash = fnv1aHex(pageSlug);
+  const hashSeed =
+    ruleIds && ruleIds.length > 0
+      ? `${pageSlug}::${[...ruleIds].sort().join(',')}`
+      : pageSlug;
+  const hash = fnv1aHex(hashSeed);
   const head = safeSlug.slice(0, 100) || 'artigo';
   return `bot_${head}_${hash}`.slice(0, 128);
 }
 
 export function buildBotTalkRefMarker(pageSlug: string): string {
   return `bot-verificacao:${pageSlug}`;
+}
+
+export function buildBotTalkRuleMarker(
+  pageSlug: string,
+  ruleId: WikiBotRuleId
+): string {
+  return `bot-regra:${pageSlug}:${ruleId}`;
 }
 
 export function isTemplateNamespaceTitle(title: string): boolean {
@@ -205,9 +264,28 @@ export function hasTemplateForRule(
           n === 'revisao' ||
           n === 'em revisao' ||
           n === 'revisar' ||
-          n === 'cleanup' ||
-          n === 'wikificar'
+          n === 'cleanup'
         );
+      case 'wikificar':
+        return n === 'wikificar' || n === 'wikify' || n === 'reciclagem';
+      case 'sem-saida':
+        return n === 'sem saida' || n === 'dead end' || n === 'deadend';
+      case 'parcial':
+        return (
+          n === 'parcial' ||
+          n === 'npov' ||
+          n === 'ponto de vista' ||
+          n === 'pov'
+        );
+      case 'vda':
+        return (
+          n === 'vda' ||
+          n === 'direitos autorais' ||
+          n === 'copyright' ||
+          n === 'copyvio'
+        );
+      case 'atualizar':
+        return n === 'atualizar' || n === 'desatualizado' || n === 'outdated';
       case 'aviso-seguranca': {
         if (
           n !== 'aviso' &&
@@ -289,6 +367,47 @@ function detectSectionsInContent(content: string): boolean {
   return false;
 }
 
+function detectInternalLinksInContent(content: string): boolean {
+  const clean = stripTemplatesAndCode(content)
+    .replace(/\[\[(?:Categoria|Category):[^\]]+\]\]/gi, ' ')
+    .replace(/\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):[^\]]+\]\]/gi, ' ');
+  return /\[\[[^\]|]+(?:\|[^\]]+)?\]\]/.test(clean);
+}
+
+function detectCitationTemplates(templates: ParsedTemplateCall[]): boolean {
+  return templates.some((t) => {
+    const n = t.normalizedName;
+    return (
+      n === 'citar web' ||
+      n === 'cite web' ||
+      n === 'citar livro' ||
+      n === 'cite book' ||
+      n === 'citar periodico' ||
+      n === 'citar jornal' ||
+      n === 'cite journal' ||
+      n === 'cite news' ||
+      n === 'citar'
+    );
+  });
+}
+
+function detectReferencesBlock(
+  content: string,
+  templates: ParsedTemplateCall[]
+): boolean {
+  if (
+    templates.some((t) => {
+      const n = t.normalizedName;
+      return n === 'referencias' || n === 'reflist' || n === 'references';
+    })
+  ) {
+    return true;
+  }
+  return /^={2,3}\s*(?:Refer[êe]ncias|References|Fontes|Sources|Bibliografia)\s*={2,3}$/im.test(
+    content
+  );
+}
+
 function detectSourcesInContent(
   content: string,
   templates: ParsedTemplateCall[]
@@ -296,27 +415,68 @@ function detectSourcesInContent(
   if (/https?:\/\/[^\s<>\]"')]+/i.test(content)) {
     return true;
   }
-
-  if (
-    templates.some((t) => {
-      const n = t.normalizedName;
-      return (
-        n === 'citar web' ||
-        n === 'cite web' ||
-        n === 'citar livro' ||
-        n === 'cite book' ||
-        n === 'citar' ||
-        n === 'referencias' ||
-        n === 'reflist' ||
-        n === 'references'
-      );
-    })
-  ) {
+  if (detectCitationTemplates(templates)) {
     return true;
   }
+  return detectReferencesBlock(content, templates);
+}
 
-  return /^={2,3}\s*(?:Refer[êe]ncias|References|Fontes|Sources|Bibliografia)\s*={2,3}$/im.test(
-    content
+function detectPromotionalOrNonNeutralText(content: string): string | null {
+  const clean = stripTemplatesAndCode(content);
+  if (
+    /\b(?:compre agora|garanta j[aá]|melhor do mundo|imperd[ií]vel|clique aqui|acesse j[aá]|100% garantido|buy now|click here|best in the world)\b/i.test(
+      clean
+    )
+  ) {
+    return 'Detectadas expressões promocionais ou publicitárias fora do estilo enciclopédico';
+  }
+  if (
+    /\b(?:eu acho|na minha opini[aã]o|eu acredito|n[oó]s recomendamos|in my opinion|i believe)\b/i.test(
+      clean
+    )
+  ) {
+    return 'Detectado texto opinativo em primeira pessoa em verbete enciclopédico';
+  }
+  if (/!{2,}/.test(clean)) {
+    return 'Uso excessivo de pontos de exclamação em redação informativa';
+  }
+  return null;
+}
+
+function detectCopyrightViolationSignals(content: string): string | null {
+  const clean = stripTemplatesAndCode(content);
+  if (
+    /(?:©\s*\d{4}|todos os direitos reservados|all rights reserved|reprodu[çc][aã]o proibida|c[oó]pia n[aã]o autorizada)/i.test(
+      clean
+    )
+  ) {
+    return 'Detectados marcadores de copyright restrito ou aviso de direitos reservados';
+  }
+  return null;
+}
+
+function detectFormattingIssues(
+  content: string,
+  templates: ParsedTemplateCall[]
+): string | null {
+  const clean = stripTemplatesAndCode(content);
+  if (/<(?:br\s*\/?|font\b|center\b|span\b|b>|i>)/i.test(clean)) {
+    return 'Presença de marcações HTML brutas em vez de sintaxe Wiki';
+  }
+  const hasCitations = detectCitationTemplates(templates);
+  const hasRefSection = detectReferencesBlock(content, templates);
+  if (hasCitations && !hasRefSection) {
+    return 'Uso de predefinição de citação sem seção ou bloco {{Referências}}';
+  }
+  return null;
+}
+
+function detectOutdatedTemporalMarkers(content: string): boolean {
+  const clean = stripTemplatesAndCode(content);
+  return (
+    /\b(?:atualmente em 201\d|hoje em 201\d|previsto para 20(?:1\d|2[0-4])|currently as of 201\d|scheduled for 202[0-4])\b/i.test(
+      clean
+    )
   );
 }
 
@@ -339,6 +499,7 @@ export function inspectArticleWithBots(
   const hasSections = detectSectionsInContent(page.content);
   const hasCategories = detectCategoriesInContent(page.content);
   const hasSources = detectSourcesInContent(page.content, templates);
+  const hasInternalLinks = detectInternalLinksInContent(page.content);
 
   const findings: BotFinding[] = [];
 
@@ -384,6 +545,73 @@ export function inspectArticleWithBots(
           alreadyOnPage: hasTemplateForRule(templates, 'revisao'),
         });
       }
+    }
+
+    if (activeSet.has('sem-saida') && !hasInternalLinks && wordCount >= 20) {
+      findings.push({
+        ruleId: 'sem-saida',
+        botName: 'OrfaoBot',
+        reasonPt:
+          'Artigo sem vínculos internos ([[Página]]) ligando a outros verbetes.',
+        templateMarkup: isEn ? '{{Dead end}}' : '{{Sem saída}}',
+        alreadyOnPage: hasTemplateForRule(templates, 'sem-saida'),
+      });
+    }
+
+    if (activeSet.has('parcial')) {
+      const npovIssue = detectPromotionalOrNonNeutralText(page.content);
+      if (npovIssue) {
+        findings.push({
+          ruleId: 'parcial',
+          botName: 'NeutralidadeBot',
+          reasonPt: `${npovIssue}.`,
+          templateMarkup: isEn
+            ? `{{NPOV|reason=${npovIssue}}}`
+            : `{{Parcial|motivo=${npovIssue}}}`,
+          alreadyOnPage: hasTemplateForRule(templates, 'parcial'),
+        });
+      }
+    }
+
+    if (activeSet.has('vda')) {
+      const vdaIssue = detectCopyrightViolationSignals(page.content);
+      if (vdaIssue) {
+        findings.push({
+          ruleId: 'vda',
+          botName: 'CopyrightBot',
+          reasonPt: `${vdaIssue}.`,
+          templateMarkup: isEn
+            ? `{{Copyvio|reason=${vdaIssue}}}`
+            : `{{VDA|motivo=${vdaIssue}}}`,
+          alreadyOnPage: hasTemplateForRule(templates, 'vda'),
+        });
+      }
+    }
+
+    if (activeSet.has('wikificar')) {
+      const fmtIssue = detectFormattingIssues(page.content, templates);
+      if (fmtIssue) {
+        findings.push({
+          ruleId: 'wikificar',
+          botName: 'FormataBot',
+          reasonPt: `${fmtIssue}.`,
+          templateMarkup: isEn
+            ? `{{Wikify|reason=${fmtIssue}}}`
+            : `{{Wikificar|motivo=${fmtIssue}}}`,
+          alreadyOnPage: hasTemplateForRule(templates, 'wikificar'),
+        });
+      }
+    }
+
+    if (activeSet.has('atualizar') && detectOutdatedTemporalMarkers(page.content)) {
+      findings.push({
+        ruleId: 'atualizar',
+        botName: 'AtualizaBot',
+        reasonPt:
+          'Detectadas referências temporais antigas que necessitam atualização.',
+        templateMarkup: isEn ? '{{Outdated}}' : '{{Atualizar}}',
+        alreadyOnPage: hasTemplateForRule(templates, 'atualizar'),
+      });
     }
   }
 
@@ -441,48 +669,101 @@ export function prependBotTemplatesToContent(
   return `${uniqueLines.join('\n')}\n\n${trimmed}`;
 }
 
-export function hasExistingBotTalkNotification(
-  messages: TalkMessage[],
+function isTalkMessageForPage(
+  m: TalkMessage,
   page: Pick<WikiPage, 'slug' | 'title'>
 ): boolean {
   const deterministicId = buildBotTalkMessageId(page.slug);
   const refMarker = buildBotTalkRefMarker(page.slug);
   const normalizedTitle = page.title.trim().toLowerCase();
 
-  return messages.some((m) => {
-    if (!m.isVisible) return false;
-    if (m.id === deterministicId) return true;
-    if (m.body.includes(refMarker)) return true;
-    if (
-      m.topic.toLowerCase().includes('verificação automática') &&
-      normalizedTitle.length > 0 &&
-      (m.body.toLowerCase().includes(`[[${normalizedTitle}]]`) ||
-        m.topic.toLowerCase().includes(normalizedTitle))
-    ) {
-      return true;
-    }
-    return false;
+  if (!m.isVisible) return false;
+  if (m.id === deterministicId) return true;
+  if (m.body.includes(refMarker)) return true;
+  if (
+    (m.topic.toLowerCase().includes('verificação automática') ||
+      m.topic.toLowerCase().includes('aviso automático')) &&
+    normalizedTitle.length > 0 &&
+    (m.body.toLowerCase().includes(`[[${normalizedTitle}]]`) ||
+      m.topic.toLowerCase().includes(normalizedTitle))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function getUnnotifiedBotFindings(
+  messages: TalkMessage[],
+  page: Pick<WikiPage, 'slug' | 'title'>,
+  findings: BotFinding[]
+): BotFinding[] {
+  if (findings.length === 0) return [];
+  const pageMessages = messages.filter((m) => isTalkMessageForPage(m, page));
+  if (pageMessages.length === 0) return findings;
+
+  return findings.filter((f) => {
+    const ruleMarker = buildBotTalkRuleMarker(page.slug, f.ruleId);
+    const tplName = f.templateMarkup.replace(/[{}]/g, '').split('|')[0]?.trim().toLowerCase() ?? '';
+    const alreadyCovered = pageMessages.some((m) => {
+      if (m.body.includes(ruleMarker)) return true;
+      if (m.body.includes(f.botName)) return true;
+      if (tplName && m.body.toLowerCase().includes(tplName)) return true;
+      return false;
+    });
+    return !alreadyCovered;
   });
+}
+
+export function hasExistingBotTalkNotification(
+  messages: TalkMessage[],
+  page: Pick<WikiPage, 'slug' | 'title'>,
+  findings?: BotFinding[]
+): boolean {
+  if (findings && findings.length > 0) {
+    return getUnnotifiedBotFindings(messages, page, findings).length === 0;
+  }
+  return messages.some((m) => isTalkMessageForPage(m, page));
 }
 
 export function buildBotTalkNotificationPayload(
   page: Pick<WikiPage, 'slug' | 'title'>,
-  findings: BotFinding[]
+  findings: BotFinding[],
+  useRuleBatchId = false
 ): { messageId: string; topic: string; body: string } {
-  const messageId = buildBotTalkMessageId(page.slug);
+  const messageId = useRuleBatchId
+    ? buildBotTalkMessageId(
+        page.slug,
+        findings.map((f) => f.ruleId)
+      )
+    : buildBotTalkMessageId(page.slug);
   const refMarker = buildBotTalkRefMarker(page.slug);
-  const topic = `Verificação automática (Bots): ${page.title}`.slice(0, 160);
+  const topic = `Aviso automático (Bots): ${page.title}`.slice(0, 160);
+
+  const primaryBotNames = Array.from(
+    new Set(findings.map((f) => f.botName))
+  ).join(', ');
+  const addedListText = findings.map((f) => f.templateMarkup).join(', ');
+  const summaryReason =
+    findings.length === 1
+      ? findings[0].reasonPt
+      : `${findings.length} predefinições de verificação foram inseridas no artigo.`;
 
   const lines = findings.map(
-    (f) => `* **${f.botName}**: ${f.reasonPt} → Predefinição inserida: \`${f.templateMarkup}\``
+    (f) =>
+      `* **${f.botName}**: ${f.reasonPt} → Predefinição inserida: \`${f.templateMarkup}\` (${buildBotTalkRuleMarker(page.slug, f.ruleId)})`
   );
 
+  const safeNoticeReason = summaryReason.replace(/\|/g, '/').replace(/[{}]/g, '');
+  const safeNoticeTpl = addedListText.replace(/\|/g, '/').replace(/[{}]/g, '');
+
   const body = [
-    `Olá! Os bots de verificação automática do **MinimoWiki** analisaram o artigo [[${page.title}]] e identificaram os seguintes pontos para melhoria editorial:`,
+    `{{Aviso-bot|bot=${primaryBotNames || 'MinimoBot'}|artigo=[[${page.title}]]|motivo=${safeNoticeReason}|predefinição=${safeNoticeTpl}}}`,
+    '',
+    `Aviso ao criador: ao verificar o artigo [[${page.title}]], os bots do **MinimoWiki** adicionaram automaticamente predefinições de revisão editorial:`,
     '',
     ...lines,
     '',
-    `Após corrigir as pendências no artigo, você ou um administrador pode remover as predefinições de manutenção correspondentes.`,
+    `Após ajustar os pontos indicados no artigo, você ou um administrador pode remover as predefinições inseridas.`,
     '',
     `Registro automático: \`${refMarker}\``,
   ]

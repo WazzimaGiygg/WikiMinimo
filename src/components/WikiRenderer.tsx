@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BookOpen,
   Info,
+  MapPin,
   Quote,
 } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
@@ -458,6 +459,21 @@ export function WikiRenderer({
               </q>
             );
           }
+          if (model?.kind === 'coord') {
+            return (
+              <span
+                key={idx}
+                className="inline-flex items-center gap-1 font-mono text-xs bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5 text-[#202122]"
+                title="Coordenadas geográficas"
+              >
+                <MapPin className="w-3 h-3 text-[#3366CC] shrink-0" aria-hidden="true" />
+                <span>{model.label}</span>
+              </span>
+            );
+          }
+          if (model?.kind === 'inline-text') {
+            return <Fragment key={idx}>{model.text}</Fragment>;
+          }
           const tplPageTarget = `Predefinição:${token.parsed.name}`;
           return renderWikiLinkButton(tplPageTarget, token.raw, idx);
         }
@@ -656,6 +672,38 @@ export function WikiRenderer({
             {model.variant === 'note' && model.text && (
               <>{renderInlineTokens(parseInlineTokens(model.text))}</>
             )}
+            {model.variant === 'distinguish' && (
+              <>
+                <span>
+                  {isEn
+                    ? 'Not to be confused with '
+                    : 'Não confundir com '}
+                </span>
+                {model.targets.map((t, tIdx) => (
+                  <Fragment key={tIdx}>
+                    {tIdx > 0 && ', '}
+                    {renderWikiLinkButton(t, t, `dist-${key}-${tIdx}`)}
+                  </Fragment>
+                ))}
+                <span>.</span>
+              </>
+            )}
+            {model.variant === 'redirect' && (
+              <>
+                <span>
+                  {isEn
+                    ? `"${model.text || ''}" redirects here. For other uses, see `
+                    : `"${model.text || ''}" redireciona para este artigo. Para outros significados, veja `}
+                </span>
+                {model.targets.map((t, tIdx) => (
+                  <Fragment key={tIdx}>
+                    {tIdx > 0 && ', '}
+                    {renderWikiLinkButton(t, t, `redir-${key}-${tIdx}`)}
+                  </Fragment>
+                ))}
+                <span>.</span>
+              </>
+            )}
           </p>
         );
       }
@@ -727,6 +775,45 @@ export function WikiRenderer({
             )}
           </nav>
         );
+
+      case 'coord':
+        return (
+          <div
+            key={key}
+            className="inline-flex items-center gap-1.5 border border-[#EAECF0] bg-[#F8F9FA] px-3 py-1.5 text-xs font-mono text-[#202122]"
+          >
+            <MapPin className="w-3.5 h-3.5 text-[#3366CC] shrink-0" aria-hidden="true" />
+            <span>{model.label}</span>
+          </div>
+        );
+
+      case 'inline-text':
+        return (
+          <p key={key} className="text-[#202122]">
+            {model.text}
+          </p>
+        );
+
+      case 'columns': {
+        const colGridClass =
+          model.cols >= 4
+            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+            : model.cols === 3
+              ? 'grid-cols-1 sm:grid-cols-3'
+              : 'grid-cols-1 sm:grid-cols-2';
+        return (
+          <div
+            key={key}
+            className="border border-[#EAECF0] bg-[#F8F9FA]/50 p-4 my-3"
+          >
+            <ul className={`grid ${colGridClass} gap-x-6 gap-y-1.5 list-disc pl-5 text-sm text-[#202122]`}>
+              {model.items.map((item, cIdx) => (
+                <li key={cIdx}>{renderInlineTokens(parseInlineTokens(item))}</li>
+              ))}
+            </ul>
+          </div>
+        );
+      }
     }
   };
 
