@@ -401,6 +401,30 @@ function detectCitationTemplates(templates: ParsedTemplateCall[]): boolean {
       n === 'citar noticia' ||
       n === 'citar mapa' ||
       n === 'cite map' ||
+      n === 'citar revista' ||
+      n === 'cite magazine' ||
+      n === 'citar discurso' ||
+      n === 'cite speech' ||
+      n === 'citar entrevista' ||
+      n === 'cite interview' ||
+      n === 'citar arquivo' ||
+      n === 'cite archive' ||
+      n === 'citar podcast' ||
+      n === 'cite podcast' ||
+      n === 'citar jogo' ||
+      n === 'cite video game' ||
+      n === 'sfn' ||
+      n === 'harvnb' ||
+      n === 'citar comunicado' ||
+      n === 'cite press release' ||
+      n === 'citar relatorio' ||
+      n === 'cite report' ||
+      n === 'citar episodio' ||
+      n === 'cite episode' ||
+      n === 'citar encarte' ||
+      n === 'cite av media notes' ||
+      n === 'citar lista' ||
+      n === 'cite mailing list' ||
       n === 'citar'
     );
   });

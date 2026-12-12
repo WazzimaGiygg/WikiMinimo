@@ -473,7 +473,17 @@ export function WikiRenderer({
             );
           }
           if (model?.kind === 'inline-text') {
-            return <Fragment key={idx}>{model.text}</Fragment>;
+            return model.title ? (
+              <abbr
+                key={idx}
+                title={model.title}
+                className="no-underline border-b border-dotted border-[#A2A9B1] cursor-help"
+              >
+                {model.text}
+              </abbr>
+            ) : (
+              <Fragment key={idx}>{model.text}</Fragment>
+            );
           }
           if (model?.kind === 'anchor') {
             return <span key={idx} id={model.id} className="scroll-mt-16" />;
