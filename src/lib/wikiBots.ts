@@ -425,6 +425,16 @@ function detectCitationTemplates(templates: ParsedTemplateCall[]): boolean {
       n === 'cite av media notes' ||
       n === 'citar lista' ||
       n === 'cite mailing list' ||
+      n === 'citar software' ||
+      n === 'cite software' ||
+      n === 'citar album' ||
+      n === 'cite album' ||
+      n === 'citar patente' ||
+      n === 'cite patent' ||
+      n === 'citar tribunal' ||
+      n === 'cite court' ||
+      n === 'citar documento' ||
+      n === 'cite document' ||
       n === 'citar'
     );
   });
