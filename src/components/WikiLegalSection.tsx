@@ -406,17 +406,6 @@ export function WikiLegalModal({
                           {isPortuguese ? 'Funcional essencial' : 'Essential functional'}
                         </td>
                       </tr>
-                      <tr>
-                        <td className="py-2 px-3 font-mono">minimowiki_theme_v1</td>
-                        <td className="py-2 px-3">
-                          {isPortuguese
-                            ? 'Armazena localmente o tema visual escolhido (Editorial, Arquivístico, Ardósia ou Noturno).'
-                            : 'Stores your chosen local visual theme (Editorial, Archival, Slate, or Dark).'}
-                        </td>
-                        <td className="py-2 px-3">
-                          {isPortuguese ? 'Funcional essencial' : 'Essential functional'}
-                        </td>
-                      </tr>
                     </tbody>
                   </table>
                 </div>

@@ -24,11 +24,14 @@ interface ExtensionItemMeta {
   note?: string;
 }
 
-const THEME_OPTIONS: { id: WikiThemeId; label: string }[] = [
+const EDITORIAL_THEME_OPTIONS: { id: WikiThemeId; label: string }[] = [
   { id: 'editorial', label: 'Branco Editorial (padrão)' },
   { id: 'archival', label: 'Papel Arquivístico (creme)' },
   { id: 'slate', label: 'Ardósia Clássica (cinza frio)' },
   { id: 'dark', label: 'Noturno / Tinta (escuro)' },
+];
+
+const WINDOWS_THEME_OPTIONS: { id: WikiThemeId; label: string }[] = [
   { id: 'win1', label: 'Windows 1.0 (1985)' },
   { id: 'win31', label: 'Windows 3.1 (1992)' },
   { id: 'win95', label: 'Windows 95' },
@@ -118,8 +121,8 @@ const EXTENSION_ITEMS: ExtensionItemMeta[] = [
     key: 'themes',
     label: 'Temas visuais do Wiki-site',
     description:
-      'Ativa o seletor de temas na barra lateral (Editoriais e Windows Clássico: 1.0, 3.1, 95, 98, Me e 2000) e o tema padrão definido pela equipe.',
-    note: 'Quando desativada, todos os visitantes permanecem no tema Branco Editorial padrão.',
+      'Ativa o tema global configurado exclusivamente nesta tela administrativa (Editoriais e Windows Clássico: 1.0, 3.1, 95, 98, Me e 2000) para todos os usuários pelas extensões carregadas.',
+    note: 'Quando desativada, todos os usuários permanecem no tema Branco Editorial padrão.',
   },
 ];
 
@@ -231,7 +234,7 @@ export function WikiExtensionsPanel({
     try {
       await saveWikiExtensions(user, userRole, draft, defaultTheme);
       onNotify(
-        'Extensões do MinimoWiki atualizadas. Todos os visitantes passam a carregar a nova configuração imediatamente.'
+        'Extensões do MinimoWiki atualizadas. Todos os usuários e visitantes passam a visualizar o tema e a configuração carregados imediatamente.'
       );
     } catch (err) {
       onError(
@@ -335,10 +338,10 @@ export function WikiExtensionsPanel({
               htmlFor="ext-default-theme"
               className="block text-sm font-medium text-[var(--wiki-text)]"
             >
-              Tema padrão do Wiki-site
+              Tema global do Wiki-site
             </label>
             <p className="text-xs text-[var(--wiki-text-muted)]">
-              Aplicado automaticamente aos visitantes que ainda não escolheram um tema próprio (quando a extensão de temas estiver ativa).
+              Alteração exclusiva da administração. Ao salvar, todos os usuários passam a visualizar exatamente o mesmo tema pelas extensões carregadas.
             </p>
           </div>
           <select
@@ -348,11 +351,20 @@ export function WikiExtensionsPanel({
             onChange={(e) => setDefaultTheme(normalizeWikiThemeId(e.target.value))}
             className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] px-3 py-1.5 text-sm disabled:opacity-50 focus:outline-none focus:border-[var(--wiki-accent)]"
           >
-            {THEME_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {opt.label}
-              </option>
-            ))}
+            <optgroup label="Editoriais">
+              {EDITORIAL_THEME_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Windows Clássico">
+              {WINDOWS_THEME_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </div>
 

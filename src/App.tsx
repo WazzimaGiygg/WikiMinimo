@@ -71,7 +71,6 @@ import {
   syncUserAccount,
   togglePageLock,
   updateWikiPage,
-  WIKI_THEME_IDS,
 } from './lib/wikiService';
 import type {
   UserBlockRecord,
@@ -83,8 +82,6 @@ import type {
   WikiRoleName,
   WikiThemeId,
 } from './types/wiki';
-
-const THEME_STORAGE_KEY = 'minimowiki_theme_v1';
 
 const THEME_META_COLOR: Record<WikiThemeId, string> = {
   editorial: '#ffffff',
@@ -110,18 +107,6 @@ const THEME_CLASSES: readonly string[] = [
   'theme-winme',
   'theme-win2k',
 ];
-
-function loadStoredTheme(): WikiThemeId | null {
-  try {
-    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw && (WIKI_THEME_IDS as readonly string[]).includes(raw)) {
-      return raw as WikiThemeId;
-    }
-  } catch {
-    // Ignore storage access errors in restricted frames
-  }
-  return null;
-}
 
 function GoogleIcon() {
   return (
@@ -575,10 +560,15 @@ export default function App() {
   const [privacyConsent, setPrivacyConsent] = useState<PrivacyConsentRecord | null>(
     () => loadPrivacyConsent()
   );
-  const [userTheme, setUserTheme] = useState<WikiThemeId | null>(() =>
-    loadStoredTheme()
-  );
   const [asyncError, setAsyncError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem('minimowiki_theme_v1');
+    } catch {
+      // Ignore storage access errors in restricted frames
+    }
+  }, []);
 
   if (asyncError) {
     throw asyncError;
@@ -823,18 +813,10 @@ export default function App() {
   const templatesEnabled = extensionsConfig.templates;
   const botVerificationEnabled = extensionsConfig.botVerification;
   const themesEnabled = extensionsConfig.themes;
-  const activeTheme: WikiThemeId = themesEnabled
-    ? (userTheme ?? normalizeWikiThemeId(extensionsConfig.defaultTheme))
-    : 'editorial';
-
-  const handleSelectTheme = (nextTheme: WikiThemeId) => {
-    setUserTheme(nextTheme);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // Ignore storage access errors in restricted frames
-    }
-  };
+  const activeTheme: WikiThemeId =
+    extensionsStatus === 'loaded' && themesEnabled
+      ? normalizeWikiThemeId(extensionsConfig.defaultTheme)
+      : 'editorial';
 
   useEffect(() => {
     const root = document.documentElement;
@@ -1663,31 +1645,6 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
-              {themesEnabled && (
-                <select
-                  aria-label={msg.themeHeading}
-                  value={activeTheme}
-                  onChange={(e) =>
-                    handleSelectTheme(normalizeWikiThemeId(e.target.value))
-                  }
-                  className="hidden sm:block border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] px-2.5 py-2 text-xs focus:outline-none focus:border-[var(--wiki-accent)]"
-                >
-                  <optgroup label={msg.themeGroupEditorial}>
-                    <option value="editorial">{msg.themeEditorial}</option>
-                    <option value="archival">{msg.themeArchival}</option>
-                    <option value="slate">{msg.themeSlate}</option>
-                    <option value="dark">{msg.themeDark}</option>
-                  </optgroup>
-                  <optgroup label={msg.themeGroupWindows}>
-                    <option value="win1">{msg.themeWin1}</option>
-                    <option value="win31">{msg.themeWin31}</option>
-                    <option value="win95">{msg.themeWin95}</option>
-                    <option value="win98">{msg.themeWin98}</option>
-                    <option value="winme">{msg.themeWinMe}</option>
-                    <option value="win2k">{msg.themeWin2000}</option>
-                  </optgroup>
-                </select>
-              )}
               <button
                 type="button"
                 onClick={() => void handleGoogleLogin()}
@@ -2105,40 +2062,6 @@ export default function App() {
                   </button>
                 ))}
               </div>
-            </div>
-          )}
-
-          {themesEnabled && (
-            <div className="border-t border-[var(--wiki-border)] pt-4 space-y-2">
-              <label
-                htmlFor="wiki-theme-selector"
-                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
-              >
-                {msg.themeHeading}
-              </label>
-              <select
-                id="wiki-theme-selector"
-                value={activeTheme}
-                onChange={(e) =>
-                  handleSelectTheme(normalizeWikiThemeId(e.target.value))
-                }
-                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
-              >
-                <optgroup label={msg.themeGroupEditorial}>
-                  <option value="editorial">{msg.themeEditorial}</option>
-                  <option value="archival">{msg.themeArchival}</option>
-                  <option value="slate">{msg.themeSlate}</option>
-                  <option value="dark">{msg.themeDark}</option>
-                </optgroup>
-                <optgroup label={msg.themeGroupWindows}>
-                  <option value="win1">{msg.themeWin1}</option>
-                  <option value="win31">{msg.themeWin31}</option>
-                  <option value="win95">{msg.themeWin95}</option>
-                  <option value="win98">{msg.themeWin98}</option>
-                  <option value="winme">{msg.themeWinMe}</option>
-                  <option value="win2k">{msg.themeWin2000}</option>
-                </optgroup>
-              </select>
             </div>
           )}
 
