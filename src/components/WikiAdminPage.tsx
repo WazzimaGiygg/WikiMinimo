@@ -433,17 +433,17 @@ export function WikiAdminPage({
     <div className="max-w-4xl space-y-10">
       <header className="space-y-3">
         <div>
-          <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122] border-b border-[#A2A9B1] pb-1.5">
+          <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1.5">
             Administração do Wiki
           </h1>
-          <p className="text-xs text-[#54595D] mt-1.5">
+          <p className="text-xs text-[var(--wiki-text-muted)] mt-1.5">
             Painel restrito a {ROLE_LABELS[userRole].toLowerCase()}es do MinimoWiki
           </p>
         </div>
 
         <nav
           aria-label="Seções da administração"
-          className="flex flex-wrap gap-1 border-b border-[#A2A9B1]"
+          className="flex flex-wrap gap-1 border-b border-[var(--wiki-border-strong)]"
         >
           <button
             type="button"
@@ -453,8 +453,8 @@ export function WikiAdminPage({
             }}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'general'
-                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
             }`}
           >
             Gestão Geral
@@ -467,8 +467,8 @@ export function WikiAdminPage({
             }}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'extensions'
-                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
             }`}
           >
             Extensões
@@ -481,8 +481,8 @@ export function WikiAdminPage({
             }}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'account-check'
-                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
             }`}
           >
             Verificação de Contas (Fantoches)
@@ -496,8 +496,8 @@ export function WikiAdminPage({
               }}
               className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                 activeTab === 'bot-check'
-                  ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                  : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+                  ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                  : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
               }`}
             >
               Verificação por Bots
@@ -511,8 +511,8 @@ export function WikiAdminPage({
             }}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'import-en'
-                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
             }`}
           >
             Importar Artigos
@@ -523,7 +523,7 @@ export function WikiAdminPage({
       {adminError && (
         <div
           role="alert"
-          className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-4 py-3 text-sm"
+          className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-4 py-3 text-sm"
         >
           {adminError}
         </div>
@@ -532,13 +532,13 @@ export function WikiAdminPage({
       {adminStatus && (
         <div
           role="status"
-          className="border border-[#A2A9B1] bg-[#F8F9FA] text-[#202122] px-4 py-3 text-sm flex items-center justify-between gap-4"
+          className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] px-4 py-3 text-sm flex items-center justify-between gap-4"
         >
           <span>{adminStatus}</span>
           <button
             type="button"
             onClick={() => setAdminStatus(null)}
-            className="text-xs text-[#3366CC] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-xs text-[var(--wiki-accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
           >
             Fechar
           </button>
@@ -600,41 +600,41 @@ export function WikiAdminPage({
       ) : (
         <>
       <section className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
-          <p className="text-xs text-[#54595D]">Artigos publicados</p>
-          <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
+          <p className="text-xs text-[var(--wiki-text-muted)]">Artigos publicados</p>
+          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {pages.length}
           </p>
         </div>
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
-          <p className="text-xs text-[#54595D]">Páginas protegidas</p>
-          <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
+          <p className="text-xs text-[var(--wiki-text-muted)]">Páginas protegidas</p>
+          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {lockedPagesCount}
           </p>
         </div>
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
-          <p className="text-xs text-[#54595D]">Usuários registrados</p>
-          <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
+          <p className="text-xs text-[var(--wiki-text-muted)]">Usuários registrados</p>
+          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {roles.length}
           </p>
         </div>
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
-          <p className="text-xs text-[#54595D]">Bloqueios ativos</p>
-          <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
+          <p className="text-xs text-[var(--wiki-text-muted)]">Bloqueios ativos</p>
+          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {activeBlocks.length}
           </p>
         </div>
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+        <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
           Configurações gerais do Wiki
         </h2>
         <form onSubmit={(e) => void handleSaveConfig(e)} className="space-y-4 max-w-2xl">
           <div className="space-y-1.5">
             <label
               htmlFor="admin-subtitle"
-              className="block text-xs font-semibold text-[#54595D]"
+              className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
             >
               Subtítulo institucional
             </label>
@@ -644,14 +644,14 @@ export function WikiAdminPage({
               value={siteSubtitle}
               maxLength={BLUEPRINT_LIMITS.SITE_SUBTITLE_MAX}
               onChange={(e) => setSiteSubtitle(e.target.value)}
-              className="w-full border border-[#A2A9B1] bg-white px-3.5 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+              className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="admin-notice"
-              className="block text-xs font-semibold text-[#54595D]"
+              className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
             >
               Aviso editorial na página principal (opcional)
             </label>
@@ -662,16 +662,16 @@ export function WikiAdminPage({
               onChange={(e) => setWelcomeNotice(e.target.value)}
               rows={3}
               placeholder="Mensagem exibida no topo da página principal para todos os usuários autenticados..."
-              className="w-full border border-[#A2A9B1] bg-white px-3.5 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+              className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
             />
           </div>
 
-          <label className="flex items-start gap-2.5 text-sm text-[#202122] cursor-pointer">
+          <label className="flex items-start gap-2.5 text-sm text-[var(--wiki-text)] cursor-pointer">
             <input
               type="checkbox"
               checked={restrictEditsToStaff}
               onChange={(e) => setRestrictEditsToStaff(e.target.checked)}
-              className="mt-0.5 accent-[#3366CC]"
+              className="mt-0.5 accent-[var(--wiki-accent)]"
             />
             <span>
               Restringir criação e edição de artigos apenas a administradores e burocratas
@@ -682,12 +682,12 @@ export function WikiAdminPage({
             <button
               type="submit"
               disabled={savingConfig}
-              className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {savingConfig ? 'Salvando...' : 'Salvar configurações'}
             </button>
             {configSaved && (
-              <span className="text-xs text-[#14532D]">
+              <span className="text-xs text-[var(--wiki-success-text)]">
                 Configurações atualizadas.
               </span>
             )}
@@ -696,21 +696,21 @@ export function WikiAdminPage({
       </section>
 
       <section className="space-y-4">
-        <div className="border-b border-[#EAECF0] pb-1">
-          <h2 className="font-serif text-[1.45rem] font-normal text-[#202122]">
+        <div className="border-b border-[var(--wiki-border)] pb-1">
+          <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
             Gestão de usuários e cargos
           </h2>
-          <p className="text-xs text-[#54595D] mt-1">
+          <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
             Toda alteração de cargo ou decisão emitida é publicada automaticamente na página de discussão do usuário sem possibilidade de remoção.
           </p>
         </div>
         {rolesLoading ? (
-          <p className="text-sm text-[#54595D]">Carregando usuários...</p>
+          <p className="text-sm text-[var(--wiki-text-muted)]">Carregando usuários...</p>
         ) : (
-          <div className="border border-[#EAECF0] bg-white overflow-x-auto">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
+                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
                   <th className="py-2.5 px-4">Colaborador</th>
                   <th className="py-2.5 px-4">Cargo atual</th>
                   <th className="py-2.5 px-4">Bloqueio</th>
@@ -722,7 +722,7 @@ export function WikiAdminPage({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
+              <tbody className="divide-y divide-[var(--wiki-border)]">
                 {roles.map((r) => {
                   const isSelf = r.uid === user.uid;
                   const canManageTarget =
@@ -735,30 +735,30 @@ export function WikiAdminPage({
                   const activeBlock = blocksByUid.get(r.uid) ?? null;
 
                   return (
-                    <tr key={r.uid} className="hover:bg-[#F8F9FA]/60">
-                      <td className="py-2.5 px-4 text-[#202122]">
+                    <tr key={r.uid} className="hover:bg-[var(--wiki-surface-alt)]">
+                      <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                         <div>
                           {r.displayName}
                           {isSelf && (
-                            <span className="text-xs text-[#54595D] ml-1.5">
+                            <span className="text-xs text-[var(--wiki-text-muted)] ml-1.5">
                               (você)
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[11px] text-[#54595D] tabular-nums">
+                        <div className="font-mono text-[11px] text-[var(--wiki-text-muted)] tabular-nums">
                           {r.uid.slice(0, 12)}…
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-[#202122] whitespace-nowrap">
+                      <td className="py-2.5 px-4 text-[var(--wiki-text)] whitespace-nowrap">
                         {ROLE_LABELS[r.role]}
                       </td>
                       <td className="py-2.5 px-4 text-xs">
                         {activeBlock ? (
                           <div className="space-y-0.5">
-                            <span className="font-medium text-[#BA0000]">
+                            <span className="font-medium text-[var(--wiki-red-link)]">
                               Bloqueado ({activeBlock.durationLabel})
                             </span>
-                            <div className="text-[#54595D] tabular-nums">
+                            <div className="text-[var(--wiki-text-muted)] tabular-nums">
                               Até{' '}
                               {activeBlock.blockedUntil
                                 ? activeBlock.blockedUntil
@@ -771,7 +771,7 @@ export function WikiAdminPage({
                             </div>
                           </div>
                         ) : (
-                          <span className="text-[#54595D]">Ativo</span>
+                          <span className="text-[var(--wiki-text-muted)]">Ativo</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-right whitespace-nowrap">
@@ -786,7 +786,7 @@ export function WikiAdminPage({
                                 e.target.value as WikiRoleName
                               )
                             }
-                            className="border border-[#A2A9B1] bg-white px-2.5 py-1 text-xs text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                           >
                             <option value="editor">Editor</option>
                             <option value="burocrata">Burocrata</option>
@@ -797,7 +797,7 @@ export function WikiAdminPage({
                             )}
                           </select>
                         ) : (
-                          <span className="text-xs text-[#54595D]">
+                          <span className="text-xs text-[var(--wiki-text-muted)]">
                             {isSelf ? 'Conta atual' : 'Protegido'}
                           </span>
                         )}
@@ -813,7 +813,7 @@ export function WikiAdminPage({
                                 setBlockPreset('24h');
                                 setBlockReason(activeBlock?.reason ?? '');
                               }}
-                              className="text-xs text-[#BA0000] hover:underline cursor-pointer"
+                              className="text-xs text-[var(--wiki-red-link)] hover:underline cursor-pointer"
                             >
                               {activeBlock ? 'Alterar bloqueio' : 'Bloquear'}
                             </button>
@@ -822,7 +822,7 @@ export function WikiAdminPage({
                                 type="button"
                                 disabled={unblockingUid === r.uid}
                                 onClick={() => void handleUnblockUser(r)}
-                                className="text-xs text-[#3366CC] hover:underline disabled:opacity-50 cursor-pointer"
+                                className="text-xs text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
                               >
                                 {unblockingUid === r.uid
                                   ? 'Removendo...'
@@ -839,7 +839,7 @@ export function WikiAdminPage({
                             setDecisionTopic('');
                             setDecisionBody('');
                           }}
-                          className="text-xs text-[#3366CC] hover:underline cursor-pointer"
+                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
                         >
                           Registrar decisão
                         </button>
@@ -855,13 +855,13 @@ export function WikiAdminPage({
         {decisionTarget && (
           <form
             onSubmit={(e) => void handlePublishDecision(e)}
-            className="border border-[#A2A9B1] bg-[#F8F9FA] p-5 max-w-2xl space-y-3"
+            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl space-y-3"
           >
             <div className="flex items-baseline justify-between gap-4">
-              <h3 className="font-serif text-lg font-normal text-[#202122]">
+              <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
                 Decisão administrativa para {decisionTarget.displayName}
               </h3>
-              <span className="text-xs text-[#54595D]">
+              <span className="text-xs text-[var(--wiki-text-muted)]">
                 Publicação permanente na discussão
               </span>
             </div>
@@ -871,7 +871,7 @@ export function WikiAdminPage({
               maxLength={BLUEPRINT_LIMITS.TALK_TOPIC_MAX}
               onChange={(e) => setDecisionTopic(e.target.value)}
               placeholder="Título da decisão (ex.: Advertência editorial, Aprovação de revisão)"
-              className="w-full border border-[#A2A9B1] bg-white px-3.5 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+              className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
             />
             <textarea
               value={decisionBody}
@@ -879,13 +879,13 @@ export function WikiAdminPage({
               onChange={(e) => setDecisionBody(e.target.value)}
               rows={4}
               placeholder="Descreva os termos da decisão (este registro não poderá ser removido pelo usuário ou pela moderação)..."
-              className="w-full border border-[#A2A9B1] bg-white p-3.5 font-mono text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+              className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3.5 font-mono text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
             />
             <div className="flex items-center gap-3">
               <button
                 type="submit"
                 disabled={publishingDecision}
-                className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {publishingDecision
                   ? 'Publicando...'
@@ -895,7 +895,7 @@ export function WikiAdminPage({
                 type="button"
                 disabled={publishingDecision}
                 onClick={() => setDecisionTarget(null)}
-                className="px-4 py-2 text-sm font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Cancelar
               </button>
@@ -906,13 +906,13 @@ export function WikiAdminPage({
         {blockTarget && (
           <form
             onSubmit={(e) => void handleApplyBlock(e)}
-            className="border border-[#BA0000]/40 bg-[#F8F9FA] p-5 max-w-2xl space-y-4"
+            className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl space-y-4"
           >
             <div className="flex items-baseline justify-between gap-4">
-              <h3 className="font-serif text-lg font-normal text-[#202122]">
+              <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
                 Bloqueio temporário para {blockTarget.displayName}
               </h3>
-              <span className="text-xs text-[#54595D]">
+              <span className="text-xs text-[var(--wiki-text-muted)]">
                 Impede edições e comentários até expirar
               </span>
             </div>
@@ -920,7 +920,7 @@ export function WikiAdminPage({
             <div className="space-y-1.5">
               <label
                 htmlFor="block-duration-select"
-                className="block text-xs font-semibold text-[#54595D]"
+                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
               >
                 Duração do bloqueio
               </label>
@@ -939,7 +939,7 @@ export function WikiAdminPage({
                         | 'custom'
                     )
                   }
-                  className="border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                  className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                 >
                   <option value="1h">1 hora</option>
                   <option value="24h">24 horas</option>
@@ -958,7 +958,7 @@ export function WikiAdminPage({
                       value={customAmount}
                       onChange={(e) => setCustomAmount(e.target.value)}
                       aria-label="Quantidade de tempo"
-                      className="w-24 border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                      className="w-24 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                     />
                     <select
                       value={customUnit}
@@ -966,7 +966,7 @@ export function WikiAdminPage({
                         setCustomUnit(e.target.value as 'hours' | 'days')
                       }
                       aria-label="Unidade de tempo"
-                      className="border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                      className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                     >
                       <option value="hours">horas</option>
                       <option value="days">dias</option>
@@ -979,7 +979,7 @@ export function WikiAdminPage({
             <div className="space-y-1.5">
               <label
                 htmlFor="block-reason-input"
-                className="block text-xs font-semibold text-[#54595D]"
+                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
               >
                 Motivo do bloqueio
               </label>
@@ -990,7 +990,7 @@ export function WikiAdminPage({
                 onChange={(e) => setBlockReason(e.target.value)}
                 rows={3}
                 placeholder="Descreva o motivo do bloqueio (será exibido ao usuário e registrado permanentemente na discussão)..."
-                className="w-full border border-[#A2A9B1] bg-white p-3 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
               />
             </div>
 
@@ -998,7 +998,7 @@ export function WikiAdminPage({
               <button
                 type="submit"
                 disabled={applyingBlock}
-                className="px-4 py-2 text-sm font-medium bg-[#BA0000] text-white hover:bg-[#8B0000] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 text-sm font-medium bg-[var(--wiki-danger-btn)] text-white hover:bg-[var(--wiki-danger-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {applyingBlock ? 'Aplicando...' : 'Aplicar bloqueio temporário'}
               </button>
@@ -1006,7 +1006,7 @@ export function WikiAdminPage({
                 type="button"
                 disabled={applyingBlock}
                 onClick={() => setBlockTarget(null)}
-                className="px-4 py-2 text-sm font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1016,18 +1016,18 @@ export function WikiAdminPage({
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+        <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
           Moderação e proteção de artigos
         </h2>
         {pages.length === 0 ? (
-          <p className="text-sm text-[#54595D]">
+          <p className="text-sm text-[var(--wiki-text-muted)]">
             Nenhuma página publicada no momento.
           </p>
         ) : (
-          <div className="border border-[#EAECF0] bg-white overflow-x-auto">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
+                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
                   <th className="py-2.5 px-4">Artigo</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Autor</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Estado</th>
@@ -1036,22 +1036,22 @@ export function WikiAdminPage({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
+              <tbody className="divide-y divide-[var(--wiki-border)]">
                 {pages.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F8F9FA]/60">
+                  <tr key={p.id} className="hover:bg-[var(--wiki-surface-alt)]">
                     <td className="py-2.5 px-4">
                       <button
                         type="button"
                         onClick={() => onNavigateSlug(p.slug)}
-                        className="text-[#3366CC] hover:underline text-left cursor-pointer"
+                        className="text-[var(--wiki-accent)] hover:underline text-left cursor-pointer"
                       >
                         {p.title}
                       </button>
                     </td>
-                    <td className="py-2.5 px-4 text-[#54595D] whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-[var(--wiki-text-muted)] whitespace-nowrap">
                       {p.authorName}
                     </td>
-                    <td className="py-2.5 px-4 text-[#54595D] whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-[var(--wiki-text-muted)] whitespace-nowrap">
                       {p.isLocked ? 'Protegida' : 'Aberta'} · v{p.version}
                     </td>
                     <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
@@ -1059,7 +1059,7 @@ export function WikiAdminPage({
                         type="button"
                         disabled={lockingSlug === p.slug}
                         onClick={() => void handleToggleLock(p)}
-                        className="text-xs text-[#3366CC] hover:underline disabled:opacity-50 cursor-pointer"
+                        className="text-xs text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
                       >
                         {lockingSlug === p.slug
                           ? 'Atualizando...'
@@ -1074,7 +1074,7 @@ export function WikiAdminPage({
                             type="button"
                             disabled={deletingSlug === p.slug}
                             onClick={() => void handleDeletePage(p)}
-                            className="text-xs font-medium text-[#BA0000] hover:underline disabled:opacity-50 cursor-pointer"
+                            className="text-xs font-medium text-[var(--wiki-red-link)] hover:underline disabled:opacity-50 cursor-pointer"
                           >
                             {deletingSlug === p.slug
                               ? 'Excluindo...'
@@ -1084,7 +1084,7 @@ export function WikiAdminPage({
                             type="button"
                             disabled={deletingSlug === p.slug}
                             onClick={() => setConfirmDeleteSlug(null)}
-                            className="text-xs text-[#54595D] hover:underline cursor-pointer"
+                            className="text-xs text-[var(--wiki-text-muted)] hover:underline cursor-pointer"
                           >
                             Cancelar
                           </button>
@@ -1093,7 +1093,7 @@ export function WikiAdminPage({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteSlug(p.slug)}
-                          className="text-xs text-[#BA0000] hover:underline cursor-pointer"
+                          className="text-xs text-[var(--wiki-red-link)] hover:underline cursor-pointer"
                         >
                           Excluir
                         </button>

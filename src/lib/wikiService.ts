@@ -56,6 +56,7 @@ import type {
   WikiRevision,
   WikiRoleName,
   WikiRoleRecord,
+  WikiThemeId,
 } from '../types/wiki';
 
 export const DEFAULT_WIKI_CONFIG: WikiConfig = {
@@ -80,6 +81,8 @@ export const DEFAULT_WIKI_EXTENSIONS: WikiExtensionsConfig = {
   searchBox: true,
   templates: true,
   botVerification: true,
+  themes: true,
+  defaultTheme: 'editorial',
   updatedBy: '',
   updatedByName: '',
   updatedAt: null,
@@ -91,8 +94,27 @@ const ROLE_DISPLAY_PT: Record<WikiRoleName, string> = {
   administrador: 'Administrador',
 };
 
+function stripUnsafeControlChars(value: string): string {
+  return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '');
+}
+
 function clampString(value: string, maxLength: number): string {
-  return value.trim().slice(0, maxLength);
+  return stripUnsafeControlChars(value).trim().slice(0, maxLength);
+}
+
+function assertValidDocId(id: string, label = 'identificador'): string {
+  const clean = id.trim();
+  if (!BLUEPRINT_LIMITS.ID_PATTERN.test(clean) || clean.length > BLUEPRINT_LIMITS.ID_MAX) {
+    throw new Error(`Formato inválido de ${label}.`);
+  }
+  return clean;
+}
+
+export function normalizeWikiThemeId(raw: unknown): WikiThemeId {
+  if (raw === 'archival' || raw === 'slate' || raw === 'dark') {
+    return raw;
+  }
+  return 'editorial';
 }
 
 export function normalizeLanguageCode(raw?: string): string {
@@ -575,12 +597,15 @@ export async function postUserTalkMessage(
   rawTopic: string,
   rawBody: string
 ): Promise<void> {
+  const safeTargetId = assertValidDocId(targetUserId, 'usuário');
   const topic = clampString(
     sanitizeRestrictedLinksInText(rawTopic).sanitized,
     BLUEPRINT_LIMITS.TALK_TOPIC_MAX
   );
-  const body = sanitizeRestrictedLinksInText(rawBody)
-    .sanitized.trim()
+  const body = stripUnsafeControlChars(
+    sanitizeRestrictedLinksInText(rawBody).sanitized
+  )
+    .trim()
     .slice(0, BLUEPRINT_LIMITS.TALK_BODY_MAX);
 
   if (!topic) {
@@ -591,12 +616,12 @@ export async function postUserTalkMessage(
   }
 
   const messageId = createUniqueMessageId('msg');
-  const path = `user_talks/${targetUserId}/messages/${messageId}`;
+  const path = `user_talks/${safeTargetId}/messages/${messageId}`;
   const authorName = getSafeAuthorName(author);
 
   try {
-    await setDoc(doc(db, 'user_talks', targetUserId, 'messages', messageId), {
-      targetUserId,
+    await setDoc(doc(db, 'user_talks', safeTargetId, 'messages', messageId), {
+      targetUserId: safeTargetId,
       authorId: author.uid,
       authorName,
       topic,
@@ -617,8 +642,11 @@ export async function publishStaffDecision(
   rawTopic: string,
   rawBody: string
 ): Promise<void> {
+  const safeTargetId = assertValidDocId(targetUserId, 'usuário');
   const topic = clampString(rawTopic, BLUEPRINT_LIMITS.TALK_TOPIC_MAX);
-  const body = rawBody.trim().slice(0, BLUEPRINT_LIMITS.TALK_BODY_MAX);
+  const body = stripUnsafeControlChars(rawBody)
+    .trim()
+    .slice(0, BLUEPRINT_LIMITS.TALK_BODY_MAX);
 
   if (!topic) {
     throw new Error('Informe o título da decisão.');
@@ -628,7 +656,7 @@ export async function publishStaffDecision(
   }
 
   const messageId = createUniqueMessageId('dec');
-  const path = `user_talks/${targetUserId}/messages/${messageId}`;
+  const path = `user_talks/${safeTargetId}/messages/${messageId}`;
   const actorName = getSafeAuthorName(actor);
   const formattedBody = `**Decisão emitida por (${ROLE_DISPLAY_PT[actorRole]}):** ${actorName}\n\n${body}`.slice(
     0,
@@ -636,8 +664,8 @@ export async function publishStaffDecision(
   );
 
   try {
-    await setDoc(doc(db, 'user_talks', targetUserId, 'messages', messageId), {
-      targetUserId,
+    await setDoc(doc(db, 'user_talks', safeTargetId, 'messages', messageId), {
+      targetUserId: safeTargetId,
       authorId: actor.uid,
       authorName: actorName,
       topic,
@@ -655,9 +683,11 @@ export async function deleteUserTalkMessage(
   targetUserId: string,
   messageId: string
 ): Promise<void> {
-  const path = `user_talks/${targetUserId}/messages/${messageId}`;
+  const safeTargetId = assertValidDocId(targetUserId, 'usuário');
+  const safeMsgId = assertValidDocId(messageId, 'mensagem');
+  const path = `user_talks/${safeTargetId}/messages/${safeMsgId}`;
   try {
-    await deleteDoc(doc(db, 'user_talks', targetUserId, 'messages', messageId));
+    await deleteDoc(doc(db, 'user_talks', safeTargetId, 'messages', safeMsgId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -1360,6 +1390,8 @@ function parseWikiExtensionsData(
       typeof data.botVerification === 'boolean'
         ? data.botVerification
         : true,
+    themes: typeof data.themes === 'boolean' ? data.themes : true,
+    defaultTheme: normalizeWikiThemeId(data.defaultTheme),
     updatedBy: String(data.updatedBy ?? ''),
     updatedByName: String(data.updatedByName ?? ''),
     updatedAt: (data.updatedAt as Timestamp | null) ?? null,
@@ -1430,7 +1462,8 @@ export function loadAndSubscribeWikiExtensions(
 export async function saveWikiExtensions(
   actor: User,
   actorRole: WikiRoleName,
-  flags: Record<WikiExtensionKey, boolean>
+  flags: Record<WikiExtensionKey, boolean>,
+  defaultTheme: WikiThemeId = 'editorial'
 ): Promise<void> {
   if (actorRole !== 'burocrata' && actorRole !== 'administrador') {
     throw new Error(
@@ -1454,6 +1487,8 @@ export async function saveWikiExtensions(
       searchBox: Boolean(flags.searchBox),
       templates: Boolean(flags.templates),
       botVerification: Boolean(flags.botVerification),
+      themes: Boolean(flags.themes),
+      defaultTheme: normalizeWikiThemeId(defaultTheme),
       updatedBy: actor.uid,
       updatedByName,
       updatedAt: serverTimestamp(),

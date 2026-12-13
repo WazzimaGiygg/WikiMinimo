@@ -15,26 +15,26 @@ export function WikiLogo({ className = 'w-8 h-8' }: WikiLogoProps) {
         cx="20"
         cy="20"
         r="17"
-        stroke="#202122"
+        stroke="var(--wiki-text)"
         strokeWidth="1.25"
-        fill="#F8F9FA"
+        fill="var(--wiki-surface-alt)"
       />
       <ellipse
         cx="20"
         cy="20"
         rx="8.5"
         ry="17"
-        stroke="#A2A9B1"
+        stroke="var(--wiki-border-strong)"
         strokeWidth="1"
       />
       <path
         d="M3.5 15.5H36.5M3.5 24.5H36.5"
-        stroke="#A2A9B1"
+        stroke="var(--wiki-border-strong)"
         strokeWidth="1"
       />
       <path
         d="M12.5 26.5V13.5L20 22.5L27.5 13.5V26.5"
-        stroke="#202122"
+        stroke="var(--wiki-text)"
         strokeWidth="1.75"
         strokeLinecap="square"
         strokeLinejoin="miter"

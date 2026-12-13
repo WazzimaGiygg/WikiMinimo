@@ -216,14 +216,14 @@ export function WikiBotVerification({
   const renderInspectionDetails = (inspection: ArticleBotInspection) => {
     if (inspection.skippedNamespaceOrDisambig && inspection.findings.length === 0) {
       return (
-        <span className="text-xs text-[#54595D]">
+        <span className="text-xs text-[var(--wiki-text-muted)]">
           Página auxiliar/desambiguação isenta de avisos editoriais
         </span>
       );
     }
     if (inspection.findings.length === 0) {
       return (
-        <span className="text-xs text-[#14532D] inline-flex items-center gap-1">
+        <span className="text-xs text-[var(--wiki-success-text)] inline-flex items-center gap-1">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>Sem irregularidades ({inspection.wordCount} palavras)</span>
         </span>
@@ -233,16 +233,16 @@ export function WikiBotVerification({
     return (
       <ul className="space-y-1 text-xs">
         {inspection.findings.map((finding) => (
-          <li key={finding.ruleId} className="leading-snug text-[#202122]">
+          <li key={finding.ruleId} className="leading-snug text-[var(--wiki-text)]">
             <span className="font-semibold">{finding.botName}:</span>{' '}
             <span>{finding.reasonPt}</span>{' '}
-            <code className="px-1 py-0.5 bg-[#F8F9FA] border border-[#EAECF0] text-[11px]">
+            <code className="px-1 py-0.5 bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] text-[11px]">
               {finding.templateMarkup}
             </code>{' '}
             {finding.alreadyOnPage ? (
-              <span className="text-[#54595D]">(já na página)</span>
+              <span className="text-[var(--wiki-text-muted)]">(já na página)</span>
             ) : (
-              <span className="text-[#9A3412] font-medium">(pendente)</span>
+              <span className="text-[var(--wiki-warn-text)] font-medium">(pendente)</span>
             )}
           </li>
         ))}
@@ -253,31 +253,31 @@ export function WikiBotVerification({
   const renderExecutionStatus = (slug: string) => {
     const res = rowReports[slug];
     if (!res) {
-      return <span className="text-xs text-[#72777D]">Não executado</span>;
+      return <span className="text-xs text-[var(--wiki-text-subtle)]">Não executado</span>;
     }
     if (res.status === 'error') {
       return (
-        <span className="text-xs text-[#BA0000]">
+        <span className="text-xs text-[var(--wiki-red-link)]">
           Erro: {res.errorMessage || 'falha'}
         </span>
       );
     }
     if (res.status === 'clean') {
-      return <span className="text-xs text-[#14532D]">Conforme</span>;
+      return <span className="text-xs text-[var(--wiki-success-text)]">Conforme</span>;
     }
     if (res.status === 'skipped-duplicate') {
       return (
-        <span className="text-xs text-[#54595D]">
+        <span className="text-xs text-[var(--wiki-text-muted)]">
           Ignorado (já existe na página ou discussão)
         </span>
       );
     }
     return (
       <div className="text-xs space-y-0.5">
-        <div className="text-[#14532D] font-medium">
+        <div className="text-[var(--wiki-success-text)] font-medium">
           Predefinição inserida ({res.addedTemplates.join(', ')})
         </div>
-        <div className="text-[#54595D]">
+        <div className="text-[var(--wiki-text-muted)]">
           {res.talkNotified
             ? 'Discussão do criador notificada'
             : 'Discussão já notificada anteriormente'}
@@ -289,13 +289,13 @@ export function WikiBotVerification({
   return (
     <div className="space-y-8">
       <section className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EAECF0] pb-3">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--wiki-border)] pb-3">
           <div className="space-y-1">
-            <h2 className="font-serif text-[1.45rem] font-normal text-[#202122] flex items-center gap-2">
-              <Bot className="w-5 h-5 text-[#3366CC] shrink-0" aria-hidden="true" />
+            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] flex items-center gap-2">
+              <Bot className="w-5 h-5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
               <span>Verificação Automática por Bots</span>
             </h2>
-            <p className="text-sm text-[#54595D] max-w-2xl leading-relaxed">
+            <p className="text-sm text-[var(--wiki-text-muted)] max-w-2xl leading-relaxed">
               Cada artigo criado é verificado automaticamente e o administrador pode executar uma varredura completa abaixo. Sempre que qualquer predefinição de bot for adicionada ao artigo, um aviso automático (<code>{'{{Aviso-bot}}'}</code>) é inserido na página de discussão do criador — sem duplicar avisos já existentes na página ou na discussão.
             </p>
           </div>
@@ -309,7 +309,7 @@ export function WikiBotVerification({
               !botVerificationEnabled
             }
             onClick={() => void handleRunAllBots()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {runningBatch ? (
               <RotateCw className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
@@ -325,33 +325,33 @@ export function WikiBotVerification({
         </div>
 
         {!templatesEnabled && (
-          <div className="border border-[#B45309]/40 bg-[#FEF6E7] px-4 py-2.5 text-xs text-[#202122]">
+          <div className="border border-[var(--wiki-warn-border)] bg-[var(--wiki-warn-bg)] px-4 py-2.5 text-xs text-[var(--wiki-text)]">
             A extensão <strong>Predefinições</strong> está desativada no momento. As marcações inseridas pelos bots aparecerão apenas como código simples até que a extensão seja reativada.
           </div>
         )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="border border-[#EAECF0] bg-[#F8F9FA] p-3">
-            <div className="text-xs text-[#54595D]">Artigos analisados</div>
-            <div className="font-serif text-xl text-[#202122] tabular-nums mt-0.5">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
+            <div className="text-xs text-[var(--wiki-text-muted)]">Artigos analisados</div>
+            <div className="font-serif text-xl text-[var(--wiki-text)] tabular-nums mt-0.5">
               {counts.total}
             </div>
           </div>
-          <div className="border border-[#EAECF0] bg-[#F8F9FA] p-3">
-            <div className="text-xs text-[#54595D]">Pendentes de marcação</div>
-            <div className="font-serif text-xl text-[#9A3412] tabular-nums mt-0.5">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
+            <div className="text-xs text-[var(--wiki-text-muted)]">Pendentes de marcação</div>
+            <div className="font-serif text-xl text-[var(--wiki-warn-text)] tabular-nums mt-0.5">
               {counts.pending}
             </div>
           </div>
-          <div className="border border-[#EAECF0] bg-[#F8F9FA] p-3">
-            <div className="text-xs text-[#54595D]">Já marcados na página</div>
-            <div className="font-serif text-xl text-[#3366CC] tabular-nums mt-0.5">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
+            <div className="text-xs text-[var(--wiki-text-muted)]">Já marcados na página</div>
+            <div className="font-serif text-xl text-[var(--wiki-accent)] tabular-nums mt-0.5">
               {counts.tagged}
             </div>
           </div>
-          <div className="border border-[#EAECF0] bg-[#F8F9FA] p-3">
-            <div className="text-xs text-[#54595D]">Sem irregularidades</div>
-            <div className="font-serif text-xl text-[#14532D] tabular-nums mt-0.5">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
+            <div className="text-xs text-[var(--wiki-text-muted)]">Sem irregularidades</div>
+            <div className="font-serif text-xl text-[var(--wiki-success-text)] tabular-nums mt-0.5">
               {counts.clean}
             </div>
           </div>
@@ -359,7 +359,7 @@ export function WikiBotVerification({
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[#54595D]">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--wiki-text-muted)]">
           Bots ativos nesta verificação
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -370,29 +370,29 @@ export function WikiBotVerification({
                 key={bot.id}
                 className={`flex items-start gap-3 border p-3.5 cursor-pointer transition-colors ${
                   active
-                    ? 'border-[#3366CC] bg-white'
-                    : 'border-[#EAECF0] bg-[#F8F9FA] opacity-75'
+                    ? 'border-[var(--wiki-accent)] bg-[var(--wiki-surface)]'
+                    : 'border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] opacity-75'
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={active}
                   onChange={() => toggleBot(bot.id)}
-                  className="mt-1 accent-[#3366CC] shrink-0"
+                  className="mt-1 accent-[var(--wiki-accent)] shrink-0"
                 />
                 <div className="space-y-1 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#202122]">
+                    <span className="font-semibold text-[var(--wiki-text)]">
                       {bot.botName}
                     </span>
-                    <span className="text-xs text-[#54595D]">
+                    <span className="text-xs text-[var(--wiki-text-muted)]">
                       · {bot.labelPt}
                     </span>
-                    <code className="text-[11px] bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5 text-[#202122]">
+                    <code className="text-[11px] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1.5 py-0.5 text-[var(--wiki-text)]">
                       {bot.templateLabel}
                     </code>
                   </div>
-                  <p className="text-xs text-[#54595D] leading-relaxed">
+                  <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
                     {bot.descriptionPt}
                   </p>
                 </div>
@@ -405,31 +405,31 @@ export function WikiBotVerification({
       {batchReport && (
         <section
           aria-live="polite"
-          className="border border-[#A2A9B1] bg-[#F8F9FA] p-4 space-y-2"
+          className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-4 space-y-2"
         >
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#202122]">
-            <ShieldCheck className="w-4 h-4 text-[#3366CC] shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--wiki-text)]">
+            <ShieldCheck className="w-4 h-4 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
             <span>Resumo da última execução em lote</span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs text-[#202122] tabular-nums pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs text-[var(--wiki-text)] tabular-nums pt-1">
             <div>
-              <span className="text-[#54595D] block">Verificados</span>
+              <span className="text-[var(--wiki-text-muted)] block">Verificados</span>
               <strong>{batchReport.scannedCount}</strong>
             </div>
             <div>
-              <span className="text-[#54595D] block">Páginas marcadas</span>
+              <span className="text-[var(--wiki-text-muted)] block">Páginas marcadas</span>
               <strong>{batchReport.updatedPagesCount}</strong>
             </div>
             <div>
-              <span className="text-[#54595D] block">Discussões notificadas</span>
+              <span className="text-[var(--wiki-text-muted)] block">Discussões notificadas</span>
               <strong>{batchReport.notifiedTalksCount}</strong>
             </div>
             <div>
-              <span className="text-[#54595D] block">Ignorados (já existentes)</span>
+              <span className="text-[var(--wiki-text-muted)] block">Ignorados (já existentes)</span>
               <strong>{batchReport.skippedDuplicatesCount}</strong>
             </div>
             <div>
-              <span className="text-[#54595D] block">Conformes</span>
+              <span className="text-[var(--wiki-text-muted)] block">Conformes</span>
               <strong>{batchReport.cleanCount}</strong>
             </div>
           </div>
@@ -438,7 +438,7 @@ export function WikiBotVerification({
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1 border border-[#EAECF0] bg-[#F8F9FA] p-1">
+          <div className="flex flex-wrap items-center gap-1 border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-1">
             {(
               [
                 ['all', `Todos (${counts.total})`],
@@ -453,8 +453,8 @@ export function WikiBotVerification({
                 onClick={() => setFilterMode(key)}
                 className={`px-3 py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                   filterMode === key
-                    ? 'bg-white border border-[#A2A9B1] text-[#202122] font-medium'
-                    : 'text-[#3366CC] hover:bg-white/60'
+                    ? 'bg-[var(--wiki-surface)] border border-[var(--wiki-border-strong)] text-[var(--wiki-text)] font-medium'
+                    : 'text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface)]'
                 }`}
               >
                 {label}
@@ -467,19 +467,19 @@ export function WikiBotVerification({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Filtrar artigo ou criador..."
-            className="border border-[#A2A9B1] bg-white px-3 py-1.5 text-sm text-[#202122] w-full sm:w-64 focus:outline-none focus:border-[#3366CC]"
+            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-1.5 text-sm text-[var(--wiki-text)] w-full sm:w-64 focus:outline-none focus:border-[var(--wiki-accent)]"
           />
         </div>
 
         {filteredRows.length === 0 ? (
-          <p className="text-sm text-[#54595D] border border-[#EAECF0] bg-[#F8F9FA] p-4">
+          <p className="text-sm text-[var(--wiki-text-muted)] border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
             Nenhum artigo corresponde ao filtro selecionado.
           </p>
         ) : (
-          <div className="border border-[#EAECF0] bg-white overflow-x-auto">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
+                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
                   <th className="py-2.5 px-4">Artigo e criador</th>
                   <th className="py-2.5 px-4">Diagnóstico dos bots</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Situação</th>
@@ -488,23 +488,23 @@ export function WikiBotVerification({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
+              <tbody className="divide-y divide-[var(--wiki-border)]">
                 {filteredRows.map(({ page, inspection }) => {
                   const isBusy =
                     runningBatch || runningSlug === page.slug || isBlocked;
                   return (
-                    <tr key={page.id} className="align-top hover:bg-[#F8F9FA]/60">
+                    <tr key={page.id} className="align-top hover:bg-[var(--wiki-surface-alt)]">
                       <td className="py-3 px-4 space-y-1 min-w-[180px]">
                         <div>
                           <button
                             type="button"
                             onClick={() => onNavigateSlug(page.slug)}
-                            className="text-[#3366CC] hover:underline font-medium text-left cursor-pointer"
+                            className="text-[var(--wiki-accent)] hover:underline font-medium text-left cursor-pointer"
                           >
                             {page.title}
                           </button>
                         </div>
-                        <div className="text-xs text-[#54595D] tabular-nums">
+                        <div className="text-xs text-[var(--wiki-text-muted)] tabular-nums">
                           Criador: {page.authorName} · {page.language ?? 'PT'} · v
                           {page.version}
                         </div>
@@ -520,7 +520,7 @@ export function WikiBotVerification({
                           type="button"
                           disabled={isBusy || selectedBotIds.length === 0}
                           onClick={() => void handleRunSinglePage(page)}
-                          className="px-3 py-1.5 text-xs font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#F8F9FA] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+                          className="px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-alt)] disabled:opacity-50 whitespace-nowrap cursor-pointer"
                         >
                           {runningSlug === page.slug
                             ? 'Verificando...'

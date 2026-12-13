@@ -45,10 +45,10 @@ const VERDICT_LABELS: Record<SockpuppetVerdict, string> = {
 };
 
 const VERDICT_TEXT_CLASS: Record<SockpuppetVerdict, string> = {
-  investigating: 'text-[#854D0E]',
-  confirmed: 'text-[#BA0000] font-semibold',
-  inconclusive: 'text-[#54595D]',
-  unrelated: 'text-[#14532D]',
+  investigating: 'text-[var(--wiki-warn-text)]',
+  confirmed: 'text-[var(--wiki-red-link)] font-semibold',
+  inconclusive: 'text-[var(--wiki-text-muted)]',
+  unrelated: 'text-[var(--wiki-success-text)]',
 };
 
 const RISK_LABEL: Record<SockpuppetRiskLevel, string> = {
@@ -59,10 +59,10 @@ const RISK_LABEL: Record<SockpuppetRiskLevel, string> = {
 };
 
 const RISK_TEXT_CLASS: Record<SockpuppetRiskLevel, string> = {
-  crítico: 'text-[#BA0000] font-semibold',
-  alto: 'text-[#9A3412] font-semibold',
-  moderado: 'text-[#854D0E]',
-  baixo: 'text-[#54595D]',
+  crítico: 'text-[var(--wiki-red-link)] font-semibold',
+  alto: 'text-[var(--wiki-warn-text)] font-semibold',
+  moderado: 'text-[var(--wiki-warn-text)]',
+  baixo: 'text-[var(--wiki-text-muted)]',
 };
 
 function formatDateTime(ts: { toDate: () => Date } | null): string {
@@ -377,65 +377,65 @@ export function WikiAccountVerification({
 
   return (
     <div className="space-y-8">
-      <div className="border border-[#A2A9B1] bg-[#F8F9FA] px-4 py-3 text-xs text-[#202122] space-y-1">
+      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-xs text-[var(--wiki-text)] space-y-1">
         <p className="font-semibold">
           Sistema de Verificação de Contas (Detecção de Contas Fantoches)
         </p>
-        <p className="text-[#54595D] leading-relaxed">
+        <p className="text-[var(--wiki-text-muted)] leading-relaxed">
           Em conformidade com a LGPD, o Marco Civil da Internet e o GDPR, este módulo compara exclusivamente identificadores criptográficos irreversíveis (SHA-256), parâmetros técnicos agregados de navegador e sobreposições editoriais públicas, sem armazenar nem exibir endereços IP ou e-mails privados.
         </p>
       </div>
 
       <section className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
-          <p className="text-xs text-[#54595D]">Contas com sinais ativos</p>
-          <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
+          <p className="text-xs text-[var(--wiki-text-muted)]">Contas com sinais ativos</p>
+          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {accountChecks.length}
           </p>
         </div>
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
-          <p className="text-xs text-[#54595D]">Pares com indícios</p>
-          <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
+          <p className="text-xs text-[var(--wiki-text-muted)]">Pares com indícios</p>
+          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {suspiciousPairs.length}
           </p>
         </div>
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
-          <p className="text-xs text-[#54595D]">Fantoches confirmadas</p>
-          <p className="font-serif text-2xl text-[#BA0000] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
+          <p className="text-xs text-[var(--wiki-text-muted)]">Fantoches confirmadas</p>
+          <p className="font-serif text-2xl text-[var(--wiki-red-link)] mt-1 tabular-nums">
             {confirmedCount}
           </p>
         </div>
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4">
-          <p className="text-xs text-[#54595D]">Casos em investigação</p>
-          <p className="font-serif text-2xl text-[#202122] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
+          <p className="text-xs text-[var(--wiki-text-muted)]">Casos em investigação</p>
+          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {investigatingCount}
           </p>
         </div>
       </section>
 
       <section className="space-y-4">
-        <div className="border-b border-[#EAECF0] pb-1">
-          <h2 className="font-serif text-[1.45rem] font-normal text-[#202122]">
+        <div className="border-b border-[var(--wiki-border)] pb-1">
+          <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
             Triagem automática de possíveis contas fantoches
           </h2>
-          <p className="text-xs text-[#54595D] mt-1">
+          <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
             Pares classificados automaticamente por coincidência de hash local de dispositivo, assinatura de ambiente, edições sobrepostas e tentativa de evasão de bloqueio.
           </p>
         </div>
 
         {loading ? (
-          <p className="text-sm text-[#54595D]">
+          <p className="text-sm text-[var(--wiki-text-muted)]">
             Analisando registros técnicos das contas...
           </p>
         ) : suspiciousPairs.length === 0 ? (
-          <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4 text-sm text-[#54595D]">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4 text-sm text-[var(--wiki-text-muted)]">
             Nenhum par com indícios automáticos de conta fantoche detectado até o momento. Contas antigas passam a registrar hash técnico no próximo login.
           </div>
         ) : (
-          <div className="border border-[#EAECF0] bg-white overflow-x-auto">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
+                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
                   <th className="py-2.5 px-4">Par de contas</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Correlação</th>
                   <th className="py-2.5 px-4">Sinais detectados</th>
@@ -445,33 +445,33 @@ export function WikiAccountVerification({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
+              <tbody className="divide-y divide-[var(--wiki-border)]">
                 {suspiciousPairs.map((pair) => {
                   const key = `${pair.uidA}__${pair.uidB}`;
                   return (
-                    <tr key={key} className="hover:bg-[#F8F9FA]/60">
-                      <td className="py-2.5 px-4 text-[#202122]">
+                    <tr key={key} className="hover:bg-[var(--wiki-surface-alt)]">
+                      <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                         <div className="font-medium">
                           {pair.nameA} ↔ {pair.nameB}
                         </div>
-                        <div className="font-mono text-[11px] text-[#54595D] tabular-nums">
+                        <div className="font-mono text-[11px] text-[var(--wiki-text-muted)] tabular-nums">
                           {pair.uidA.slice(0, 8)}… / {pair.uidB.slice(0, 8)}…
                         </div>
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
-                        <div className="font-mono text-sm tabular-nums text-[#202122]">
+                        <div className="font-mono text-sm tabular-nums text-[var(--wiki-text)]">
                           {pair.score}%
                         </div>
                         <div className={`text-xs ${RISK_TEXT_CLASS[pair.riskLevel]}`}>
                           {RISK_LABEL[pair.riskLevel]}
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-xs text-[#54595D]">
+                      <td className="py-2.5 px-4 text-xs text-[var(--wiki-text-muted)]">
                         {pair.signals.length > 0 ? (
                           <ul className="list-disc pl-4 space-y-0.5">
                             {pair.signals.map((sig) => (
                               <li key={sig.code}>
-                                <span className="text-[#202122] font-medium">
+                                <span className="text-[var(--wiki-text)] font-medium">
                                   {sig.label}
                                 </span>{' '}
                                 (+{sig.weight}%)
@@ -492,14 +492,14 @@ export function WikiAccountVerification({
                             {VERDICT_LABELS[pair.existingCase.verdict]}
                           </span>
                         ) : (
-                          <span className="text-[#54595D]">Não verificado</span>
+                          <span className="text-[var(--wiki-text-muted)]">Não verificado</span>
                         )}
                       </td>
                       <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
                         <button
                           type="button"
                           onClick={() => handleLoadPair(pair.uidA, pair.uidB)}
-                          className="text-xs text-[#3366CC] hover:underline cursor-pointer"
+                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
                         >
                           Comparar
                         </button>
@@ -514,26 +514,26 @@ export function WikiAccountVerification({
       </section>
 
       <section className="space-y-4">
-        <div className="border-b border-[#EAECF0] pb-1">
-          <h2 className="font-serif text-[1.45rem] font-normal text-[#202122]">
+        <div className="border-b border-[var(--wiki-border)] pb-1">
+          <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
             Comparador de contas e emissão de veredito
           </h2>
-          <p className="text-xs text-[#54595D] mt-1">
+          <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
             Selecione duas contas para comparar sinais técnicos, artigos em comum e registrar formalmente a verificação.
           </p>
         </div>
 
         {accountOptions.length < 2 ? (
-          <p className="text-sm text-[#54595D]">
+          <p className="text-sm text-[var(--wiki-text-muted)]">
             São necessárias pelo menos duas contas registradas no MinimoWiki para realizar uma comparação.
           </p>
         ) : (
           <div className="space-y-5">
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-end bg-[#F8F9FA] border border-[#EAECF0] p-4">
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-end bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] p-4">
               <div className="space-y-1">
                 <label
                   htmlFor="check-primary-select"
-                  className="block text-xs font-semibold text-[#54595D]"
+                  className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
                 >
                   Conta A (referência / principal)
                 </label>
@@ -541,7 +541,7 @@ export function WikiAccountVerification({
                   id="check-primary-select"
                   value={primaryUid}
                   onChange={(e) => setPrimaryUid(e.target.value)}
-                  className="w-full border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                  className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                 >
                   {accountOptions.map((opt) => (
                     <option key={opt.uid} value={opt.uid}>
@@ -554,7 +554,7 @@ export function WikiAccountVerification({
               <button
                 type="button"
                 onClick={handleSwapPair}
-                className="px-3 py-2 text-xs font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+                className="px-3 py-2 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap cursor-pointer"
               >
                 Inverter A ↔ B
               </button>
@@ -562,7 +562,7 @@ export function WikiAccountVerification({
               <div className="space-y-1">
                 <label
                   htmlFor="check-suspected-select"
-                  className="block text-xs font-semibold text-[#54595D]"
+                  className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
                 >
                   Conta B (verificada / suspeita)
                 </label>
@@ -570,7 +570,7 @@ export function WikiAccountVerification({
                   id="check-suspected-select"
                   value={suspectedUid}
                   onChange={(e) => setSuspectedUid(e.target.value)}
-                  className="w-full border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                  className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                 >
                   {accountOptions.map((opt) => (
                     <option key={opt.uid} value={opt.uid}>
@@ -582,17 +582,17 @@ export function WikiAccountVerification({
             </div>
 
             {primaryUid && primaryUid === suspectedUid && (
-              <div className="border border-[#A2A9B1] bg-[#F8F9FA] px-4 py-3 text-sm text-[#54595D]">
+              <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-sm text-[var(--wiki-text-muted)]">
                 Selecione duas contas diferentes para visualizar a comparação técnica.
               </div>
             )}
 
             {activeComparison && (
               <div className="space-y-5">
-                <div className="border border-[#EAECF0] bg-white overflow-x-auto">
+                <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
+                      <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
                         <th className="py-2.5 px-4">Indicador técnico</th>
                         <th className="py-2.5 px-4">
                           {activeComparison.nameA}
@@ -605,32 +605,32 @@ export function WikiAccountVerification({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EAECF0] text-xs">
+                    <tbody className="divide-y divide-[var(--wiki-border)] text-xs">
                       <tr>
-                        <td className="py-2.5 px-4 font-semibold text-[#54595D]">
+                        <td className="py-2.5 px-4 font-semibold text-[var(--wiki-text-muted)]">
                           Cargo e estado
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                           {activeComparison.roleA?.role ?? 'editor'} ·{' '}
                           {activeComparison.blockA ? (
-                            <span className="text-[#BA0000] font-medium">
+                            <span className="text-[var(--wiki-red-link)] font-medium">
                               Bloqueada ({activeComparison.blockA.durationLabel})
                             </span>
                           ) : (
                             'Ativa'
                           )}
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                           {activeComparison.roleB?.role ?? 'editor'} ·{' '}
                           {activeComparison.blockB ? (
-                            <span className="text-[#BA0000] font-medium">
+                            <span className="text-[var(--wiki-red-link)] font-medium">
                               Bloqueada ({activeComparison.blockB.durationLabel})
                             </span>
                           ) : (
                             'Ativa'
                           )}
                         </td>
-                        <td className="py-2.5 px-4 text-[#54595D]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text-muted)]">
                           {activeComparison.blockA || activeComparison.blockB
                             ? 'Atenção a possível evasão'
                             : 'Normal'}
@@ -638,60 +638,60 @@ export function WikiAccountVerification({
                       </tr>
 
                       <tr>
-                        <td className="py-2.5 px-4 font-semibold text-[#54595D]">
+                        <td className="py-2.5 px-4 font-semibold text-[var(--wiki-text-muted)]">
                           Hash do dispositivo (SHA-256)
                         </td>
-                        <td className="py-2.5 px-4 font-mono text-[#202122]">
+                        <td className="py-2.5 px-4 font-mono text-[var(--wiki-text)]">
                           {shortHash(activeComparison.checkA?.deviceTokenHash)}
                         </td>
-                        <td className="py-2.5 px-4 font-mono text-[#202122]">
+                        <td className="py-2.5 px-4 font-mono text-[var(--wiki-text)]">
                           {shortHash(activeComparison.checkB?.deviceTokenHash)}
                         </td>
                         <td className="py-2.5 px-4">
                           {activeComparison.sameDeviceToken ? (
-                            <span className="text-[#BA0000] font-semibold">
+                            <span className="text-[var(--wiki-red-link)] font-semibold">
                               Idêntico (+60%)
                             </span>
                           ) : (
-                            <span className="text-[#54595D]">Distinto</span>
+                            <span className="text-[var(--wiki-text-muted)]">Distinto</span>
                           )}
                         </td>
                       </tr>
 
                       <tr>
-                        <td className="py-2.5 px-4 font-semibold text-[#54595D]">
+                        <td className="py-2.5 px-4 font-semibold text-[var(--wiki-text-muted)]">
                           Hash de ambiente (SHA-256)
                         </td>
-                        <td className="py-2.5 px-4 font-mono text-[#202122]">
+                        <td className="py-2.5 px-4 font-mono text-[var(--wiki-text)]">
                           {shortHash(activeComparison.checkA?.environmentHash)}
                         </td>
-                        <td className="py-2.5 px-4 font-mono text-[#202122]">
+                        <td className="py-2.5 px-4 font-mono text-[var(--wiki-text)]">
                           {shortHash(activeComparison.checkB?.environmentHash)}
                         </td>
                         <td className="py-2.5 px-4">
                           {activeComparison.sameEnvironment ? (
-                            <span className="text-[#BA0000] font-semibold">
+                            <span className="text-[var(--wiki-red-link)] font-semibold">
                               Idêntico (+25%)
                             </span>
                           ) : (
-                            <span className="text-[#54595D]">Distinto</span>
+                            <span className="text-[var(--wiki-text-muted)]">Distinto</span>
                           )}
                         </td>
                       </tr>
 
                       <tr>
-                        <td className="py-2.5 px-4 font-semibold text-[#54595D]">
+                        <td className="py-2.5 px-4 font-semibold text-[var(--wiki-text-muted)]">
                           Navegador / Sistema
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                           {activeComparison.checkA?.userAgentSummary ??
                             'Aguardando próximo login'}
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                           {activeComparison.checkB?.userAgentSummary ??
                             'Aguardando próximo login'}
                         </td>
-                        <td className="py-2.5 px-4 text-[#54595D]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text-muted)]">
                           {activeComparison.sameUserAgentFamily
                             ? 'Mesma família'
                             : 'Diferente'}
@@ -699,20 +699,20 @@ export function WikiAccountVerification({
                       </tr>
 
                       <tr>
-                        <td className="py-2.5 px-4 font-semibold text-[#54595D]">
+                        <td className="py-2.5 px-4 font-semibold text-[var(--wiki-text-muted)]">
                           Fuso horário e idioma
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                           {activeComparison.checkA
                             ? `${activeComparison.checkA.timezone} · ${activeComparison.checkA.browserLocale}`
                             : '—'}
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                           {activeComparison.checkB
                             ? `${activeComparison.checkB.timezone} · ${activeComparison.checkB.browserLocale}`
                             : '—'}
                         </td>
-                        <td className="py-2.5 px-4 text-[#54595D]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text-muted)]">
                           {activeComparison.sameTimezoneAndLocale
                             ? 'Coincidente'
                             : 'Diferente'}
@@ -720,20 +720,20 @@ export function WikiAccountVerification({
                       </tr>
 
                       <tr>
-                        <td className="py-2.5 px-4 font-semibold text-[#54595D]">
+                        <td className="py-2.5 px-4 font-semibold text-[var(--wiki-text-muted)]">
                           Último sinal registrado
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122] tabular-nums">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)] tabular-nums">
                           {formatDateTime(
                             activeComparison.checkA?.lastSeenAt ?? null
                           )}
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122] tabular-nums">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)] tabular-nums">
                           {formatDateTime(
                             activeComparison.checkB?.lastSeenAt ?? null
                           )}
                         </td>
-                        <td className="py-2.5 px-4 text-[#54595D]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text-muted)]">
                           Índice total:{' '}
                           <span
                             className={`font-mono tabular-nums ${RISK_TEXT_CLASS[activeComparison.riskLevel]}`}
@@ -748,21 +748,21 @@ export function WikiAccountVerification({
                 </div>
 
                 {activeComparison.sharedPages.length > 0 && (
-                  <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4 space-y-2">
-                    <h3 className="text-xs font-semibold text-[#54595D]">
+                  <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4 space-y-2">
+                    <h3 className="text-xs font-semibold text-[var(--wiki-text-muted)]">
                       Artigos com atuação conjunta ({activeComparison.sharedPages.length})
                     </h3>
                     <ul className="space-y-1 text-xs">
                       {activeComparison.sharedPages.map((sp) => (
-                        <li key={sp.slug} className="text-[#202122]">
+                        <li key={sp.slug} className="text-[var(--wiki-text)]">
                           <button
                             type="button"
                             onClick={() => onNavigateSlug(sp.slug)}
-                            className="text-[#3366CC] hover:underline font-medium cursor-pointer"
+                            className="text-[var(--wiki-accent)] hover:underline font-medium cursor-pointer"
                           >
                             {sp.title}
                           </button>{' '}
-                          <span className="text-[#54595D]">
+                          <span className="text-[var(--wiki-text-muted)]">
                             ({activeComparison.nameA}: {sp.relationA} ·{' '}
                             {activeComparison.nameB}: {sp.relationB})
                           </span>
@@ -774,15 +774,15 @@ export function WikiAccountVerification({
 
                 <form
                   onSubmit={(e) => void handleSaveCase(e)}
-                  className="border border-[#A2A9B1] bg-[#F8F9FA] p-5 space-y-4"
+                  className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-5 space-y-4"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
-                    <h3 className="font-serif text-lg font-normal text-[#202122]">
+                    <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
                       {activeComparison.existingCase
                         ? 'Atualizar registro de verificação'
                         : 'Registrar verificação de conta fantoche'}
                     </h3>
-                    <span className="text-xs text-[#54595D] tabular-nums">
+                    <span className="text-xs text-[var(--wiki-text-muted)] tabular-nums">
                       Correlação estimada: {activeComparison.score}%
                     </span>
                   </div>
@@ -791,7 +791,7 @@ export function WikiAccountVerification({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="sockpuppet-verdict-select"
-                        className="block text-xs font-semibold text-[#54595D]"
+                        className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
                       >
                         Veredito da equipe
                       </label>
@@ -801,7 +801,7 @@ export function WikiAccountVerification({
                         onChange={(e) =>
                           setVerdict(e.target.value as SockpuppetVerdict)
                         }
-                        className="w-full border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                        className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                       >
                         <option value="investigating">Em investigação</option>
                         <option value="confirmed">
@@ -816,7 +816,7 @@ export function WikiAccountVerification({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="sockpuppet-evidence-summary"
-                      className="block text-xs font-semibold text-[#54595D]"
+                      className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
                     >
                       Resumo técnico e observações da verificação
                     </label>
@@ -827,19 +827,19 @@ export function WikiAccountVerification({
                       onChange={(e) => setEvidenceSummary(e.target.value)}
                       rows={3}
                       placeholder="Descreva os indícios analisados e a conclusão editorial..."
-                      className="w-full border border-[#A2A9B1] bg-white p-3 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+                      className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
                     />
                   </div>
 
                   {verdict === 'confirmed' && (
-                    <label className="flex items-start gap-2 text-xs text-[#202122] cursor-pointer">
+                    <label className="flex items-start gap-2 text-xs text-[var(--wiki-text)] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={notifyConfirmedOnTalk}
                         onChange={(e) =>
                           setNotifyConfirmedOnTalk(e.target.checked)
                         }
-                        className="mt-0.5 accent-[#3366CC]"
+                        className="mt-0.5 accent-[var(--wiki-accent)]"
                       />
                       <span>
                         Publicar decisão administrativa permanente na página de discussão da conta verificada ({activeComparison.nameB})
@@ -851,7 +851,7 @@ export function WikiAccountVerification({
                     <button
                       type="submit"
                       disabled={savingCase}
-                      className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {savingCase
                         ? 'Salvando...'
@@ -871,7 +871,7 @@ export function WikiAccountVerification({
                               `Bloqueio preventivo após verificação de possível conta fantoche vinculada a ${activeComparison.nameA}.`
                             );
                           }}
-                          className="px-4 py-2 text-sm font-medium border border-[#BA0000]/50 bg-white text-[#BA0000] hover:bg-[#FEE7E6] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                          className="px-4 py-2 text-sm font-medium border border-[var(--wiki-alert-border)] bg-[var(--wiki-surface)] text-[var(--wiki-red-link)] hover:bg-[var(--wiki-alert-bg)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           {activeComparison.blockB
                             ? `Alterar bloqueio de ${activeComparison.nameB}`
@@ -887,7 +887,7 @@ export function WikiAccountVerification({
                               activeComparison.roleB &&
                               void handleUnblock(activeComparison.roleB)
                             }
-                            className="px-3 py-2 text-xs font-medium text-[#3366CC] hover:underline disabled:opacity-50 cursor-pointer"
+                            className="px-3 py-2 text-xs font-medium text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
                           >
                             {unblockingUid === activeComparison.roleB?.uid
                               ? 'Removendo bloqueio...'
@@ -902,13 +902,13 @@ export function WikiAccountVerification({
                 {quickBlockTarget && (
                   <form
                     onSubmit={(e) => void handleApplyQuickBlock(e)}
-                    className="border border-[#BA0000]/40 bg-[#F8F9FA] p-5 space-y-3"
+                    className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-surface-alt)] p-5 space-y-3"
                   >
                     <div className="flex items-baseline justify-between gap-4">
-                      <h3 className="font-serif text-lg font-normal text-[#202122]">
+                      <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
                         Bloqueio temporário rápido para {quickBlockTarget.displayName}
                       </h3>
-                      <span className="text-xs text-[#54595D]">
+                      <span className="text-xs text-[var(--wiki-text-muted)]">
                         Registrado na discussão do usuário
                       </span>
                     </div>
@@ -916,7 +916,7 @@ export function WikiAccountVerification({
                     <div className="flex flex-wrap items-center gap-3">
                       <label
                         htmlFor="quick-block-duration"
-                        className="text-xs font-semibold text-[#54595D]"
+                        className="text-xs font-semibold text-[var(--wiki-text-muted)]"
                       >
                         Duração:
                       </label>
@@ -928,7 +928,7 @@ export function WikiAccountVerification({
                             e.target.value as '24h' | '3d' | '7d' | '30d'
                           )
                         }
-                        className="border border-[#A2A9B1] bg-white px-3 py-1.5 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                        className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-1.5 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                       >
                         <option value="24h">24 horas</option>
                         <option value="3d">3 dias</option>
@@ -943,14 +943,14 @@ export function WikiAccountVerification({
                       onChange={(e) => setQuickBlockReason(e.target.value)}
                       rows={2}
                       placeholder="Motivo do bloqueio..."
-                      className="w-full border border-[#A2A9B1] bg-white p-3 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                      className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                     />
 
                     <div className="flex items-center gap-3">
                       <button
                         type="submit"
                         disabled={applyingQuickBlock}
-                        className="px-4 py-2 text-sm font-medium bg-[#BA0000] text-white hover:bg-[#8B0000] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-4 py-2 text-sm font-medium bg-[var(--wiki-danger-btn)] text-white hover:bg-[var(--wiki-danger-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         {applyingQuickBlock
                           ? 'Aplicando...'
@@ -959,7 +959,7 @@ export function WikiAccountVerification({
                       <button
                         type="button"
                         onClick={() => setQuickBlockTarget(null)}
-                        className="px-4 py-2 text-sm font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         Cancelar
                       </button>
@@ -973,12 +973,12 @@ export function WikiAccountVerification({
       </section>
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#EAECF0] pb-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--wiki-border)] pb-2">
           <div>
-            <h2 className="font-serif text-[1.45rem] font-normal text-[#202122]">
+            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
               Histórico de verificações registradas
             </h2>
-            <p className="text-xs text-[#54595D] mt-0.5">
+            <p className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
               Casos documentados pela administração e burocracia do MinimoWiki.
             </p>
           </div>
@@ -988,7 +988,7 @@ export function WikiAccountVerification({
             onChange={(e) =>
               setVerdictFilter(e.target.value as 'all' | SockpuppetVerdict)
             }
-            className="border border-[#A2A9B1] bg-white px-3 py-1.5 text-xs text-[#202122] focus:outline-none focus:border-[#3366CC]"
+            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
           >
             <option value="all">Todos os vereditos ({sockpuppetCases.length})</option>
             <option value="confirmed">Confirmadas</option>
@@ -999,14 +999,14 @@ export function WikiAccountVerification({
         </div>
 
         {filteredCases.length === 0 ? (
-          <p className="text-sm text-[#54595D]">
+          <p className="text-sm text-[var(--wiki-text-muted)]">
             Nenhum registro de verificação encontrado para o filtro selecionado.
           </p>
         ) : (
-          <div className="border border-[#EAECF0] bg-white overflow-x-auto">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
+                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
                   <th className="py-2.5 px-4">Contas verificadas</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Veredito</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Índice</th>
@@ -1017,14 +1017,14 @@ export function WikiAccountVerification({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
+              <tbody className="divide-y divide-[var(--wiki-border)]">
                 {filteredCases.map((c) => (
-                  <tr key={c.caseId} className="hover:bg-[#F8F9FA]/60">
-                    <td className="py-2.5 px-4 text-[#202122]">
+                  <tr key={c.caseId} className="hover:bg-[var(--wiki-surface-alt)]">
+                    <td className="py-2.5 px-4 text-[var(--wiki-text)]">
                       <div className="font-medium">
                         {c.primaryName} → {c.suspectedName}
                       </div>
-                      <div className="font-mono text-[11px] text-[#54595D] tabular-nums">
+                      <div className="font-mono text-[11px] text-[var(--wiki-text-muted)] tabular-nums">
                         {formatDateTime(c.updatedAt)}
                       </div>
                     </td>
@@ -1033,13 +1033,13 @@ export function WikiAccountVerification({
                         {VERDICT_LABELS[c.verdict]}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 font-mono text-xs text-[#202122] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-4 font-mono text-xs text-[var(--wiki-text)] tabular-nums whitespace-nowrap">
                       {c.confidenceScore}%
                     </td>
-                    <td className="py-2.5 px-4 text-xs text-[#54595D] max-w-xs">
+                    <td className="py-2.5 px-4 text-xs text-[var(--wiki-text-muted)] max-w-xs">
                       <p className="line-clamp-2">{c.evidenceSummary}</p>
                     </td>
-                    <td className="py-2.5 px-4 text-xs text-[#54595D] whitespace-nowrap">
+                    <td className="py-2.5 px-4 text-xs text-[var(--wiki-text-muted)] whitespace-nowrap">
                       {c.checkedByName}
                     </td>
                     <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
@@ -1048,7 +1048,7 @@ export function WikiAccountVerification({
                         onClick={() =>
                           handleLoadPair(c.primaryUid, c.suspectedUid)
                         }
-                        className="text-xs text-[#3366CC] hover:underline cursor-pointer"
+                        className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
                       >
                         Abrir
                       </button>
@@ -1059,7 +1059,7 @@ export function WikiAccountVerification({
                               type="button"
                               disabled={deletingCaseId === c.caseId}
                               onClick={() => void handleDeleteCase(c.caseId)}
-                              className="text-xs font-medium text-[#BA0000] hover:underline disabled:opacity-50 cursor-pointer"
+                              className="text-xs font-medium text-[var(--wiki-red-link)] hover:underline disabled:opacity-50 cursor-pointer"
                             >
                               {deletingCaseId === c.caseId
                                 ? 'Excluindo...'
@@ -1068,7 +1068,7 @@ export function WikiAccountVerification({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteCaseId(null)}
-                              className="text-xs text-[#54595D] hover:underline cursor-pointer"
+                              className="text-xs text-[var(--wiki-text-muted)] hover:underline cursor-pointer"
                             >
                               Cancelar
                             </button>
@@ -1077,7 +1077,7 @@ export function WikiAccountVerification({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteCaseId(c.caseId)}
-                            className="text-xs text-[#BA0000] hover:underline cursor-pointer"
+                            className="text-xs text-[var(--wiki-red-link)] hover:underline cursor-pointer"
                           >
                             Excluir
                           </button>

@@ -61,6 +61,7 @@ import {
   deleteWikiPage,
   isUserBlockActive,
   loadAndSubscribeWikiExtensions,
+  normalizeWikiThemeId,
   seedFirstWikiArticle,
   subscribeToMyBlock,
   subscribeToMyRole,
@@ -79,7 +80,29 @@ import type {
   WikiPage,
   WikiRevision,
   WikiRoleName,
+  WikiThemeId,
 } from './types/wiki';
+
+const THEME_STORAGE_KEY = 'minimowiki_theme_v1';
+
+const THEME_META_COLOR: Record<WikiThemeId, string> = {
+  editorial: '#ffffff',
+  archival: '#fbf9f5',
+  slate: '#f6f8fa',
+  dark: '#121417',
+};
+
+function loadStoredTheme(): WikiThemeId | null {
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'editorial' || raw === 'archival' || raw === 'slate' || raw === 'dark') {
+      return raw;
+    }
+  } catch {
+    // Ignore storage access errors in restricted frames
+  }
+  return null;
+}
 
 function GoogleIcon() {
   return (
@@ -302,24 +325,24 @@ function WikiFooter({
   onGoHome,
 }: WikiFooterProps) {
   return (
-    <footer className="border-t border-[#EAECF0] bg-[#F8F9FA] mt-auto">
+    <footer className="border-t border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] mt-auto">
       {categories && categories.length > 0 && onSelectCategory && (
-        <div className="border-b border-[#EAECF0]">
+        <div className="border-b border-[var(--wiki-border)]">
           <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-            <span className="font-semibold text-[#202122]">
+            <span className="font-semibold text-[var(--wiki-text)]">
               {footerCategoriesLabel}:
             </span>
             {categories.map((cat, idx) => (
               <span key={cat.slug} className="inline-flex items-center gap-3">
                 {idx > 0 && (
-                  <span aria-hidden="true" className="text-[#A2A9B1]">
+                  <span aria-hidden="true" className="text-[var(--wiki-border-strong)]">
                     |
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={() => onSelectCategory(cat.name)}
-                  className="text-[#3366CC] hover:text-[#447FF5] hover:underline cursor-pointer tabular-nums"
+                  className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline cursor-pointer tabular-nums"
                 >
                   {cat.name} ({cat.pages.length})
                 </button>
@@ -330,10 +353,10 @@ function WikiFooter({
       )}
       <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5 max-w-4xl">
-          <p className="text-xs text-[#54595D] leading-relaxed">
+          <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
             MinimoWiki é um projeto realizado pelo "Fantasma do Trem da Série 1100" para protótipos de Wikis alternativas a MediaWiki, com parceria ao ecossistema WazzimaGiygg. Projeto com aprimorament contínuo, confira as atualizações no GitHub e também em plataformas como Vercel. Όχι, ο Χρόνος δεν είναι ο άρχοντας της γνώσης!
           </p>
-          <p className="text-xs font-medium text-[#202122] leading-relaxed">
+          <p className="text-xs font-medium text-[var(--wiki-text)] leading-relaxed">
             Este Wiki-site é um projeto do ecossitema WazzimaGiygg, wazzimagiygg.com. Don&apos;t play fool, Chronus!
           </p>
         </div>
@@ -345,7 +368,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Repositório do WikiMinimo no GitHub"
             title="https://github.com/WazzimaGiygg/WikiMinimo"
-            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <GitHubIcon />
           </a>
@@ -356,7 +379,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Repositório MinimoWiki-D no GitHub"
             title="https://github.com/mafersao1100/MinimoWiki-D"
-            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <GitHubIcon />
           </a>
@@ -367,7 +390,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Aplicativo MinimoWiki no Google AI Studio"
             title="https://ai.studio/apps/6c89e18f-75c4-4bb9-aac6-f63164033ab8"
-            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <AIStudioIcon />
           </a>
@@ -378,7 +401,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Dossiê WazzimaGiygg"
             title="https://wazzimagiygg.com/averdade/"
-            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <FileText className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </a>
@@ -389,7 +412,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="MinimoWiki no Netlify"
             title="https://minimowiki.netlify.app/"
-            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <NetlifyIcon />
           </a>
@@ -400,7 +423,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="MinimoWiki na Vercel"
             title="https://wikiminimo.vercel.app/"
-            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <VercelIcon />
           </a>
@@ -411,39 +434,39 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Suporte e Contato WazzimaGiygg"
             title="https://support.wazzimagiygg.com/"
-            className="inline-flex items-center justify-center p-2 text-[#54595D] hover:text-[#202122] border border-[#A2A9B1] bg-white hover:bg-[#EAECF0]/50 transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <LifeBuoy className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </a>
         </div>
       </div>
-      <div className="border-t border-[#EAECF0]">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs text-[#54595D]">
+      <div className="border-t border-[var(--wiki-border)]">
+        <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs text-[var(--wiki-text-muted)]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <button
               type="button"
               onClick={() => onOpenLegal('privacy')}
-              className="text-[#3366CC] hover:underline cursor-pointer"
+              className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
             >
               {msg.privacyPolicyLink}
             </button>
-            <span aria-hidden="true" className="text-[#A2A9B1]">
+            <span aria-hidden="true" className="text-[var(--wiki-border-strong)]">
               ·
             </span>
             <button
               type="button"
               onClick={() => onOpenLegal('terms')}
-              className="text-[#3366CC] hover:underline cursor-pointer"
+              className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
             >
               {msg.termsMarcoCivilLink}
             </button>
-            <span aria-hidden="true" className="text-[#A2A9B1]">
+            <span aria-hidden="true" className="text-[var(--wiki-border-strong)]">
               ·
             </span>
             <button
               type="button"
               onClick={() => onOpenLegal('cookies')}
-              className="text-[#3366CC] hover:underline cursor-pointer"
+              className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
             >
               {msg.cookiePreferencesLink}
             </button>
@@ -532,6 +555,9 @@ export default function App() {
   );
   const [privacyConsent, setPrivacyConsent] = useState<PrivacyConsentRecord | null>(
     () => loadPrivacyConsent()
+  );
+  const [userTheme, setUserTheme] = useState<WikiThemeId | null>(() =>
+    loadStoredTheme()
   );
   const [asyncError, setAsyncError] = useState<Error | null>(null);
 
@@ -777,6 +803,42 @@ export default function App() {
   const searchBoxEnabled = extensionsConfig.searchBox;
   const templatesEnabled = extensionsConfig.templates;
   const botVerificationEnabled = extensionsConfig.botVerification;
+  const themesEnabled = extensionsConfig.themes;
+  const activeTheme: WikiThemeId = themesEnabled
+    ? (userTheme ?? normalizeWikiThemeId(extensionsConfig.defaultTheme))
+    : 'editorial';
+
+  const handleSelectTheme = (nextTheme: WikiThemeId) => {
+    setUserTheme(nextTheme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+    } catch {
+      // Ignore storage access errors in restricted frames
+    }
+  };
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('theme-archival', 'theme-slate', 'dark');
+    if (activeTheme === 'archival') {
+      root.classList.add('theme-archival');
+    } else if (activeTheme === 'slate') {
+      root.classList.add('theme-slate');
+    } else if (activeTheme === 'dark') {
+      root.classList.add('dark');
+    }
+    root.style.colorScheme = activeTheme === 'dark' ? 'dark' : 'light';
+
+    let themeColorMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]'
+    );
+    if (!themeColorMeta) {
+      themeColorMeta = document.createElement('meta');
+      themeColorMeta.setAttribute('name', 'theme-color');
+      document.head.appendChild(themeColorMeta);
+    }
+    themeColorMeta.setAttribute('content', THEME_META_COLOR[activeTheme]);
+  }, [activeTheme]);
 
   const canCreatePages =
     newPageLinkEnabled &&
@@ -1383,12 +1445,12 @@ export default function App() {
   // Blocks web archiving / Wayback Machine environments strictly BEFORE loading extensions.
   if (!archiveProtection.allowed) {
     return (
-      <div className="min-h-screen bg-white text-[#202122] flex flex-col">
-        <header className="border-b border-[#EAECF0] bg-white">
+      <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
+        <header className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
           <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
             <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
               <WikiLogo className="w-8 h-8 shrink-0" />
-              <span className="font-serif text-[1.35rem] font-normal tracking-tight text-[#202122]">
+              <span className="font-serif text-[1.35rem] font-normal tracking-tight text-[var(--wiki-text)]">
                 MinimoWiki
               </span>
             </div>
@@ -1399,28 +1461,28 @@ export default function App() {
           <section
             role="alert"
             aria-live="assertive"
-            className="border border-[#BA0000]/40 bg-[#FEE7E6] p-6 sm:p-8 max-w-lg w-full space-y-4"
+            className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] p-6 sm:p-8 max-w-lg w-full space-y-4"
           >
             <div className="flex items-center gap-3">
               <ShieldAlert
-                className="w-5 h-5 text-[#8B0000] shrink-0"
+                className="w-5 h-5 text-[var(--wiki-alert-text)] shrink-0"
                 aria-hidden="true"
               />
-              <h1 className="font-serif text-xl font-normal text-[#8B0000]">
+              <h1 className="font-serif text-xl font-normal text-[var(--wiki-alert-text)]">
                 {msg.archiveBlockedTitle}
               </h1>
             </div>
 
-            <p className="text-sm font-mono font-semibold text-[#8B0000] bg-white border border-[#BA0000]/40 px-3 py-2">
+            <p className="text-sm font-mono font-semibold text-[var(--wiki-alert-text)] bg-[var(--wiki-surface)] border border-[var(--wiki-alert-border)] px-3 py-2">
               {CHRONUS_DENIED_MESSAGE}
             </p>
 
-            <p className="text-sm text-[#202122] leading-relaxed">
+            <p className="text-sm text-[var(--wiki-text)] leading-relaxed">
               {msg.archiveBlockedDesc}
             </p>
 
             {archiveProtection.reason && (
-              <p className="text-xs text-[#202122] bg-white/80 border border-[#BA0000]/30 px-3 py-2 break-words">
+              <p className="text-xs text-[var(--wiki-text)] bg-[var(--wiki-surface)] border border-[var(--wiki-alert-border)] px-3 py-2 break-words">
                 <strong>{msg.archiveBlockedReasonLabel}:</strong>{' '}
                 {archiveProtection.reason}
               </p>
@@ -1437,7 +1499,7 @@ export default function App() {
                     setExtensionsLoadAttempt((prev) => prev + 1);
                   }
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{msg.archiveRetryBtn}</span>
@@ -1476,12 +1538,12 @@ export default function App() {
   // Users can ONLY enter the site once system extensions have finished loading.
   if (extensionsStatus !== 'loaded') {
     return (
-      <div className="min-h-screen bg-white text-[#202122] flex flex-col">
-        <header className="border-b border-[#EAECF0] bg-white">
+      <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
+        <header className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
           <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
             <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
               <WikiLogo className="w-8 h-8 shrink-0" />
-              <span className="font-serif text-[1.35rem] font-normal tracking-tight text-[#202122]">
+              <span className="font-serif text-[1.35rem] font-normal tracking-tight text-[var(--wiki-text)]">
                 MinimoWiki
               </span>
             </div>
@@ -1492,35 +1554,35 @@ export default function App() {
           <section
             role={extensionsStatus === 'error' ? 'alert' : 'status'}
             aria-live="polite"
-            className="border border-[#A2A9B1] bg-[#F8F9FA] p-6 sm:p-8 max-w-lg w-full space-y-4"
+            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-6 sm:p-8 max-w-lg w-full space-y-4"
           >
             <div className="flex items-center gap-3">
               {extensionsStatus === 'error' ? (
                 <AlertCircle
-                  className="w-5 h-5 text-[#BA0000] shrink-0"
+                  className="w-5 h-5 text-[var(--wiki-red-link)] shrink-0"
                   aria-hidden="true"
                 />
               ) : (
                 <Loader2
-                  className="w-5 h-5 text-[#3366CC] animate-spin shrink-0"
+                  className="w-5 h-5 text-[var(--wiki-accent)] animate-spin shrink-0"
                   aria-hidden="true"
                 />
               )}
-              <h1 className="font-serif text-xl font-normal text-[#202122]">
+              <h1 className="font-serif text-xl font-normal text-[var(--wiki-text)]">
                 {extensionsStatus === 'error'
                   ? msg.extensionsErrorTitle
                   : msg.extensionsLoadingTitle}
               </h1>
             </div>
 
-            <p className="text-sm text-[#54595D] leading-relaxed">
+            <p className="text-sm text-[var(--wiki-text-muted)] leading-relaxed">
               {extensionsStatus === 'error'
                 ? msg.extensionsErrorDesc
                 : msg.extensionsLoadingDesc}
             </p>
 
             {extensionsStatus === 'error' && extensionsLoadError && (
-              <p className="text-xs font-mono text-[#8B0000] bg-[#FEE7E6] border border-[#BA0000]/30 px-3 py-2 break-words">
+              <p className="text-xs font-mono text-[var(--wiki-alert-text)] bg-[var(--wiki-alert-bg)] border border-[var(--wiki-alert-border)] px-3 py-2 break-words">
                 {extensionsLoadError}
               </p>
             )}
@@ -1533,7 +1595,7 @@ export default function App() {
                     setExtensionsStatus('loading');
                     setExtensionsLoadAttempt((prev) => prev + 1);
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{msg.extensionsRetryBtn}</span>
@@ -1573,41 +1635,58 @@ export default function App() {
   // Zero pages displayed, Wikipedia-inspired editorial shell, and ONLY the Google Login button.
   if (!user) {
     return (
-      <div className="min-h-screen bg-white text-[#202122] flex flex-col">
-        <header className="border-b border-[#EAECF0] bg-white">
-          <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
+      <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
+        <header className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
+          <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-4 sm:gap-8">
             <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
               <WikiLogo className="w-8 h-8 shrink-0" />
-              <span className="font-serif text-[1.35rem] font-normal tracking-tight text-[#202122]">
+              <span className="font-serif text-[1.35rem] font-normal tracking-tight text-[var(--wiki-text)]">
                 MinimoWiki
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => void handleGoogleLogin()}
-              disabled={!authReady || signingIn}
-              className="inline-flex items-center gap-2.5 px-4 py-2 text-sm font-medium bg-white text-[#202122] border border-[#A2A9B1] hover:bg-[#F8F9FA] active:bg-[#EAECF0] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <GoogleIcon />
-              <span>{signingIn ? msg.signingIn : msg.signInWithGoogle}</span>
-            </button>
+            <div className="flex items-center gap-3 shrink-0">
+              {themesEnabled && (
+                <select
+                  aria-label={msg.themeHeading}
+                  value={activeTheme}
+                  onChange={(e) =>
+                    handleSelectTheme(normalizeWikiThemeId(e.target.value))
+                  }
+                  className="hidden sm:block border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] px-2.5 py-2 text-xs focus:outline-none focus:border-[var(--wiki-accent)]"
+                >
+                  <option value="editorial">{msg.themeEditorial}</option>
+                  <option value="archival">{msg.themeArchival}</option>
+                  <option value="slate">{msg.themeSlate}</option>
+                  <option value="dark">{msg.themeDark}</option>
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleGoogleLogin()}
+                disabled={!authReady || signingIn}
+                className="inline-flex items-center gap-2.5 px-4 py-2 text-sm font-medium bg-[var(--wiki-surface)] text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] hover:bg-[var(--wiki-surface-alt)] active:bg-[var(--wiki-surface-hover)] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <GoogleIcon />
+                <span>{signingIn ? msg.signingIn : msg.signInWithGoogle}</span>
+              </button>
+            </div>
           </div>
         </header>
 
         <main className="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-10 py-10">
           <div className="lg:pl-64 max-w-4xl">
-            <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122] border-b border-[#A2A9B1] pb-1.5">
+            <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1.5">
               MinimoWiki
             </h1>
-            <p className="text-xs text-[#54595D] mt-1.5 mb-8">
+            <p className="text-xs text-[var(--wiki-text-muted)] mt-1.5 mb-8">
               {msg.subtitleFallback}
             </p>
 
             {authError && (
               <div
                 role="alert"
-                className="mb-6 border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-4 py-3 text-sm"
+                className="mb-6 border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-4 py-3 text-sm"
               >
                 {authError}
               </div>
@@ -1616,6 +1695,7 @@ export default function App() {
             <EmulatedSurfaceCanvas
               variant="entry"
               lang={urlLangState.lang}
+              theme={activeTheme}
               retryLabel={msg.extensionsRetryBtn}
               className="max-w-2xl"
             />
@@ -1659,13 +1739,13 @@ export default function App() {
     (selectedPage.authorId === user.uid || isStaff);
 
   return (
-    <div className="min-h-screen bg-white text-[#202122] flex flex-col">
-      <header className="border-b border-[#EAECF0] bg-white">
+    <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
+      <header className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
           <button
             type="button"
             onClick={() => navigateToSlug(null)}
-            className="flex items-center gap-3 whitespace-nowrap shrink-0 text-[#202122] hover:opacity-85 transition-opacity cursor-pointer"
+            className="flex items-center gap-3 whitespace-nowrap shrink-0 text-[var(--wiki-text)] hover:opacity-85 transition-opacity cursor-pointer"
           >
             <WikiLogo className="w-8 h-8 shrink-0" />
             <span className="font-serif text-[1.35rem] font-normal tracking-tight">
@@ -1676,14 +1756,14 @@ export default function App() {
           {navigationMenuEnabled && (
             <nav
               aria-label={msg.navigationHeading}
-              className="hidden md:flex items-center gap-6 text-sm text-[#54595D]"
+              className="hidden md:flex items-center gap-6 text-sm text-[var(--wiki-text-muted)]"
             >
               {canCreatePages && (
                 <button
                   type="button"
                   onClick={() => startCreatePage('')}
-                  className={`hover:text-[#202122] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                    mode === 'create' ? 'font-semibold text-[#202122]' : ''
+                  className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
+                    mode === 'create' ? 'font-semibold text-[var(--wiki-text)]' : ''
                   }`}
                 >
                   {msg.newPage}
@@ -1693,8 +1773,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openView('import-en')}
-                  className={`hover:text-[#202122] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                    mode === 'import-en' ? 'font-semibold text-[#202122]' : ''
+                  className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
+                    mode === 'import-en' ? 'font-semibold text-[var(--wiki-text)]' : ''
                   }`}
                 >
                   {msg.importEnArticles}
@@ -1704,7 +1784,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleRandomArticle}
-                  className="hover:text-[#202122] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.randomArticle}
                 </button>
@@ -1713,8 +1793,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openView('recent')}
-                  className={`hover:text-[#202122] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                    mode === 'recent' ? 'font-semibold text-[#202122]' : ''
+                  className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
+                    mode === 'recent' ? 'font-semibold text-[var(--wiki-text)]' : ''
                   }`}
                 >
                   {msg.recentArticles}
@@ -1725,8 +1805,8 @@ export default function App() {
                 onClick={() =>
                   openView('user', userPageFullEnabled ? 'profile' : 'privacy')
                 }
-                className={`hover:text-[#202122] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                  mode === 'user' ? 'font-semibold text-[#202122]' : ''
+                className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
+                  mode === 'user' ? 'font-semibold text-[var(--wiki-text)]' : ''
                 }`}
               >
                 {userPageFullEnabled ? msg.userPage : msg.privacyDataLgpdLink}
@@ -1735,8 +1815,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openView('admin')}
-                  className={`hover:text-[#202122] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                    mode === 'admin' ? 'font-semibold text-[#202122]' : ''
+                  className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
+                    mode === 'admin' ? 'font-semibold text-[var(--wiki-text)]' : ''
                   }`}
                 >
                   {msg.wikiAdmin}
@@ -1750,10 +1830,10 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openView('user', 'privacy')}
-                className={`px-3 py-2 text-xs font-medium border border-[#A2A9B1] bg-white hover:bg-[#F8F9FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-2 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-alt)] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'user'
-                    ? 'font-semibold text-[#202122]'
-                    : 'text-[#3366CC]'
+                    ? 'font-semibold text-[var(--wiki-text)]'
+                    : 'text-[var(--wiki-accent)]'
                 }`}
               >
                 {msg.privacyDataLgpdLink}
@@ -1763,10 +1843,10 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openView('admin')}
-                className={`px-3 py-2 text-xs font-medium border border-[#A2A9B1] bg-white hover:bg-[#F8F9FA] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-2 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-alt)] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'admin'
-                    ? 'font-semibold text-[#202122]'
-                    : 'text-[#3366CC]'
+                    ? 'font-semibold text-[var(--wiki-text)]'
+                    : 'text-[var(--wiki-accent)]'
                 }`}
               >
                 {msg.wikiAdmin}
@@ -1775,7 +1855,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="px-4 py-2 text-sm font-medium border border-[#A2A9B1] bg-[#F8F9FA] text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {msg.signOut}
             </button>
@@ -1789,7 +1869,7 @@ export default function App() {
             <div className="space-y-2">
               <label
                 htmlFor="wiki-search-input"
-                className="block text-xs font-semibold text-[#54595D]"
+                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
               >
                 {msg.searchLabel}
               </label>
@@ -1799,12 +1879,12 @@ export default function App() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={msg.searchPlaceholder}
-                className="w-full border border-[#A2A9B1] bg-white px-3 py-1.5 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-1.5 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
               />
               {urlLangState.hasExplicitUrlLang && (
-                <p className="text-xs text-[#54595D]">
+                <p className="text-xs text-[var(--wiki-text-muted)]">
                   {msg.filteringByLanguage}:{' '}
-                  <strong className="font-mono text-[#202122]">
+                  <strong className="font-mono text-[var(--wiki-text)]">
                     {urlLangState.lang}
                   </strong>
                 </p>
@@ -1815,9 +1895,9 @@ export default function App() {
           {navigationMenuEnabled ? (
             <nav
               aria-label={msg.navigationHeading}
-              className={`${searchBoxEnabled ? 'border-t border-[#EAECF0] pt-4' : ''} space-y-2`}
+              className={`${searchBoxEnabled ? 'border-t border-[var(--wiki-border)] pt-4' : ''} space-y-2`}
             >
-              <h2 className="text-xs font-semibold text-[#54595D] mb-2">
+              <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)] mb-2">
                 {msg.navigationHeading}
               </h2>
               <ul className="space-y-1.5 text-sm">
@@ -1827,8 +1907,8 @@ export default function App() {
                     onClick={() => navigateToSlug(null)}
                     className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
                       mode === 'read' && selectedPage === null
-                        ? 'font-semibold text-[#202122]'
-                        : 'text-[#3366CC]'
+                        ? 'font-semibold text-[var(--wiki-text)]'
+                        : 'text-[var(--wiki-accent)]'
                     }`}
                   >
                     {msg.homePage}
@@ -1841,8 +1921,8 @@ export default function App() {
                       onClick={() => startCreatePage('')}
                       className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
                         mode === 'create'
-                          ? 'font-semibold text-[#202122]'
-                          : 'text-[#3366CC]'
+                          ? 'font-semibold text-[var(--wiki-text)]'
+                          : 'text-[var(--wiki-accent)]'
                       }`}
                     >
                       {msg.newPage}
@@ -1856,8 +1936,8 @@ export default function App() {
                       onClick={() => openView('import-en')}
                       className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
                         mode === 'import-en'
-                          ? 'font-semibold text-[#202122]'
-                          : 'text-[#3366CC]'
+                          ? 'font-semibold text-[var(--wiki-text)]'
+                          : 'text-[var(--wiki-accent)]'
                       }`}
                     >
                       {msg.importEnArticles}
@@ -1869,7 +1949,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleRandomArticle}
-                      className="text-left text-[#3366CC] hover:underline whitespace-nowrap cursor-pointer"
+                      className="text-left text-[var(--wiki-accent)] hover:underline whitespace-nowrap cursor-pointer"
                     >
                       {msg.randomArticle}
                     </button>
@@ -1882,8 +1962,8 @@ export default function App() {
                       onClick={() => openView('recent')}
                       className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
                         mode === 'recent'
-                          ? 'font-semibold text-[#202122]'
-                          : 'text-[#3366CC]'
+                          ? 'font-semibold text-[var(--wiki-text)]'
+                          : 'text-[var(--wiki-accent)]'
                       }`}
                     >
                       {msg.recentArticles}
@@ -1901,8 +1981,8 @@ export default function App() {
                     }
                     className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
                       mode === 'user'
-                        ? 'font-semibold text-[#202122]'
-                        : 'text-[#3366CC]'
+                        ? 'font-semibold text-[var(--wiki-text)]'
+                        : 'text-[var(--wiki-accent)]'
                     }`}
                   >
                     {userPageFullEnabled ? msg.userPage : msg.privacyDataLgpdLink}
@@ -1915,8 +1995,8 @@ export default function App() {
                       onClick={() => openView('admin')}
                       className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
                         mode === 'admin'
-                          ? 'font-semibold text-[#202122]'
-                          : 'text-[#3366CC]'
+                          ? 'font-semibold text-[var(--wiki-text)]'
+                          : 'text-[var(--wiki-accent)]'
                       }`}
                     >
                       {msg.wikiAdmin}
@@ -1927,9 +2007,9 @@ export default function App() {
             </nav>
           ) : (
             <div
-              className={`${searchBoxEnabled ? 'border-t border-[#EAECF0] pt-4' : ''} space-y-2`}
+              className={`${searchBoxEnabled ? 'border-t border-[var(--wiki-border)] pt-4' : ''} space-y-2`}
             >
-              <h2 className="text-xs font-semibold text-[#54595D] mb-2">
+              <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)] mb-2">
                 {msg.privacyDataLgpdLink}
               </h2>
               <ul className="space-y-1.5 text-sm">
@@ -1939,8 +2019,8 @@ export default function App() {
                     onClick={() => openView('user', 'privacy')}
                     className={`text-left hover:underline cursor-pointer ${
                       mode === 'user'
-                        ? 'font-semibold text-[#202122]'
-                        : 'text-[#3366CC]'
+                        ? 'font-semibold text-[var(--wiki-text)]'
+                        : 'text-[var(--wiki-accent)]'
                     }`}
                   >
                     {msg.privacyDataLgpdLink}
@@ -1953,8 +2033,8 @@ export default function App() {
                       onClick={() => openView('admin')}
                       className={`text-left hover:underline cursor-pointer ${
                         mode === 'admin'
-                          ? 'font-semibold text-[#202122]'
-                          : 'text-[#3366CC]'
+                          ? 'font-semibold text-[var(--wiki-text)]'
+                          : 'text-[var(--wiki-accent)]'
                       }`}
                     >
                       {msg.wikiAdmin}
@@ -1966,8 +2046,8 @@ export default function App() {
           )}
 
           {sidebarLanguagesEnabled && (
-            <div className="border-t border-[#EAECF0] pt-4 space-y-2">
-              <h2 className="text-xs font-semibold text-[#54595D]">
+            <div className="border-t border-[var(--wiki-border)] pt-4 space-y-2">
+              <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)]">
                 {msg.languageHeading}
               </h2>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -1976,8 +2056,8 @@ export default function App() {
                   onClick={() => handleLanguageSwitch(null)}
                   className={`hover:underline whitespace-nowrap cursor-pointer ${
                     !urlLangState.hasExplicitUrlLang
-                      ? 'font-semibold text-[#202122]'
-                      : 'text-[#3366CC]'
+                      ? 'font-semibold text-[var(--wiki-text)]'
+                      : 'text-[var(--wiki-accent)]'
                   }`}
                 >
                   {msg.allLanguages}
@@ -1990,8 +2070,8 @@ export default function App() {
                     className={`font-mono hover:underline whitespace-nowrap cursor-pointer ${
                       urlLangState.hasExplicitUrlLang &&
                       urlLangState.lang === l.code
-                        ? 'font-semibold text-[#202122]'
-                        : 'text-[#3366CC]'
+                        ? 'font-semibold text-[var(--wiki-text)]'
+                        : 'text-[var(--wiki-accent)]'
                     }`}
                   >
                     {l.code}
@@ -2001,18 +2081,42 @@ export default function App() {
             </div>
           )}
 
+          {themesEnabled && (
+            <div className="border-t border-[var(--wiki-border)] pt-4 space-y-2">
+              <label
+                htmlFor="wiki-theme-selector"
+                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
+              >
+                {msg.themeHeading}
+              </label>
+              <select
+                id="wiki-theme-selector"
+                value={activeTheme}
+                onChange={(e) =>
+                  handleSelectTheme(normalizeWikiThemeId(e.target.value))
+                }
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
+              >
+                <option value="editorial">{msg.themeEditorial}</option>
+                <option value="archival">{msg.themeArchival}</option>
+                <option value="slate">{msg.themeSlate}</option>
+                <option value="dark">{msg.themeDark}</option>
+              </select>
+            </div>
+          )}
+
           {sidebarPagesEnabled && (
-            <div className="border-t border-[#EAECF0] pt-4 space-y-3">
+            <div className="border-t border-[var(--wiki-border)] pt-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold text-[#54595D] tabular-nums">
+                <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)] tabular-nums">
                   {msg.pagesHeading} ({filteredPages.length})
                 </h2>
               </div>
 
               {!pagesLoaded ? (
-                <p className="text-xs text-[#54595D]">{msg.loading}</p>
+                <p className="text-xs text-[var(--wiki-text-muted)]">{msg.loading}</p>
               ) : filteredPages.length === 0 ? (
-                <p className="text-xs text-[#54595D]">
+                <p className="text-xs text-[var(--wiki-text-muted)]">
                   {languageScopedPages.length === 0
                     ? msg.noPagesYet
                     : msg.noPagesFound}
@@ -2030,8 +2134,8 @@ export default function App() {
                           onClick={() => navigateToSlug(p.slug)}
                           className={`text-left w-full truncate hover:underline cursor-pointer ${
                             isActive
-                              ? 'font-semibold text-[#202122]'
-                              : 'text-[#3366CC]'
+                              ? 'font-semibold text-[var(--wiki-text)]'
+                              : 'text-[var(--wiki-accent)]'
                           }`}
                         >
                           {p.title}
@@ -2045,8 +2149,8 @@ export default function App() {
           )}
 
           {sidebarCategoriesEnabled && categoriesIndex.length > 0 && (
-            <div className="border-t border-[#EAECF0] pt-4 space-y-2.5">
-              <h2 className="text-xs font-semibold text-[#54595D] tabular-nums">
+            <div className="border-t border-[var(--wiki-border)] pt-4 space-y-2.5">
+              <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)] tabular-nums">
                 {msg.categoriesLabel} ({categoriesIndex.length})
               </h2>
               <ul className="space-y-1.5 text-sm">
@@ -2060,8 +2164,8 @@ export default function App() {
                         onClick={() => openCategory(cat.name)}
                         className={`text-left w-full truncate hover:underline cursor-pointer tabular-nums ${
                           isActive
-                            ? 'font-semibold text-[#202122]'
-                            : 'text-[#3366CC]'
+                            ? 'font-semibold text-[var(--wiki-text)]'
+                            : 'text-[var(--wiki-accent)]'
                         }`}
                       >
                         {cat.name} ({cat.pages.length})
@@ -2078,16 +2182,16 @@ export default function App() {
           {isBlocked && myBlock && (
             <section
               role="alert"
-              className="max-w-4xl mb-6 border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-5 py-4 space-y-2"
+              className="max-w-4xl mb-6 border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-5 py-4 space-y-2"
             >
               <div className="flex items-center gap-2 font-serif text-lg font-normal">
                 <ShieldAlert className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <h2>{msg.blockedAccountTitle}</h2>
               </div>
-              <p className="text-sm text-[#202122] leading-relaxed">
+              <p className="text-sm text-[var(--wiki-text)] leading-relaxed">
                 {msg.blockedAccountNotice}
               </p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#202122] tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--wiki-text)] tabular-nums">
                 <span>
                   <strong>{msg.blockedUntilLabel}:</strong>{' '}
                   {formatDateTime(myBlock.blockedUntil, locale)}
@@ -2105,20 +2209,20 @@ export default function App() {
           {showFirstWelcome && (
             <section
               role="status"
-              className="max-w-4xl mb-6 border border-[#A2A9B1] bg-[#F8F9FA] p-5 flex flex-wrap items-start justify-between gap-4"
+              className="max-w-4xl mb-6 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-5 flex flex-wrap items-start justify-between gap-4"
             >
               <div className="space-y-1 max-w-2xl">
-                <h2 className="font-serif text-lg font-normal text-[#202122]">
+                <h2 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
                   {msg.welcomeTitle}
                 </h2>
-                <p className="text-sm text-[#54595D] leading-relaxed">
+                <p className="text-sm text-[var(--wiki-text-muted)] leading-relaxed">
                   {msg.welcomeBody}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFirstWelcome(false)}
-                className="text-xs text-[#3366CC] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs text-[var(--wiki-accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {msg.close}
               </button>
@@ -2128,13 +2232,13 @@ export default function App() {
           {statusNotice && (
             <div
               role="status"
-              className="max-w-4xl mb-6 border border-[#A2A9B1] bg-[#F8F9FA] px-4 py-3 text-sm text-[#202122] flex items-center justify-between gap-4"
+              className="max-w-4xl mb-6 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-sm text-[var(--wiki-text)] flex items-center justify-between gap-4"
             >
               <span>{statusNotice}</span>
               <button
                 type="button"
                 onClick={() => setStatusNotice(null)}
-                className="text-xs text-[#3366CC] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-xs text-[var(--wiki-accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {msg.close}
               </button>
@@ -2222,12 +2326,12 @@ export default function App() {
 
           {mode === 'recent' && recentArticlesEnabled && (
             <div className="max-w-4xl space-y-6">
-              <div className="border-b border-[#A2A9B1] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
+              <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
-                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122]">
+                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
                     {msg.recentArticles}
                   </h1>
-                  <p className="text-xs text-[#54595D] mt-1">
+                  <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
                     {msg.recentArticlesSubtitle}
                     {urlLangState.hasExplicitUrlLang
                       ? ` · ${msg.filteringByLanguage}: ${urlLangState.lang}`
@@ -2238,7 +2342,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => startCreatePage('')}
-                    className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {msg.newPage}
                   </button>
@@ -2246,24 +2350,24 @@ export default function App() {
               </div>
 
               {!pagesLoaded ? (
-                <p className="text-sm text-[#54595D]">{msg.loading}</p>
+                <p className="text-sm text-[var(--wiki-text-muted)]">{msg.loading}</p>
               ) : recentPages.length === 0 ? (
-                <section className="border border-[#EAECF0] bg-[#F8F9FA] p-6 max-w-2xl space-y-3">
-                  <p className="text-sm text-[#54595D]">
+                <section className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-6 max-w-2xl space-y-3">
+                  <p className="text-sm text-[var(--wiki-text-muted)]">
                     {msg.noRecentArticles}
                   </p>
                   {canCreatePages && (
                     <button
                       type="button"
                       onClick={() => startCreatePage('')}
-                      className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {msg.createFirstPage}
                     </button>
                   )}
                 </section>
               ) : (
-                <div className="divide-y divide-[#EAECF0] border-t border-b border-[#EAECF0]">
+                <div className="divide-y divide-[var(--wiki-border)] border-t border-b border-[var(--wiki-border)]">
                   {recentPages.map((p) => (
                     <article key={p.id} className="py-4 space-y-1.5">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -2271,19 +2375,19 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => navigateToSlug(p.slug)}
-                            className="text-[#3366CC] hover:text-[#447FF5] hover:underline text-left cursor-pointer"
+                            className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline text-left cursor-pointer"
                           >
                             {p.title}
                           </button>
                         </h2>
-                        <span className="text-xs font-mono text-[#54595D] tabular-nums">
+                        <span className="text-xs font-mono text-[var(--wiki-text-muted)] tabular-nums">
                           {p.language ?? 'PT'} · v{p.version}
                         </span>
                       </div>
-                      <p className="text-sm text-[#202122] leading-relaxed max-w-2xl text-justify">
+                      <p className="text-sm text-[var(--wiki-text)] leading-relaxed max-w-2xl text-justify">
                         {extractExcerpt(p.content)}
                       </p>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#54595D] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--wiki-text-muted)] tabular-nums">
                         <span>{formatDateTime(p.updatedAt, locale)}</span>
                         <span aria-hidden="true">·</span>
                         <span>
@@ -2307,12 +2411,12 @@ export default function App() {
 
           {mode === 'category' && categoriesEnabled && activeCategoryEntry !== null && (
             <div className="max-w-4xl space-y-6">
-              <div className="border-b border-[#A2A9B1] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
+              <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
-                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122]">
+                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
                     {msg.categoryPrefix}:{activeCategoryEntry.name}
                   </h1>
-                  <p className="text-xs text-[#54595D] mt-1 tabular-nums">
+                  <p className="text-xs text-[var(--wiki-text-muted)] mt-1 tabular-nums">
                     {msg.categorySubtitlePrefix} · {activeCategoryEntry.pages.length}
                   </p>
                 </div>
@@ -2320,7 +2424,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => startCreatePage('', activeCategoryEntry.name)}
-                    className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {msg.createPageInCategory}
                   </button>
@@ -2328,22 +2432,22 @@ export default function App() {
               </div>
 
               {activeCategoryEntry.pages.length === 0 ? (
-                <section className="border border-[#EAECF0] bg-[#F8F9FA] p-6 max-w-2xl space-y-3">
-                  <p className="text-sm text-[#54595D]">
+                <section className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-6 max-w-2xl space-y-3">
+                  <p className="text-sm text-[var(--wiki-text-muted)]">
                     {msg.noPagesInCategory}
                   </p>
                   {canCreatePages && (
                     <button
                       type="button"
                       onClick={() => startCreatePage('', activeCategoryEntry.name)}
-                      className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {msg.createPageInCategory}
                     </button>
                   )}
                 </section>
               ) : (
-                <div className="divide-y divide-[#EAECF0] border-t border-b border-[#EAECF0]">
+                <div className="divide-y divide-[var(--wiki-border)] border-t border-b border-[var(--wiki-border)]">
                   {activeCategoryEntry.pages.map((p) => {
                     const pageCats = extractCategories(p.content);
                     return (
@@ -2353,19 +2457,19 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => navigateToSlug(p.slug)}
-                              className="text-[#3366CC] hover:text-[#447FF5] hover:underline text-left cursor-pointer"
+                              className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline text-left cursor-pointer"
                             >
                               {p.title}
                             </button>
                           </h2>
-                          <span className="text-xs font-mono text-[#54595D] tabular-nums">
+                          <span className="text-xs font-mono text-[var(--wiki-text-muted)] tabular-nums">
                             {p.language ?? 'PT'} · v{p.version}
                           </span>
                         </div>
-                        <p className="text-sm text-[#202122] leading-relaxed max-w-2xl text-justify">
+                        <p className="text-sm text-[var(--wiki-text)] leading-relaxed max-w-2xl text-justify">
                           {extractExcerpt(p.content)}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#54595D] tabular-nums">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--wiki-text-muted)] tabular-nums">
                           <span>
                             {msg.byLabel} {p.lastEditorName}
                           </span>
@@ -2381,8 +2485,8 @@ export default function App() {
                           )}
                         </div>
                         {pageCats.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#54595D] pt-0.5">
-                            <span className="font-medium text-[#202122]">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--wiki-text-muted)] pt-0.5">
+                            <span className="font-medium text-[var(--wiki-text)]">
                               {msg.categoriesLabel}:
                             </span>
                             {pageCats.map((cat, idx) => (
@@ -2391,14 +2495,14 @@ export default function App() {
                                 className="inline-flex items-center gap-2"
                               >
                                 {idx > 0 && (
-                                  <span aria-hidden="true" className="text-[#A2A9B1]">
+                                  <span aria-hidden="true" className="text-[var(--wiki-border-strong)]">
                                     |
                                   </span>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => openCategory(cat)}
-                                  className="text-[#3366CC] hover:underline cursor-pointer"
+                                  className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
                                 >
                                   {cat}
                                 </button>
@@ -2416,12 +2520,12 @@ export default function App() {
 
           {mode === 'read' && selectedPage === null && (
             <div className="max-w-4xl space-y-6">
-              <div className="border-b border-[#A2A9B1] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
+              <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
-                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122]">
+                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
                     MinimoWiki
                   </h1>
-                  <p className="text-xs text-[#54595D] mt-1">
+                  <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
                     {urlLangState.hasExplicitUrlLang &&
                     urlLangState.lang !== 'PT'
                       ? msg.subtitleFallback
@@ -2432,7 +2536,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => startCreatePage('')}
-                    className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {msg.newPage}
                   </button>
@@ -2440,7 +2544,7 @@ export default function App() {
               </div>
 
               {wikiConfig.welcomeNotice.trim() && (
-                <aside className="border border-[#A2A9B1] bg-[#F8F9FA] px-5 py-4 text-sm text-[#202122] leading-relaxed">
+                <aside className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-5 py-4 text-sm text-[var(--wiki-text)] leading-relaxed">
                   {sanitizeRestrictedLinksInText(wikiConfig.welcomeNotice).sanitized}
                 </aside>
               )}
@@ -2448,22 +2552,23 @@ export default function App() {
               <EmulatedSurfaceCanvas
                 variant="portal"
                 lang={urlLangState.lang}
+                theme={activeTheme}
                 retryLabel={msg.extensionsRetryBtn}
                 className="max-w-2xl"
               />
 
               {!pagesLoaded ? (
-                <p className="text-sm text-[#54595D]">{msg.loadingPages}</p>
+                <p className="text-sm text-[var(--wiki-text-muted)]">{msg.loadingPages}</p>
               ) : filteredPages.length === 0 ? (
-                <section className="border border-[#EAECF0] bg-[#F8F9FA] p-5 sm:p-6 max-w-2xl space-y-3">
-                  <h2 className="font-serif text-xl font-normal text-[#202122]">
+                <section className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-5 sm:p-6 max-w-2xl space-y-3">
+                  <h2 className="font-serif text-xl font-normal text-[var(--wiki-text)]">
                     {msg.noPagesTitle}
                   </h2>
                   {canCreatePages && (
                     <button
                       type="button"
                       onClick={() => startCreatePage('')}
-                      className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {msg.createFirstPage}
                     </button>
@@ -2471,32 +2576,32 @@ export default function App() {
                 </section>
               ) : (
                 <section className="space-y-4">
-                  <div className="border-b border-[#EAECF0] pb-1 flex items-baseline justify-between gap-4">
-                    <h2 className="font-serif text-xl font-normal text-[#202122]">
+                  <div className="border-b border-[var(--wiki-border)] pb-1 flex items-baseline justify-between gap-4">
+                    <h2 className="font-serif text-xl font-normal text-[var(--wiki-text)]">
                       {msg.articleIndex}
                     </h2>
                     {urlLangState.hasExplicitUrlLang && (
-                      <span className="text-xs text-[#54595D] font-mono">
+                      <span className="text-xs text-[var(--wiki-text-muted)] font-mono">
                         idioma:{urlLangState.lang}
                       </span>
                     )}
                   </div>
-                  <div className="divide-y divide-[#EAECF0]">
+                  <div className="divide-y divide-[var(--wiki-border)]">
                     {filteredPages.map((p) => (
                       <article key={p.id} className="py-4 space-y-1.5">
                         <h3 className="font-serif text-lg font-normal">
                           <button
                             type="button"
                             onClick={() => navigateToSlug(p.slug)}
-                            className="text-[#3366CC] hover:text-[#447FF5] hover:underline text-left cursor-pointer"
+                            className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline text-left cursor-pointer"
                           >
                             {p.title}
                           </button>
                         </h3>
-                        <p className="text-sm text-[#202122] leading-relaxed max-w-2xl text-justify">
+                        <p className="text-sm text-[var(--wiki-text)] leading-relaxed max-w-2xl text-justify">
                           {extractExcerpt(p.content)}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#54595D] tabular-nums">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--wiki-text-muted)] tabular-nums">
                           <span>
                             {msg.byLabel} {p.lastEditorName}
                           </span>
@@ -2526,16 +2631,16 @@ export default function App() {
           {mode === 'read' && selectedPage !== null && (
             <article className="max-w-4xl space-y-5">
               <header className="space-y-3">
-                <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122] border-b border-[#A2A9B1] pb-1.5">
+                <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1.5">
                   {selectedPage.title}
                 </h1>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EAECF0] text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--wiki-border)] text-sm">
                   <div className="flex items-center gap-5">
                     <button
                       type="button"
                       onClick={() => setMode('read')}
-                      className="pb-2 border-b-2 border-[#3366CC] font-medium text-[#202122] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="pb-2 border-b-2 border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {msg.readTab}
                     </button>
@@ -2543,7 +2648,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setMode('edit')}
-                        className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
+                        className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         {msg.editTab}
                       </button>
@@ -2551,7 +2656,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openPageHistory(selectedPage.slug)}
-                      className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {msg.historyTab}
                     </button>
@@ -2564,7 +2669,7 @@ export default function App() {
                           type="button"
                           disabled={togglingLock}
                           onClick={() => void handleToggleLockCurrentPage()}
-                          className="inline-flex items-center gap-1 text-xs text-[#3366CC] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs text-[var(--wiki-accent)] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           {selectedPage.isLocked ? (
                             <Unlock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2587,7 +2692,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setConfirmingDelete(true)}
-                              className="text-xs text-[#BA0000] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                              className="text-xs text-[var(--wiki-red-link)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               {msg.deletePage}
                             </button>
@@ -2597,7 +2702,7 @@ export default function App() {
                                 type="button"
                                 disabled={deleting}
                                 onClick={() => void handleDeleteCurrentPage()}
-                                className="text-xs font-medium text-[#BA0000] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                                className="text-xs font-medium text-[var(--wiki-red-link)] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 {deleting ? msg.deleting : msg.confirmDelete}
                               </button>
@@ -2605,7 +2710,7 @@ export default function App() {
                                 type="button"
                                 disabled={deleting}
                                 onClick={() => setConfirmingDelete(false)}
-                                className="text-xs text-[#54595D] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                                className="text-xs text-[var(--wiki-text-muted)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                               >
                                 {msg.cancel}
                               </button>
@@ -2617,7 +2722,7 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#54595D] tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--wiki-text-muted)] tabular-nums">
                   <span>{msg.fromMinimoWiki}</span>
                   <span aria-hidden="true">·</span>
                   <span>
@@ -2635,7 +2740,7 @@ export default function App() {
                   {selectedPage.isLocked && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 font-medium text-[#202122]">
+                      <span className="inline-flex items-center gap-1 font-medium text-[var(--wiki-text)]">
                         <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
                         {msg.protectedPage}
                       </span>
@@ -2645,8 +2750,8 @@ export default function App() {
               </header>
 
               {selectedPage.isLocked && (
-                <div className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-2.5 text-xs text-[#54595D] flex items-center gap-2">
-                  <Lock className="w-3.5 h-3.5 shrink-0 text-[#54595D]" aria-hidden="true" />
+                <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-2.5 text-xs text-[var(--wiki-text-muted)] flex items-center gap-2">
+                  <Lock className="w-3.5 h-3.5 shrink-0 text-[var(--wiki-text-muted)]" aria-hidden="true" />
                   <span>{msg.protectedNotice}</span>
                 </div>
               )}
@@ -2683,11 +2788,11 @@ export default function App() {
 
           {mode === 'edit' && selectedPage !== null && (
             <div className="space-y-4">
-              <div className="max-w-4xl flex items-center gap-5 border-b border-[#EAECF0] text-sm">
+              <div className="max-w-4xl flex items-center gap-5 border-b border-[var(--wiki-border)] text-sm">
                 <button
                   type="button"
                   onClick={() => navigateToSlug(selectedPage.slug)}
-                  className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.readTab}
                 </button>
@@ -2697,14 +2802,14 @@ export default function App() {
                     setActiveDiff(null);
                     setMode('edit');
                   }}
-                  className="pb-2 border-b-2 border-[#3366CC] font-medium text-[#202122] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="pb-2 border-b-2 border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.editTab}
                 </button>
                 <button
                   type="button"
                   onClick={() => openPageHistory(selectedPage.slug)}
-                  className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.historyTab}
                 </button>
@@ -2735,11 +2840,11 @@ export default function App() {
 
           {mode === 'history' && selectedPage !== null && (
             <div className="space-y-4">
-              <div className="max-w-5xl flex items-center gap-5 border-b border-[#EAECF0] text-sm">
+              <div className="max-w-5xl flex items-center gap-5 border-b border-[var(--wiki-border)] text-sm">
                 <button
                   type="button"
                   onClick={() => navigateToSlug(selectedPage.slug)}
-                  className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.readTab}
                 </button>
@@ -2750,7 +2855,7 @@ export default function App() {
                       setActiveDiff(null);
                       setMode('edit');
                     }}
-                    className="pb-2 border-b-2 border-transparent text-[#3366CC] hover:border-[#A2A9B1] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {msg.editTab}
                   </button>
@@ -2758,7 +2863,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openPageHistory(selectedPage.slug)}
-                  className="pb-2 border-b-2 border-[#3366CC] font-medium text-[#202122] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="pb-2 border-b-2 border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.historyTab}
                 </button>

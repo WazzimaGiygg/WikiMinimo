@@ -353,8 +353,8 @@ export function WikiUserPage({
   return (
     <div className="max-w-4xl space-y-6">
       <header className="space-y-3">
-        <div className="border-b border-[#A2A9B1] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
-          <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122]">
+        <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
+          <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
             {onlyPrivacyMode
               ? msg.userPrivacyHeading
               : activeTab === 'talk'
@@ -365,14 +365,14 @@ export function WikiUserPage({
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {msg.wikiAdmin}
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-6 border-b border-[#EAECF0] text-sm">
+        <div className="flex items-center gap-6 border-b border-[var(--wiki-border)] text-sm">
           {!onlyPrivacyMode && (
             <>
               <button
@@ -380,8 +380,8 @@ export function WikiUserPage({
                 onClick={() => setActiveTab('profile')}
                 className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'profile'
-                    ? 'border-[#3366CC] font-medium text-[#202122]'
-                    : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                    ? 'border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)]'
+                    : 'border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)]'
                 }`}
               >
                 {msg.userProfileTab}
@@ -391,8 +391,8 @@ export function WikiUserPage({
                 onClick={() => setActiveTab('talk')}
                 className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'talk'
-                    ? 'border-[#3366CC] font-medium text-[#202122]'
-                    : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                    ? 'border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)]'
+                    : 'border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)]'
                 }`}
               >
                 {msg.userTalkTab}
@@ -402,8 +402,8 @@ export function WikiUserPage({
                 onClick={() => setActiveTab('edits')}
                 className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
                   activeTab === 'edits'
-                    ? 'border-[#3366CC] font-medium text-[#202122]'
-                    : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                    ? 'border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)]'
+                    : 'border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)]'
                 }`}
               >
                 {msg.userEditHistoryTab}
@@ -415,15 +415,15 @@ export function WikiUserPage({
             onClick={() => setActiveTab('privacy')}
             className={`pb-2 border-b-2 whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'privacy'
-                ? 'border-[#3366CC] font-medium text-[#202122]'
-                : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                ? 'border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)]'
             }`}
           >
             {msg.userPrivacyTab}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[#54595D] tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--wiki-text-muted)] tabular-nums">
           <span>
             {msg.groupLabel}: {roleLabels[userRole]}
           </span>
@@ -447,15 +447,15 @@ export function WikiUserPage({
       </header>
 
       {onlyPrivacyMode && (
-        <div className="border border-[#A2A9B1] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] leading-relaxed">
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-xs text-[var(--wiki-text-muted)] leading-relaxed">
           A extensão de Página do usuário está desativada no momento (ativa apenas para burocratas). Em conformidade com a LGPD, o Marco Civil da Internet e o RGPD europeu, seus recursos de exportação JSON, exclusão de conta e informações legais permanecem disponíveis.
         </div>
       )}
 
       {activeTab === 'profile' && (
         <section className="space-y-4">
-          <div className="border-b border-[#EAECF0] pb-1 flex items-baseline justify-between gap-4">
-            <h2 className="font-serif text-[1.45rem] font-normal text-[#202122]">
+          <div className="border-b border-[var(--wiki-border)] pb-1 flex items-baseline justify-between gap-4">
+            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
               {msg.personalPageHeading}
             </h2>
             {!editingBio && !isBlocked && (
@@ -466,7 +466,7 @@ export function WikiUserPage({
                   setBioSavedNotice(false);
                   setEditingBio(true);
                 }}
-                className="text-sm text-[#3366CC] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-sm text-[var(--wiki-accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {account?.bio ? msg.editBio : msg.createBio}
               </button>
@@ -474,7 +474,7 @@ export function WikiUserPage({
           </div>
 
           {bioSavedNotice && (
-            <p className="text-xs text-[#14532D]">{msg.bioSaved}</p>
+            <p className="text-xs text-[var(--wiki-success-text)]">{msg.bioSaved}</p>
           )}
 
           {editingBio ? (
@@ -485,7 +485,7 @@ export function WikiUserPage({
               {bioRestrictedCount > 0 && (
                 <div
                   role="alert"
-                  className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2 text-xs font-mono"
+                  className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-3.5 py-2 text-xs font-mono"
                 >
                   {CHRONUS_DENIED_MESSAGE}
                 </div>
@@ -496,14 +496,14 @@ export function WikiUserPage({
                 onChange={(e) => setBioDraft(e.target.value)}
                 rows={7}
                 placeholder={msg.bioPlaceholder}
-                className="w-full border border-[#A2A9B1] bg-white p-3.5 font-mono text-sm leading-relaxed text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3.5 font-mono text-sm leading-relaxed text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
               />
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <button
                     type="submit"
                     disabled={savingBio}
-                    className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {savingBio ? msg.saving : msg.saveUserPage}
                   </button>
@@ -511,12 +511,12 @@ export function WikiUserPage({
                     type="button"
                     disabled={savingBio}
                     onClick={() => setEditingBio(false)}
-                    className="px-4 py-2 text-sm font-medium border border-[#A2A9B1] bg-[#F8F9FA] text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {msg.cancel}
                   </button>
                 </div>
-                <span className="text-xs text-[#54595D] tabular-nums">
+                <span className="text-xs text-[var(--wiki-text-muted)] tabular-nums">
                   {bioDraft.length.toLocaleString(locale)} /{' '}
                   {BLUEPRINT_LIMITS.BIO_MAX.toLocaleString(locale)}
                 </span>
@@ -534,7 +534,7 @@ export function WikiUserPage({
               onCreateMissingPage={onCreateMissingPage}
             />
           ) : (
-            <div className="border border-[#EAECF0] bg-[#F8F9FA] p-5 max-w-2xl text-sm text-[#54595D]">
+            <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl text-sm text-[var(--wiki-text-muted)]">
               {msg.noBioYet}
             </div>
           )}
@@ -544,29 +544,29 @@ export function WikiUserPage({
       {activeTab === 'talk' && (
         <div className="space-y-8">
           <section className="space-y-4">
-            <h2 className="font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
               {msg.userTalkHeading}
             </h2>
 
             {!talkLoaded ? (
-              <p className="text-sm text-[#54595D]">{msg.loading}</p>
+              <p className="text-sm text-[var(--wiki-text-muted)]">{msg.loading}</p>
             ) : talkMessages.length === 0 ? (
-              <div className="border border-[#EAECF0] bg-[#F8F9FA] p-5 max-w-2xl text-sm text-[#54595D]">
+              <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl text-sm text-[var(--wiki-text-muted)]">
                 {msg.userTalkEmpty}
               </div>
             ) : (
-              <div className="divide-y divide-[#EAECF0] border-t border-b border-[#EAECF0]">
+              <div className="divide-y divide-[var(--wiki-border)] border-t border-b border-[var(--wiki-border)]">
                 {talkMessages.map((m) => {
                   const isDecision = m.messageType === 'decision';
                   return (
                     <article
                       key={m.id}
                       className={`py-5 space-y-2.5 ${
-                        isDecision ? 'bg-[#F8F9FA] px-4 -mx-4' : ''
+                        isDecision ? 'bg-[var(--wiki-surface-alt)] px-4 -mx-4' : ''
                       }`}
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-4">
-                        <h3 className="font-serif text-lg font-normal text-[#202122]">
+                        <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
                           {m.topic}
                         </h3>
                         {!isBlocked &&
@@ -578,16 +578,16 @@ export function WikiUserPage({
                               type="button"
                               disabled={deletingTalkId === m.id}
                               onClick={() => void handleDeleteTalk(m.id)}
-                              className="text-xs text-[#BA0000] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                              className="text-xs text-[var(--wiki-red-link)] hover:underline disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               {msg.deleteMessage}
                             </button>
                           )}
                       </div>
-                      <div className="text-xs text-[#54595D] tabular-nums flex flex-wrap items-center gap-2">
+                      <div className="text-xs text-[var(--wiki-text-muted)] tabular-nums flex flex-wrap items-center gap-2">
                         {isDecision && (
                           <>
-                            <span className="font-semibold text-[#202122]">
+                            <span className="font-semibold text-[var(--wiki-text)]">
                               {msg.officialDecisionLabel}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -620,13 +620,13 @@ export function WikiUserPage({
             )}
           </section>
 
-          <section className="border border-[#EAECF0] bg-[#F8F9FA] p-6 max-w-2xl space-y-4">
-            <h3 className="font-serif text-lg font-normal text-[#202122]">
+          <section className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-6 max-w-2xl space-y-4">
+            <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
               {msg.newTalkTopicTitle}
             </h3>
 
             {isBlocked ? (
-              <p className="text-sm text-[#8B0000] leading-relaxed">
+              <p className="text-sm text-[var(--wiki-alert-text)] leading-relaxed">
                 {msg.blockedAccountNotice}
               </p>
             ) : (
@@ -634,7 +634,7 @@ export function WikiUserPage({
                 {talkError && (
                   <div
                     role="alert"
-                    className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2.5 text-xs"
+                    className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-3.5 py-2.5 text-xs"
                   >
                     {talkError}
                   </div>
@@ -643,7 +643,7 @@ export function WikiUserPage({
                 {talkRestrictedCount > 0 && (
                   <div
                     role="alert"
-                    className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2.5 text-xs font-mono"
+                    className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-3.5 py-2.5 text-xs font-mono"
                   >
                     {CHRONUS_DENIED_MESSAGE}
                   </div>
@@ -659,7 +659,7 @@ export function WikiUserPage({
                     maxLength={BLUEPRINT_LIMITS.TALK_TOPIC_MAX}
                     onChange={(e) => setTalkTopic(e.target.value)}
                     placeholder={msg.talkTopicPlaceholder}
-                    className="w-full border border-[#A2A9B1] bg-white px-3.5 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+                    className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
                   />
                   <textarea
                     value={talkBody}
@@ -667,12 +667,12 @@ export function WikiUserPage({
                     onChange={(e) => setTalkBody(e.target.value)}
                     rows={4}
                     placeholder={msg.talkBodyPlaceholder}
-                    className="w-full border border-[#A2A9B1] bg-white p-3.5 font-mono text-sm text-[#202122] focus:outline-none focus:border-[#3366CC] focus:ring-1 focus:ring-[#3366CC]"
+                    className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3.5 font-mono text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
                   />
                   <button
                     type="submit"
                     disabled={postingTalk}
-                    className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {postingTalk ? msg.postingMessage : msg.postMessage}
                   </button>
@@ -685,21 +685,21 @@ export function WikiUserPage({
 
       {activeTab === 'edits' && (
         <section className="space-y-4">
-          <h2 className="font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+          <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
             {msg.userEditHistoryHeading}
           </h2>
 
           {!editsLoaded ? (
-            <p className="text-sm text-[#54595D]">{msg.loading}</p>
+            <p className="text-sm text-[var(--wiki-text-muted)]">{msg.loading}</p>
           ) : combinedHistory.length === 0 ? (
-            <div className="border border-[#EAECF0] bg-[#F8F9FA] p-5 max-w-2xl text-sm text-[#54595D]">
+            <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl text-sm text-[var(--wiki-text-muted)]">
               {msg.noUserEdits}
             </div>
           ) : (
-            <div className="border border-[#EAECF0] bg-white overflow-x-auto">
+            <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                  <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
+                  <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
                     <th className="py-2.5 px-4 whitespace-nowrap">
                       {msg.columnDate}
                     </th>
@@ -716,12 +716,12 @@ export function WikiUserPage({
                     <th className="py-2.5 px-4">{msg.columnSummary}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EAECF0]">
+                <tbody className="divide-y divide-[var(--wiki-border)]">
                   {combinedHistory.map((item) => {
                     const pageExists = pagesBySlug.has(item.pageId);
                     return (
-                      <tr key={item.id} className="hover:bg-[#F8F9FA]/60">
-                        <td className="py-2.5 px-4 text-[#54595D] tabular-nums whitespace-nowrap">
+                      <tr key={item.id} className="hover:bg-[var(--wiki-surface-alt)]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text-muted)] tabular-nums whitespace-nowrap">
                           {formatDateTime(item.createdAt, locale)}
                         </td>
                         <td className="py-2.5 px-4">
@@ -729,20 +729,20 @@ export function WikiUserPage({
                             <button
                               type="button"
                               onClick={() => onNavigateSlug(item.pageId)}
-                              className="text-[#3366CC] hover:underline text-left cursor-pointer"
+                              className="text-[var(--wiki-accent)] hover:underline text-left cursor-pointer"
                             >
                               {item.pageTitle}
                             </button>
                           ) : (
-                            <span className="text-[#54595D]">
+                            <span className="text-[var(--wiki-text-muted)]">
                               {item.pageTitle}
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 px-4 text-[#202122] whitespace-nowrap">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text)] whitespace-nowrap">
                           {actionLabel(item.action)}
                         </td>
-                        <td className="py-2.5 px-4 font-mono tabular-nums text-[#54595D] whitespace-nowrap">
+                        <td className="py-2.5 px-4 font-mono tabular-nums text-[var(--wiki-text-muted)] whitespace-nowrap">
                           <span>v{item.version}</span>
                           {pageExists && item.version >= 1 && onOpenDiff && (
                             <>
@@ -765,17 +765,17 @@ export function WikiUserPage({
                                     item.version
                                   );
                                 }}
-                                className="font-sans text-xs text-[#3366CC] hover:underline ml-1"
+                                className="font-sans text-xs text-[var(--wiki-accent)] hover:underline ml-1"
                               >
                                 (diff)
                               </a>
                             </>
                           )}
                         </td>
-                        <td className="py-2.5 px-4 font-mono text-xs text-[#54595D] whitespace-nowrap">
+                        <td className="py-2.5 px-4 font-mono text-xs text-[var(--wiki-text-muted)] whitespace-nowrap">
                           {item.language}
                         </td>
-                        <td className="py-2.5 px-4 text-[#54595D]">
+                        <td className="py-2.5 px-4 text-[var(--wiki-text-muted)]">
                           {item.summary || '—'}
                         </td>
                       </tr>
@@ -791,15 +791,15 @@ export function WikiUserPage({
       {activeTab === 'privacy' && (
         <section className="space-y-6">
           <div className="space-y-2">
-            <h2 className="font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
               {msg.userPrivacyHeading}
             </h2>
-            <p className="text-sm text-[#54595D] leading-relaxed text-justify">
+            <p className="text-sm text-[var(--wiki-text-muted)] leading-relaxed text-justify">
               {msg.userPrivacyIntro}
             </p>
           </div>
 
-          <div className="border border-[#EAECF0] bg-[#F8F9FA] p-5 space-y-2 text-xs text-[#202122]">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-5 space-y-2 text-xs text-[var(--wiki-text)]">
             <div>
               <strong>UID:</strong> <span className="font-mono">{user.uid}</span>
             </div>
@@ -818,14 +818,14 @@ export function WikiUserPage({
                   <button
                     type="button"
                     onClick={() => onOpenLegal('privacy')}
-                    className="text-[#3366CC] hover:underline cursor-pointer"
+                    className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
                   >
                     {msg.openPrivacyPolicyBtn}
                   </button>
                   <button
                     type="button"
                     onClick={() => onOpenLegal('terms')}
-                    className="text-[#3366CC] hover:underline cursor-pointer"
+                    className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
                   >
                     {msg.openTermsBtn}
                   </button>
@@ -836,38 +836,38 @@ export function WikiUserPage({
                 target="_blank"
                 rel="noopener noreferrer"
                 referrerPolicy="no-referrer"
-                className="text-[#3366CC] hover:underline"
+                className="text-[var(--wiki-accent)] hover:underline"
               >
                 https://support.wazzimagiygg.com/
               </a>
             </div>
           </div>
 
-          <div className="border border-[#EAECF0] bg-white p-5 space-y-3">
-            <h3 className="font-serif text-lg font-normal text-[#202122]">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-5 space-y-3">
+            <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
               {msg.exportMyDataBtn}
             </h3>
-            <p className="text-sm text-[#54595D] leading-relaxed text-justify">
+            <p className="text-sm text-[var(--wiki-text-muted)] leading-relaxed text-justify">
               {msg.exportMyDataDesc}
             </p>
             <button
               type="button"
               onClick={handleExportPersonalData}
-              className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap cursor-pointer"
+              className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap cursor-pointer"
             >
               {msg.exportMyDataBtn}
             </button>
           </div>
 
-          <div className="border border-[#BA0000]/30 bg-[#FEE7E6]/30 p-5 space-y-3">
-            <h3 className="font-serif text-lg font-normal text-[#8B0000]">
+          <div className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] p-5 space-y-3">
+            <h3 className="font-serif text-lg font-normal text-[var(--wiki-alert-text)]">
               {msg.deleteAccountHeading}
             </h3>
-            <p className="text-sm text-[#202122] leading-relaxed text-justify">
+            <p className="text-sm text-[var(--wiki-text)] leading-relaxed text-justify">
               {msg.deleteAccountDesc}
             </p>
             {eraseError && (
-              <p role="alert" className="text-xs text-[#BA0000]">
+              <p role="alert" className="text-xs text-[var(--wiki-red-link)]">
                 {eraseError}
               </p>
             )}
@@ -875,7 +875,7 @@ export function WikiUserPage({
               <button
                 type="button"
                 onClick={() => setConfirmingEraseAccount(true)}
-                className="px-4 py-2 text-sm font-medium border border-[#BA0000] text-[#BA0000] bg-white hover:bg-[#FEE7E6] transition-colors whitespace-nowrap cursor-pointer"
+                className="px-4 py-2 text-sm font-medium border border-[var(--wiki-alert-border)] text-[var(--wiki-red-link)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-alert-bg)] transition-colors whitespace-nowrap cursor-pointer"
               >
                 {msg.deleteAccountBtn}
               </button>
@@ -885,7 +885,7 @@ export function WikiUserPage({
                   type="button"
                   disabled={erasingAccount}
                   onClick={() => void handleConfirmDeleteAccount()}
-                  className="px-4 py-2 text-sm font-medium bg-[#BA0000] text-white hover:bg-[#8B0000] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium bg-[var(--wiki-danger-btn)] text-white hover:bg-[var(--wiki-danger-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {erasingAccount ? msg.deletingAccount : msg.confirmDeleteAccountBtn}
                 </button>
@@ -893,7 +893,7 @@ export function WikiUserPage({
                   type="button"
                   disabled={erasingAccount}
                   onClick={() => setConfirmingEraseAccount(false)}
-                  className="px-4 py-2 text-sm border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+                  className="px-4 py-2 text-sm border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {msg.cancel}
                 </button>

@@ -3071,6 +3071,764 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
 }}`,
   },
   {
+    id: 'info-hospital',
+    category: 'infoboxes',
+    name: '{{Info/Hospital}}',
+    syntax: '{{Info/Hospital|título=...|localização=...|tipo=...|leitos=...}}',
+    descriptionPt: 'Infocaixa institucional para hospitais, centros médicos e complexos clínicos.',
+    descriptionEn: 'Institutional infobox for hospitals, clinics, and medical centers.',
+    snippetPt: `{{Info/Hospital
+| título = Nome do hospital
+| subtítulo = Instituição de saúde
+| Localização = Cidade, Estado, País
+| Mantenedora = Rede pública ou fundação
+| Tipo = Geral / Universitário / Especializado
+| Leitos = Capacidade instalada
+| Fundação = Ano de inauguração
+| Emergência = Sim / Não
+}}`,
+    snippetEn: `{{Infobox hospital
+| title = Hospital name
+| subtitle = Healthcare facility
+| Location = City, Region, Country
+| Funding = Public / Teaching / Private
+| Type = General / Specialist
+| Beds = Bed capacity
+| Founded = Year opened
+| Emergency department = Yes / No
+}}`,
+  },
+  {
+    id: 'info-biblioteca',
+    category: 'infoboxes',
+    name: '{{Info/Biblioteca}}',
+    syntax: '{{Info/Biblioteca|título=...|localização=...|acervo=...|fundação=...}}',
+    descriptionPt: 'Infocaixa institucional para bibliotecas nacionais, universitárias e arquivos públicos.',
+    descriptionEn: 'Institutional infobox for national, public, and research libraries.',
+    snippetPt: `{{Info/Biblioteca
+| título = Nome da biblioteca
+| subtítulo = Biblioteca e acervo documental
+| Localização = Cidade, País
+| Tipo = Nacional / Pública / Universitária
+| Fundação = Ano de criação
+| Acervo = Volume estimado de itens
+| Depósito legal = Sim / Não
+| Direção = Cargo ou responsável
+}}`,
+    snippetEn: `{{Infobox library
+| title = Library name
+| subtitle = Research & archive library
+| Location = City, Country
+| Type = National / Public / Academic
+| Established = Year founded
+| Collection size = Estimated holdings
+| Legal deposit = Yes / No
+| Director = Current director
+}}`,
+  },
+  {
+    id: 'info-banco',
+    category: 'infoboxes',
+    name: '{{Info/Banco}}',
+    syntax: '{{Info/Banco|título=...|tipo=...|sede=...|fundação=...}}',
+    descriptionPt: 'Infocaixa econômica para bancos centrais, comerciais e instituições financeiras.',
+    descriptionEn: 'Financial infobox for central, commercial, and development banks.',
+    snippetPt: `{{Info/Banco
+| título = Nome da instituição bancária
+| subtítulo = Instituição financeira
+| Tipo = Banco central / Comercial / Cooperativo
+| Sede = Cidade, País
+| Fundação = Ano de fundação
+| Área de atuação = Nacional / Internacional
+| Ativos totais = Valor patrimonial
+| Produtos = Crédito, depósitos, câmbio
+}}`,
+    snippetEn: `{{Infobox bank
+| title = Bank name
+| subtitle = Financial institution
+| Type = Central bank / Commercial / Cooperative
+| Headquarters = City, Country
+| Founded = Year established
+| Area served = National / Global
+| Total assets = Reported assets
+| Products = Banking, credit, treasury
+}}`,
+  },
+  {
+    id: 'info-companhia-aerea',
+    category: 'infoboxes',
+    name: '{{Info/Companhia aérea}}',
+    syntax: '{{Info/Companhia aérea|título=...|iata=...|icao=...|frota=...}}',
+    descriptionPt: 'Infocaixa para empresas de transporte aéreo comercial e regional.',
+    descriptionEn: 'Aviation infobox for commercial and cargo airlines.',
+    snippetPt: `{{Info/Companhia aérea
+| título = Nome da companhia aérea
+| subtítulo = Empresa de aviação civil
+| Código IATA = XX
+| Código ICAO = XXX
+| Hubs = [[Aeroporto principal]]
+| Frota = Número de aeronaves
+| Destinos = Quantidade de destinos
+| Fundação = Ano de fundação
+}}`,
+    snippetEn: `{{Infobox airline
+| title = Airline name
+| subtitle = Commercial air carrier
+| IATA = XX
+| ICAO = XXX
+| Hubs = [[Primary Airport]]
+| Fleet size = Number of aircraft
+| Destinations = Number of destinations
+| Founded = Year founded
+}}`,
+  },
+  {
+    id: 'info-constituicao',
+    category: 'infoboxes',
+    name: '{{Info/Constituição}}',
+    syntax: '{{Info/Constituição|título=...|país=...|promulgação=...|vigência=...}}',
+    descriptionPt: 'Infocaixa jurídica para cartas constitucionais, códigos fundamentais e estatutos de Estado.',
+    descriptionEn: 'Constitutional infobox for national constitutions and fundamental charters.',
+    snippetPt: `{{Info/Constituição
+| título = Constituição vigente
+| subtítulo = Carta constitucional
+| Jurisdição = País ou federação
+| Promulgação = Data de promulgação
+| Vigência = Em vigor / Revogada
+| Sistema de governo = República / Monarquia
+| Emendas = Número de emendas
+| Texto completo = [[Wikisource]]
+}}`,
+    snippetEn: `{{Infobox constitution
+| title = Constitution title
+| subtitle = Fundamental national law
+| Jurisdiction = Country or federation
+| Ratified = Date ratified
+| Status = In force / Superseded
+| Government system = Republic / Monarchy
+| Amendments = Amendment count
+| Full text = [[Wikisource]]
+}}`,
+  },
+  {
+    id: 'info-ferrovia',
+    category: 'infoboxes',
+    name: '{{Info/Ferrovia}}',
+    syntax: '{{Info/Ferrovia|título=...|extensão=...|bitola=...|inauguração=...}}',
+    descriptionPt: 'Infocaixa técnica para linhas férreas, corredores ferroviários e trens regionais.',
+    descriptionEn: 'Technical infobox for railway lines, freight corridors, and intercity rail.',
+    snippetPt: `{{Info/Ferrovia
+| título = Nome da ferrovia ou linha
+| subtítulo = Linha ferroviária
+| País = País
+| Terminais = Estação inicial – Estação final
+| Extensão = {{Converter|420|km|mi}}
+| Bitola = 1 435 mm / 1 600 mm
+| Eletrificação = Corrente contínua / Diesel
+| Inauguração = Ano de abertura
+}}`,
+    snippetEn: `{{Infobox rail line
+| title = Railway line name
+| subtitle = Rail transport line
+| Country = Country
+| Termini = Origin – Destination
+| Line length = {{Convert|420|km|mi}}
+| Track gauge = 1,435 mm standard gauge
+| Electrification = Overhead / Diesel
+| Opened = Year opened
+}}`,
+  },
+  {
+    id: 'info-metro',
+    category: 'infoboxes',
+    name: '{{Info/Metrô}}',
+    syntax: '{{Info/Metrô|título=...|cidade=...|linhas=...|estações=...}}',
+    descriptionPt: 'Infocaixa de mobilidade urbana para sistemas de metropolitano e trens urbanos.',
+    descriptionEn: 'Transit infobox for rapid transit and urban metro networks.',
+    snippetPt: `{{Info/Metrô
+| título = Sistema metroviário
+| subtítulo = Transporte rápido urbano
+| Cidade = Cidade atendida
+| Linhas = Quantidade de linhas
+| Estações = Número de estações
+| Extensão da rede = {{Converter|85|km|mi}}
+| Passageiros anuais = Estimativa anual
+| Inauguração = Ano de inauguração
+}}`,
+    snippetEn: `{{Infobox metro
+| title = Metro system name
+| subtitle = Urban rapid transit
+| Locale = City / Metropolitan area
+| Number of lines = Line count
+| Number of stations = Station count
+| System length = {{Convert|85|km|mi}}
+| Annual ridership = Annual ridership
+| Began operation = Opening year
+}}`,
+  },
+  {
+    id: 'info-porto',
+    category: 'infoboxes',
+    name: '{{Info/Porto}}',
+    syntax: '{{Info/Porto|título=...|localização=...|profundidade=...|movimentação=...}}',
+    descriptionPt: 'Infocaixa logística para portos marítimos, fluviais e terminais portuários.',
+    descriptionEn: 'Maritime infobox for seaports, river ports, and shipping terminals.',
+    snippetPt: `{{Info/Porto
+| título = Nome do porto
+| subtítulo = Complexo portuário
+| Localização = Cidade, País
+| Corpo de água = Oceano, baía ou rio
+| Calado máximo = Profundidade em metros
+| Berços = Quantidade de berços
+| Movimentação anual = Toneladas ou TEUs
+| Inauguração = Ano de abertura
+}}`,
+    snippetEn: `{{Infobox port
+| title = Port name
+| subtitle = Maritime port facility
+| Location = City, Country
+| Body of water = Ocean, bay, or river
+| Max draft = Depth in meters
+| Berths = Number of berths
+| Annual cargo = Tonnage / TEUs
+| Opened = Year opened
+}}`,
+  },
+  {
+    id: 'info-usina',
+    category: 'infoboxes',
+    name: '{{Info/Usina elétrica}}',
+    syntax: '{{Info/Usina elétrica|título=...|tipo=...|capacidade=...|localização=...}}',
+    descriptionPt: 'Infocaixa de engenharia energética para usinas hidrelétricas, solares, eólicas e térmicas.',
+    descriptionEn: 'Engineering infobox for hydroelectric, solar, wind, and nuclear power stations.',
+    snippetPt: `{{Info/Usina elétrica
+| título = Nome da usina
+| subtítulo = Central geradora de energia
+| Tipo = Hidrelétrica / Solar / Eólica / Nuclear
+| Localização = Município, País
+| Capacidade instalada = MW ou GW
+| Geração anual = GWh ou TWh
+| Operadora = Empresa ou consórcio
+| Início de operação = Ano
+}}`,
+    snippetEn: `{{Infobox power station
+| title = Power station name
+| subtitle = Electrical generating plant
+| Type = Hydroelectric / Solar / Wind / Nuclear
+| Location = Municipality, Country
+| Nameplate capacity = MW or GW
+| Annual generation = GWh or TWh
+| Operator = Operating utility
+| Commissioned = Commissioning year
+}}`,
+  },
+  {
+    id: 'info-barragem',
+    category: 'infoboxes',
+    name: '{{Info/Barragem}}',
+    syntax: '{{Info/Barragem|título=...|rio=...|altura=...|reservatório=...}}',
+    descriptionPt: 'Infocaixa de infraestrutura hídrica para barragens, represas e diques.',
+    descriptionEn: 'Civil engineering infobox for dams, reservoirs, and water barriers.',
+    snippetPt: `{{Info/Barragem
+| título = Nome da barragem
+| subtítulo = Infraestrutura hidráulica
+| Rio represado = Curso de água
+| Localização = Região, País
+| Altura = {{Converter|95|m|ft}}
+| Comprimento da crista = m
+| Capacidade do reservatório = milhões de m³
+| Conclusão = Ano de conclusão
+}}`,
+    snippetEn: `{{Infobox dam
+| title = Dam name
+| subtitle = Water impoundment structure
+| Impounds = River name
+| Location = Region, Country
+| Height = {{Convert|95|m|ft}}
+| Crest length = m
+| Reservoir capacity = million m³
+| Opening date = Completion year
+}}`,
+  },
+  {
+    id: 'info-rede-social',
+    category: 'infoboxes',
+    name: '{{Info/Rede social}}',
+    syntax: '{{Info/Rede social|título=...|lançamento=...|mantenedor=...|modelo=...}}',
+    descriptionPt: 'Infocaixa para redes sociais, plataformas comunitárias e serviços de mensagens.',
+    descriptionEn: 'Technology infobox for social networks, community platforms, and messaging apps.',
+    snippetPt: `{{Info/Rede social
+| título = Nome da plataforma
+| subtítulo = Rede social digital
+| Lançamento = Data de lançamento
+| Desenvolvedor = Organização ou comunidade
+| Protocolo = Web / ActivityPub / Proprietário
+| Registro = Aberto / Por convite
+| Idiomas = Multilíngue
+| Sítio oficial = https://exemplo.org
+}}`,
+    snippetEn: `{{Infobox social network
+| title = Platform name
+| subtitle = Digital social network
+| Launched = Launch date
+| Owner = Organization or community
+| Protocol = Web / ActivityPub / Proprietary
+| Registration = Open / Invite-only
+| Available in = Multilingual
+| Website = https://example.org
+}}`,
+  },
+  {
+    id: 'info-satelite',
+    category: 'infoboxes',
+    name: '{{Info/Satélite artificial}}',
+    syntax: '{{Info/Satélite artificial|título=...|órbita=...|lançamento=...|operador=...}}',
+    descriptionPt: 'Infocaixa aeroespacial para satélites artificiais, sondas orbitais e estações.',
+    descriptionEn: 'Aerospace infobox for artificial satellites, orbiters, and space probes.',
+    snippetPt: `{{Info/Satélite artificial
+| título = Nome do satélite
+| subtítulo = Satélite artificial
+| Tipo de missão = Observação da Terra / Telecomunicações
+| Operador = Agência espacial
+| Data de lançamento = Data e foguete
+| Regime orbital = LEO / MEO / GEO
+| Massa = {{Converter|850|kg|lb}}
+| Situação = Ativo / Desativado
+}}`,
+    snippetEn: `{{Infobox spacecraft
+| title = Spacecraft name
+| subtitle = Artificial satellite
+| Mission type = Earth observation / Communications
+| Operator = Space agency
+| Launch date = Date and launch vehicle
+| Orbital regime = LEO / MEO / GEO
+| Launch mass = {{Convert|850|kg|lb}}
+| Status = Operational / Decommissioned
+}}`,
+  },
+  {
+    id: 'info-telescopio',
+    category: 'infoboxes',
+    name: '{{Info/Telescópio}}',
+    syntax: '{{Info/Telescópio|título=...|diâmetro=...|local=...|primeira luz=...}}',
+    descriptionPt: 'Infocaixa astronômica para telescópios ópticos, radiotelescópios e instrumentos espaciais.',
+    descriptionEn: 'Astronomy infobox for optical, radio, and space telescopes.',
+    snippetPt: `{{Info/Telescópio
+| título = Nome do telescópio
+| subtítulo = Instrumento astronômico
+| Organização = Consórcio ou observatório
+| Localização = Monte / Órbita espacial
+| Diâmetro do espelho = {{Converter|8.2|m|ft}}
+| Comprimento de onda = Óptico / Infravermelho / Rádio
+| Primeira luz = Ano da primeira observação
+}}`,
+    snippetEn: `{{Infobox telescope
+| title = Telescope name
+| subtitle = Astronomical telescope
+| Organization = Observatory or consortium
+| Location = Site / Space orbit
+| Diameter = {{Convert|8.2|m|ft}}
+| Wavelength = Optical / Infrared / Radio
+| First light = Year of first light
+}}`,
+  },
+  {
+    id: 'info-observatorio',
+    category: 'infoboxes',
+    name: '{{Info/Observatório}}',
+    syntax: '{{Info/Observatório|título=...|localização=...|altitude=...|fundação=...}}',
+    descriptionPt: 'Infocaixa científica para observatórios astronômicos, atmosféricos e astrofísicos.',
+    descriptionEn: 'Scientific infobox for astronomical and geophysical observatories.',
+    snippetPt: `{{Info/Observatório
+| título = Nome do observatório
+| subtítulo = Observatório astronômico
+| Código MPC = Código IAU
+| Localização = Cidade, País
+| Altitude = {{Converter|2400|m|ft}}
+| Coordenadas = {{Coordenadas|lat=-24.62|lon=-70.40}}
+| Fundação = Ano de fundação
+| Telescópios principais = Lista resumida
+}}`,
+    snippetEn: `{{Infobox observatory
+| title = Observatory name
+| subtitle = Astronomical observatory
+| MPC code = IAU code
+| Location = Region, Country
+| Altitude = {{Convert|2400|m|ft}}
+| Coordinates = {{Coord|lat=-24.62|lon=-70.40}}
+| Established = Year established
+| Telescopes = Primary instruments
+}}`,
+  },
+  {
+    id: 'info-exoplaneta',
+    category: 'infoboxes',
+    name: '{{Info/Exoplaneta}}',
+    syntax: '{{Info/Exoplaneta|título=...|estrela=...|massa=...|período=...}}',
+    descriptionPt: 'Infocaixa astrofísica para planetas extrassolares e sistemas planetários.',
+    descriptionEn: 'Astrophysics infobox for extrasolar planets and host star systems.',
+    snippetPt: `{{Info/Exoplaneta
+| título = Nome do exoplaneta
+| subtítulo = Planeta extrassolar
+| Estrela hospedeira = Nome da estrela
+| Constelação = Constelação
+| Distância da Terra = Anos-luz / Parsecs
+| Massa = Massas terrestres ou jupterianas
+| Período orbital = Dias terrestres
+| Descoberta = Ano e método (trânsito / velocidade radial)
+}}`,
+    snippetEn: `{{Infobox exoplanet
+| title = Exoplanet designation
+| subtitle = Extrasolar planet
+| Host star = Parent star
+| Constellation = Constellation
+| Distance = Light-years / Parsecs
+| Mass = Earth or Jupiter masses
+| Orbital period = Days
+| Discovery = Year and detection method
+}}`,
+  },
+  {
+    id: 'info-vacina',
+    category: 'infoboxes',
+    name: '{{Info/Vacina}}',
+    syntax: '{{Info/Vacina|título=...|alvo=...|tipo=...|via=...}}',
+    descriptionPt: 'Infocaixa biomédica para imunizantes, plataformas vacinais e indicações clínicas.',
+    descriptionEn: 'Biomedical infobox for vaccines, target pathogens, and delivery methods.',
+    snippetPt: `{{Info/Vacina
+| título = Nome da vacina
+| subtítulo = Imunobiológico
+| Doença-alvo = Patógeno ou enfermidade
+| Tipo = Inativada / Atenuada / mRNA / Vetor viral
+| Via de administração = Intramuscular / Oral
+| Lista OMS = Medicamentos essenciais
+| Notas = {{Aviso médico}}
+}}`,
+    snippetEn: `{{Infobox vaccine
+| title = Vaccine name
+| subtitle = Immunization agent
+| Target = Target pathogen or disease
+| Type = Inactivated / Live-attenuated / mRNA / Subunit
+| Route = Intramuscular / Oral
+| WHO EML = Essential medicine status
+| Notes = {{Medical disclaimer}}
+}}`,
+  },
+  {
+    id: 'info-virus',
+    category: 'infoboxes',
+    name: '{{Info/Vírus}}',
+    syntax: '{{Info/Vírus|título=...|grupo=...|família=...|genoma=...}}',
+    descriptionPt: 'Infocaixa virológica segundo a taxonomia do ICTV, material genético e hospedeiros.',
+    descriptionEn: 'Taxonomic infobox for viruses using ICTV classification and Baltimore group.',
+    snippetPt: `{{Info/Vírus
+| título = Nome do vírus
+| subtítulo = Agente viral (ICTV)
+| Grupo Baltimore = Grupo I–VII
+| Domínio = Riboviria / Duplodnaviria
+| Família = Família viral
+| Gênero = Gênero viral
+| Genoma = RNA / DNA (fita simples ou dupla)
+}}`,
+    snippetEn: `{{Infobox virus
+| title = Virus name
+| subtitle = Viral taxonomy (ICTV)
+| Baltimore group = Group I–VII
+| Realm = Viral realm
+| Family = Viral family
+| Genus = Viral genus
+| Genome = RNA / DNA structure
+}}`,
+  },
+  {
+    id: 'info-bacteria',
+    category: 'infoboxes',
+    name: '{{Info/Bactéria}}',
+    syntax: '{{Info/Bactéria|título=...|filo=...|gram=...|morfologia=...}}',
+    descriptionPt: 'Infocaixa microbiológica para espécies e gêneros bacterianos.',
+    descriptionEn: 'Microbiology infobox for bacterial species, Gram stain, and morphology.',
+    snippetPt: `{{Info/Bactéria
+| título = Nome científico em itálico
+| subtítulo = Taxonomia bacteriana
+| Domínio = Bacteria
+| Filo = Filo bacteriano
+| Coloração de Gram = Gram-positiva / Gram-negativa
+| Morfologia = Coco / Bacilo / Espirilo
+| Metabolismo = Aeróbica / Anaeróbica facultativa
+}}`,
+    snippetEn: `{{Infobox bacteria
+| title = Binomial name
+| subtitle = Bacterial taxonomy
+| Domain = Bacteria
+| Phylum = Phylum
+| Gram stain = Gram-positive / Gram-negative
+| Morphology = Coccus / Bacillus / Spirillum
+| Metabolism = Aerobic / Facultative anaerobic
+}}`,
+  },
+  {
+    id: 'info-vulcao',
+    category: 'infoboxes',
+    name: '{{Info/Vulcão}}',
+    syntax: '{{Info/Vulcão|título=...|altitude=...|tipo=...|última erupção=...}}',
+    descriptionPt: 'Infocaixa vulcanológica para vulcões ativos, dormentes, caldeiras e estratovulcões.',
+    descriptionEn: 'Geological infobox for active, dormant, and extinct volcanoes.',
+    snippetPt: `{{Info/Vulcão
+| título = Nome do vulcão
+| subtítulo = Edifício vulcânico
+| Localização = Região, País
+| Altitude = {{Converter|3200|m|ft}}
+| Tipo = Estratovulcão / Vulcão-escudo / Caldeira
+| Última erupção = Ano do evento
+| Coordenadas = {{Coordenadas|lat=0.0|lon=0.0}}
+}}`,
+    snippetEn: `{{Infobox volcano
+| title = Volcano name
+| subtitle = Volcanic landform
+| Location = Region, Country
+| Elevation = {{Convert|3200|m|ft}}
+| Type = Stratovolcano / Shield / Caldera
+| Last eruption = Year of last eruption
+| Coordinates = {{Coord|lat=0.0|lon=0.0}}
+}}`,
+  },
+  {
+    id: 'info-caverna',
+    category: 'infoboxes',
+    name: '{{Info/Caverna}}',
+    syntax: '{{Info/Caverna|título=...|extensão=...|profundidade=...|geologia=...}}',
+    descriptionPt: 'Infocaixa espeleológica para cavernas, grutas, abismos e sistemas cársticos.',
+    descriptionEn: 'Speleological infobox for caves, caverns, and karst systems.',
+    snippetPt: `{{Info/Caverna
+| título = Nome da caverna ou gruta
+| subtítulo = Cavidade natural subterrânea
+| Localização = Município, País
+| Extensão mapeada = {{Converter|4500|m|ft}}
+| Desnível = Profundidade em metros
+| Formação geológica = Calcário / Quartzito / Basalto
+| Descoberta = Ano de registro
+}}`,
+    snippetEn: `{{Infobox cave
+| title = Cave name
+| subtitle = Subterranean cave system
+| Location = Region, Country
+| Length = {{Convert|4500|m|ft}}
+| Depth = Vertical relief in meters
+| Geology = Limestone / Quartzite / Basalt
+| Discovery = Recorded year
+}}`,
+  },
+  {
+    id: 'info-cachoeira',
+    category: 'infoboxes',
+    name: '{{Info/Cachoeira}}',
+    syntax: '{{Info/Cachoeira|título=...|altura=...|rio=...|localização=...}}',
+    descriptionPt: 'Infocaixa hidrográfica para cachoeiras, cataratas e saltos fluviais.',
+    descriptionEn: 'Geographical infobox for waterfalls, cascades, and cataracts.',
+    snippetPt: `{{Info/Cachoeira
+| título = Nome da cachoeira
+| subtítulo = Queda de água
+| Curso de água = Rio associado
+| Localização = Região, País
+| Altura total = {{Converter|72|m|ft}}
+| Número de quedas = 1 ou mais patamares
+| Coordenadas = {{Coordenadas|lat=-25.69|lon=-54.43}}
+}}`,
+    snippetEn: `{{Infobox waterfall
+| title = Waterfall name
+| subtitle = River cascade
+| Watercourse = Associated river
+| Location = Region, Country
+| Total height = {{Convert|72|m|ft}}
+| Number of drops = Single or multi-tier
+| Coordinates = {{Coord|lat=-25.69|lon=-54.43}}
+}}`,
+  },
+  {
+    id: 'info-geleira',
+    category: 'infoboxes',
+    name: '{{Info/Geleira}}',
+    syntax: '{{Info/Geleira|título=...|área=...|comprimento=...|localização=...}}',
+    descriptionPt: 'Infocaixa glaciológica para glaciares, campos de gelo e calotas polares.',
+    descriptionEn: 'Glaciology infobox for glaciers, icefields, and ice sheets.',
+    snippetPt: `{{Info/Geleira
+| título = Nome da geleira
+| subtítulo = Massa glaciar
+| Tipo = Glaciar de vale / Campo de gelo
+| Localização = Cordilheira ou região polar
+| Comprimento = {{Converter|30|km|mi}}
+| Área = {{Converter|250|km2|ha}}
+| Situação = Em recuo / Equilíbrio
+}}`,
+    snippetEn: `{{Infobox glacier
+| title = Glacier name
+| subtitle = Glacial ice body
+| Type = Valley glacier / Icefield
+| Location = Mountain range or polar region
+| Length = {{Convert|30|km|mi}}
+| Area = {{Convert|250|km2|ha}}
+| Status = Retreating / Stable
+}}`,
+  },
+  {
+    id: 'info-oceano',
+    category: 'infoboxes',
+    name: '{{Info/Oceano}}',
+    syntax: '{{Info/Oceano|título=...|área=...|profundidade máxima=...|bacias=...}}',
+    descriptionPt: 'Infocaixa oceanográfica para oceanos, mares marginais, golfos e estreitos.',
+    descriptionEn: 'Oceanography infobox for oceans, marginal seas, gulfs, and straits.',
+    snippetPt: `{{Info/Oceano
+| título = Nome do oceano ou mar
+| subtítulo = Massa oceânica
+| Área superficial = {{Converter|106460000|km2|ha}}
+| Volume estimado = milhões de km³
+| Profundidade média = {{Converter|3646|m|ft}}
+| Profundidade máxima = Fossa oceânica
+| Regiões limítrofes = Continentes ou mares
+}}`,
+    snippetEn: `{{Infobox ocean
+| title = Ocean or sea name
+| subtitle = Marine body of water
+| Surface area = {{Convert|106460000|km2|ha}}
+| Water volume = million km³
+| Average depth = {{Convert|3646|m|ft}}
+| Max depth = Deepest trench
+| Bordering regions = Continents or seas
+}}`,
+  },
+  {
+    id: 'info-peninsula',
+    category: 'infoboxes',
+    name: '{{Info/Península}}',
+    syntax: '{{Info/Península|título=...|país=...|mares=...|área=...}}',
+    descriptionPt: 'Infocaixa geográfica para penínsulas, cabos e promontórios costeiros.',
+    descriptionEn: 'Geographical infobox for peninsulas, capes, and coastal headlands.',
+    snippetPt: `{{Info/Península
+| título = Nome da península
+| subtítulo = Formação costeira
+| Localização = Continente ou país
+| Águas adjacentes = Oceanos ou mares
+| Área = {{Converter|580000|km2|ha}}
+| Ponto extremo = Cabo principal
+| População = Estimativa populacional
+}}`,
+    snippetEn: `{{Infobox peninsula
+| title = Peninsula name
+| subtitle = Coastal landform
+| Location = Continent or country
+| Bodies of water = Surrounding oceans or seas
+| Area = {{Convert|580000|km2|ha}}
+| Extreme point = Principal cape
+| Population = Population estimate
+}}`,
+  },
+  {
+    id: 'info-revista',
+    category: 'infoboxes',
+    name: '{{Info/Revista}}',
+    syntax: '{{Info/Revista|título=...|periodicidade=...|editora=...|issn=...}}',
+    descriptionPt: 'Infocaixa editorial para revistas culturais, científicas e periódicos ilustrados.',
+    descriptionEn: 'Editorial infobox for magazines, journals, and periodical publications.',
+    snippetPt: `{{Info/Revista
+| título = Título da revista
+| subtítulo = Publicação periódica
+| Categoria = Científica / Cultural / Informativa
+| Periodicidade = Semanal / Mensal / Trimestral
+| Editora = Casa editorial ou instituto
+| País = País de origem
+| Fundação = Ano da primeira edição
+| ISSN = {{ISSN|0000-0000}}
+}}`,
+    snippetEn: `{{Infobox magazine
+| title = Magazine title
+| subtitle = Periodical publication
+| Categories = Scientific / Cultural / News
+| Frequency = Weekly / Monthly / Quarterly
+| Publisher = Publishing house or society
+| Country = Country of origin
+| First issue = Inaugural year
+| ISSN = {{ISSN|0000-0000}}
+}}`,
+  },
+  {
+    id: 'info-familia-linguistica',
+    category: 'infoboxes',
+    name: '{{Info/Família linguística}}',
+    syntax: '{{Info/Família linguística|título=...|região=...|línguas=...|protolíngua=...}}',
+    descriptionPt: 'Infocaixa linguística para famílias, troncos e agrupamentos genéticos de idiomas.',
+    descriptionEn: 'Linguistic infobox for language families and phylogenetic groupings.',
+    snippetPt: `{{Info/Família linguística
+| título = Nome da família linguística
+| subtítulo = Tronco ou família de idiomas
+| Distribuição geográfica = Regiões históricas
+| Protolíngua = Língua ancestral reconstruída
+| Subdivisões = Principais ramos
+| Línguas vivas = Quantidade aproximada
+| Classificação = Código Glottolog / ISO 639-5
+}}`,
+    snippetEn: `{{Infobox language family
+| title = Language family name
+| subtitle = Phylogenetic language family
+| Geographic distribution = Historical regions
+| Proto-language = Reconstructed ancestor
+| Subdivisions = Primary branches
+| Living languages = Approximate count
+| Classification = Glottolog / ISO 639-5 code
+}}`,
+  },
+  {
+    id: 'info-cineasta',
+    category: 'infoboxes',
+    name: '{{Info/Cineasta}}',
+    syntax: '{{Info/Cineasta|nome=...|nascimento=...|obras notáveis=...|prêmios=...}}',
+    descriptionPt: 'Infocaixa biográfica especializada para diretores, roteiristas e produtores de cinema.',
+    descriptionEn: 'Biographical infobox specialized for film directors, screenwriters, and producers.',
+    snippetPt: `{{Info/Cineasta
+| título = Nome do cineasta
+| subtítulo = Diretor(a) e roteirista de cinema
+| Nascimento = Data e local de nascimento
+| Nacionalidade = Nacionalidade
+| Período de atividade = Anos de atuação
+| Obras notáveis = [[Filme principal]]
+| Prêmios = Principais láureas cinematográficas
+}}`,
+    snippetEn: `{{Infobox filmmaker
+| title = Filmmaker name
+| subtitle = Film director and screenwriter
+| Born = Birth date and birthplace
+| Nationality = Nationality
+| Years active = Active period
+| Notable work = [[Notable Film]]
+| Awards = Major film awards
+}}`,
+  },
+  {
+    id: 'info-modalidade-esportiva',
+    category: 'infoboxes',
+    name: '{{Info/Modalidade esportiva}}',
+    syntax: '{{Info/Modalidade esportiva|título=...|federação=...|olímpico=...|origem=...}}',
+    descriptionPt: 'Infocaixa esportiva para modalidades coletivas, individuais, olímpicas e paralímpicas.',
+    descriptionEn: 'Sports infobox for athletic disciplines, federations, and Olympic sports.',
+    snippetPt: `{{Info/Modalidade esportiva
+| título = Nome do esporte
+| subtítulo = Modalidade esportiva
+| Entidade máxima = Federação internacional
+| Origem = Local e século de criação
+| Tipo = Individual / Coletivo
+| Equipamento = Equipamento principal
+| Programa olímpico = Desde o ano
+}}`,
+    snippetEn: `{{Infobox sport
+| title = Sport name
+| subtitle = Athletic discipline
+| Highest governing body = International federation
+| First played = Origin location and year
+| Category = Individual / Team sport
+| Equipment = Primary equipment
+| Olympic = Olympic inclusion year
+}}`,
+  },
+  {
     id: 'esconder',
     category: 'boxes',
     name: '{{Esconder}}',
@@ -3599,6 +4357,108 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
     descriptionEn: 'Formats a PubMed biomedical literature identifier (PMID) inline.',
     snippetPt: '{{PMID|12345678}}',
     snippetEn: '{{PMID|12345678}}',
+  },
+  {
+    id: 'wikibooks',
+    category: 'boxes',
+    name: '{{Wikibooks}}',
+    syntax: '{{Wikibooks|Página ou manual}}',
+    descriptionPt: 'Liga o artigo a manuais, livros didáticos e apostilas abertas no Wikilivros.',
+    descriptionEn: 'Links the article to open textbooks and manuals on Wikibooks.',
+    snippetPt: '{{Wikibooks|Manual do tema}}',
+    snippetEn: '{{Wikibooks|Topic handbook}}',
+  },
+  {
+    id: 'wikiversity',
+    category: 'boxes',
+    name: '{{Wikiversity}}',
+    syntax: '{{Wikiversity|Curso ou projeto}}',
+    descriptionPt: 'Liga o artigo a módulos de aprendizagem e projetos acadêmicos na Wikiversidade.',
+    descriptionEn: 'Links the article to learning courses and open research modules on Wikiversity.',
+    snippetPt: '{{Wikiversity|Departamento de Estudos}}',
+    snippetEn: '{{Wikiversity|School of Studies}}',
+  },
+  {
+    id: 'wikivoyage',
+    category: 'boxes',
+    name: '{{Wikivoyage}}',
+    syntax: '{{Wikivoyage|Destino}}',
+    descriptionPt: 'Liga localidades e regiões a guias de viagem livres e roteiros no Wikivoyage.',
+    descriptionEn: 'Links geographical articles to free travel guides on Wikivoyage.',
+    snippetPt: '{{Wikivoyage|Nome do destino}}',
+    snippetEn: '{{Wikivoyage|Destination name}}',
+  },
+  {
+    id: 'wikinews',
+    category: 'boxes',
+    name: '{{Wikinews}}',
+    syntax: '{{Wikinews|Cobertura jornalística}}',
+    descriptionPt: 'Liga o verbete a coberturas jornalísticas relacionadas no Wikinotícias.',
+    descriptionEn: 'Links the article to related open-source news reports on Wikinews.',
+    snippetPt: '{{Wikinews|Categoria ou reportagem}}',
+    snippetEn: '{{Wikinews|Related news coverage}}',
+  },
+  {
+    id: 'wikispecies',
+    category: 'boxes',
+    name: '{{Wikispecies}}',
+    syntax: '{{Wikispecies|Táxon científico}}',
+    descriptionPt: 'Liga artigos biológicos ao diretório taxonômico livre do Wikispecies.',
+    descriptionEn: 'Links biological articles to the taxonomic directory on Wikispecies.',
+    snippetPt: '{{Wikispecies|Genus species}}',
+    snippetEn: '{{Wikispecies|Genus species}}',
+  },
+  {
+    id: 'progresso',
+    category: 'boxes',
+    name: '{{Progresso}}',
+    syntax: '{{Progresso|total=100|atual=65|rótulo=...}}',
+    descriptionPt: 'Exibe barra tabular de progresso ou meta de catalogação editorial.',
+    descriptionEn: 'Displays a tabular progress indicator for editorial milestones and goals.',
+    snippetPt: '{{Progresso|total=100|atual=65|rótulo=Revisão de verbetes}}',
+    snippetEn: '{{Progress bar|total=100|current=65|label=Article review}}',
+  },
+  {
+    id: 'populacao-historica',
+    category: 'boxes',
+    name: '{{População histórica}}',
+    syntax: '{{População histórica|título=...|1991=...|2000=...|2010=...|2022=...}}',
+    descriptionPt: 'Quadro estruturado com série censitária histórica de municípios, estados ou países.',
+    descriptionEn: 'Structured historical census population table for settlements and regions.',
+    snippetPt: `{{População histórica
+| título = Evolução demográfica (Censo)
+| 1991 = 120 400
+| 2000 = 148 900
+| 2010 = 182 350
+| 2022 = 214 600
+}}`,
+    snippetEn: `{{Historical populations
+| title = Historical census population
+| 1990 = 120,400
+| 2000 = 148,900
+| 2010 = 182,350
+| 2020 = 214,600
+}}`,
+  },
+  {
+    id: 'transclusao-secao',
+    category: 'boxes',
+    name: '{{Transclusão de seção}}',
+    syntax: '{{Transclusão de seção|artigo=...|seção=...}}',
+    descriptionPt: 'Indica incorporação resumida de seção consolidada a partir de outro verbete principal.',
+    descriptionEn: 'Marks a structured excerpt transcluded from a dedicated main article section.',
+    snippetPt: '{{Transclusão de seção|artigo=[[Artigo principal]]|seção=Contexto histórico}}',
+    snippetEn: '{{Excerpt|article=[[Main article]]|section=Historical context}}',
+  },
+  {
+    id: 'bandeira',
+    category: 'boxes',
+    name: '{{Bandeira}}',
+    syntax: '{{Bandeira|país=Brasil|código=BRA}}',
+    descriptionPt: 'Formata identificação cívica padronizada de país ou território em listas e quadros.',
+    descriptionEn: 'Formats standardized country or territory identification with ISO/IOC code.',
+    snippetPt: '{{Bandeira|Brasil|BRA}}',
+    snippetEn: '{{Flag|Brazil|BRA}}',
   },
 
   // --- Avisos e Manutenção ---
@@ -4414,6 +5274,96 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
     snippetPt: '{{Introdução curta|data=dezembro de 2026}}',
     snippetEn: '{{Lead too short|date=December 2026}}',
   },
+  {
+    id: 'sem-data-inline',
+    category: 'notices',
+    name: '{{Sem data?}}',
+    syntax: '{{Sem data?}}',
+    descriptionPt: 'Marcação em linha para afirmações ou números cujo período temporal não foi informado.',
+    descriptionEn: 'Inline tag flagging claims or statistics missing a time reference or date.',
+    snippetPt: '{{Sem data?}}',
+    snippetEn: '{{Undated}}',
+  },
+  {
+    id: 'et-al',
+    category: 'notices',
+    name: '{{Et al.}}',
+    syntax: '{{Et al.}}',
+    descriptionPt: 'Abreviação tipográfica padrão "e outros" para coautorias múltiplas em citações.',
+    descriptionEn: 'Standard scholarly inline abbreviation for multiple co-authors.',
+    snippetPt: '{{Et al.}}',
+    snippetEn: '{{Et al}}',
+  },
+  {
+    id: 'atualizar-apos',
+    category: 'notices',
+    name: '{{Atualizar após}}',
+    syntax: '{{Atualizar após|data=2027-01|motivo=...}}',
+    descriptionPt: 'Programa alerta editorial para revisão de dados após uma data futura conhecida.',
+    descriptionEn: 'Schedules an editorial reminder to update time-sensitive figures after a target date.',
+    snippetPt: '{{Atualizar após|data=2027-01|motivo=Divulgação do próximo balanço oficial}}',
+    snippetEn: '{{Update after|date=2027-01|reason=Release of next official census report}}',
+  },
+  {
+    id: 'fontes-terceiras',
+    category: 'notices',
+    name: '{{Fontes independentes}}',
+    syntax: '{{Fontes independentes|data=...}}',
+    descriptionPt: 'Solicita referências de terceiros independentes em vez de comunicados institucionais.',
+    descriptionEn: 'Requests independent third-party coverage rather than self-published material.',
+    snippetPt: '{{Fontes independentes|data=dezembro de 2026}}',
+    snippetEn: '{{Third-party|date=December 2026}}',
+  },
+  {
+    id: 'promocional',
+    category: 'notices',
+    name: '{{Promocional}}',
+    syntax: '{{Promocional|motivo=...}}',
+    descriptionPt: 'Sinaliza redação com tom publicitário ou panfletário incompatível com a neutralidade.',
+    descriptionEn: 'Flags promotional or marketing-style prose incompatible with neutral tone.',
+    snippetPt: '{{Promocional|motivo=Substituir adjetivos elogiosos por dados objetivos e verificáveis}}',
+    snippetEn: '{{Advert|reason=Replace promotional phrasing with neutral, verifiable facts}}',
+  },
+  {
+    id: 'desatualizado-secao',
+    category: 'notices',
+    name: '{{Seção desatualizada}}',
+    syntax: '{{Seção desatualizada|data=...}}',
+    descriptionPt: 'Indica que apenas uma seção específica do verbete necessita atualização recente.',
+    descriptionEn: 'Indicates that a specific section requires updated facts or figures.',
+    snippetPt: '{{Seção desatualizada|data=dezembro de 2026}}',
+    snippetEn: '{{Update section|date=December 2026}}',
+  },
+  {
+    id: 'parcial-secao',
+    category: 'notices',
+    name: '{{Seção parcial}}',
+    syntax: '{{Seção parcial|motivo=...}}',
+    descriptionPt: 'Marca seção pontual cuja imparcialidade precisa de contraponto e equilíbrio editorial.',
+    descriptionEn: 'Flags a specific section whose neutrality requires balanced coverage.',
+    snippetPt: '{{Seção parcial|motivo=Incluir diferentes análises documentadas pela historiografia}}',
+    snippetEn: '{{POV section|reason=Include balanced scholarly perspectives on this topic}}',
+  },
+  {
+    id: 'verificar-credibilidade',
+    category: 'notices',
+    name: '{{Verificar credibilidade}}',
+    syntax: '{{Verificar credibilidade}}',
+    descriptionPt: 'Marcação em linha solicitando auditoria da autoridade e revisão editorial de uma referência.',
+    descriptionEn: 'Inline tag requesting verification of a cited source’s editorial reliability.',
+    snippetPt: '{{Verificar credibilidade}}',
+    snippetEn: '{{Credibility}}',
+  },
+  {
+    id: 'revisao-especialista',
+    category: 'notices',
+    name: '{{Revisão por especialista}}',
+    syntax: '{{Revisão por especialista|área=...}}',
+    descriptionPt: 'Convoca revisão técnica especializada em domínio científico, jurídico ou médico específico.',
+    descriptionEn: 'Requests subject-matter expert review for technical terminology or accuracy.',
+    snippetPt: '{{Revisão por especialista|área=Ciências exatas|motivo=Conferir notação matemática e unidades}}',
+    snippetEn: '{{Expert needed|field=Mathematics|reason=Verify formal notation and proofs}}',
+  },
 
   // --- Remissivas e Notas de Topo ---
   {
@@ -4626,6 +5576,26 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
     descriptionEn: 'Points readers directly to a specific section within another article.',
     snippetPt: '{{Ver seção|Física Clássica#Mecânica}}',
     snippetEn: '{{See section|Classical physics#Mechanics}}',
+  },
+  {
+    id: 'desambig-geo',
+    category: 'hatnotes',
+    name: '{{Desambiguação geográfica}}',
+    syntax: '{{Desambiguação geográfica|Topônimo}}',
+    descriptionPt: 'Identifica lista de desambiguação dedicada a localidades e acidentes geográficos homônimos.',
+    descriptionEn: 'Marks a disambiguation index specifically listing homonymous places and landmarks.',
+    snippetPt: '{{Desambiguação geográfica|Santa Helena}}',
+    snippetEn: '{{Geo-dis|Saint Helena}}',
+  },
+  {
+    id: 'desambig-bio',
+    category: 'hatnotes',
+    name: '{{Desambiguação de homônimos}}',
+    syntax: '{{Desambiguação de homônimos|Nome}}',
+    descriptionPt: 'Agrupa biografias de personalidades distintas que compartilham o mesmo nome completo.',
+    descriptionEn: 'Marks a human-name disambiguation page listing distinct people with identical names.',
+    snippetPt: '{{Desambiguação de homônimos|João da Silva}}',
+    snippetEn: '{{Hndis|John Smith}}',
   },
 
   // --- Citações e Referências ---
@@ -4940,6 +5910,30 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
     descriptionEn: 'Standard editorial closing block for references.',
     snippetPt: '== Referências ==\n{{Referências}}',
     snippetEn: '== References ==\n{{Reflist}}',
+  },
+  {
+    id: 'citar-preprint',
+    category: 'citations',
+    name: '{{Citar preprint}}',
+    syntax: '{{Citar preprint|título=...|autor=...|repositório=...|identificador=...|data=...}}',
+    descriptionPt: 'Formata referência bibliográfica de manuscrito acadêmico em repositório preprint.',
+    descriptionEn: 'Formats a citation for a scholarly manuscript deposited in a preprint server.',
+    snippetPt:
+      '{{Citar preprint|título=Estudo preliminar em modelagem computacional|autor=Autor|repositório=arXiv|identificador=2601.00001|data=2026}}',
+    snippetEn:
+      '{{Cite preprint|title=Preliminary computational modeling study|author=Author|repository=arXiv|id=2601.00001|date=2026}}',
+  },
+  {
+    id: 'citar-post',
+    category: 'citations',
+    name: '{{Citar publicação}}',
+    syntax: '{{Citar publicação|título=...|autor=...|plataforma=...|url=...|data=...}}',
+    descriptionPt: 'Formata referência de comunicado oficial publicado em portal institucional ou rede.',
+    descriptionEn: 'Formats a verified institutional announcement or primary web post citation.',
+    snippetPt:
+      '{{Citar publicação|título=Nota oficial de esclarecimento|autor=Instituição Oficial|plataforma=Portal Institucional|url=https://exemplo.org/nota|data=2026}}',
+    snippetEn:
+      '{{Cite web post|title=Official institutional statement|author=Official Body|platform=Institutional Portal|url=https://example.org/post|date=2026}}',
   },
 
   // --- Administração ---
@@ -6237,6 +7231,76 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
     snippetPt: '{{Consenso comunitário|data=2026-12|resultado=Proposta aprovada por consenso}}',
     snippetEn: '{{RFC closed|date=2026-12|outcome=Proposal approved by community consensus}}',
   },
+  {
+    id: 'er-copyright',
+    category: 'admin',
+    name: '{{ER-direitos autorais}}',
+    syntax: '{{ER-direitos autorais|fonte=...|código=ER-G12}}',
+    descriptionPt: 'Marcação administrativa de eliminação rápida por violação inequívoca de direitos autorais.',
+    descriptionEn: 'Speedy deletion notice for unambiguous copyright infringement.',
+    snippetPt: '{{ER-direitos autorais|fonte=https://exemplo.org/original|código=ER-G12}}',
+    snippetEn: '{{Db-copyvio|source=https://example.org/original|code=CSD G12}}',
+  },
+  {
+    id: 'er-sem-uso',
+    category: 'admin',
+    name: '{{ER-sem uso}}',
+    syntax: '{{ER-sem uso|código=ER-F5}}',
+    descriptionPt: 'Marcação administrativa para arquivos ou predefinições obsoletas sem qualquer transclusão.',
+    descriptionEn: 'Speedy deletion notice for unused or superseded files and obsolete templates.',
+    snippetPt: '{{ER-sem uso|código=ER-F5|motivo=Recurso substituído por versão atualizada}}',
+    snippetEn: '{{Db-unused|code=CSD F5|reason=Replaced by updated resource}}',
+  },
+  {
+    id: 'aviso-spam-externo',
+    category: 'admin',
+    name: '{{Aviso-spam externo}}',
+    syntax: '{{Aviso-spam externo|artigo=...}}',
+    descriptionPt: 'Advertência formal por reinserção persistente de ligações comerciais ou autopromoção.',
+    descriptionEn: 'Formal administrative warning for persistent external spam link insertion.',
+    snippetPt: '{{Aviso-spam externo|artigo=[[Artigo]]}}',
+    snippetEn: '{{Uw-spam3|article=[[Article]]}}',
+  },
+  {
+    id: 'aviso-arquivo-orfao',
+    category: 'admin',
+    name: '{{Aviso-arquivo órfão}}',
+    syntax: '{{Aviso-arquivo órfão|arquivo=...|prazo=7 dias}}',
+    descriptionPt: 'Notifica o carregador de mídia sem uso em artigos para regularização ou remoção.',
+    descriptionEn: 'Notifies an uploader that an unused media file is scheduled for cleanup.',
+    snippetPt: '{{Aviso-arquivo órfão|arquivo=Exemplo.png|prazo=7 dias}}',
+    snippetEn: '{{Orphaned file|file=Example.png|grace=7 days}}',
+  },
+  {
+    id: 'alto-risco',
+    category: 'admin',
+    name: '{{Predefinição de alto risco}}',
+    syntax: '{{Predefinição de alto risco|uso=...}}',
+    descriptionPt: 'Alerta que a predefinição é transcluída em grande volume de páginas e exige testes prévios.',
+    descriptionEn: 'Warns editors that a heavily transcluded template requires sandbox testing before edits.',
+    snippetPt: '{{Predefinição de alto risco|uso=Centenas de artigos em produção}}',
+    snippetEn: '{{High-risk|uses=Hundreds of production pages}}',
+  },
+  {
+    id: 'pedido-burocrata',
+    category: 'admin',
+    name: '{{Pedido a burocratas}}',
+    syntax: '{{Pedido a burocratas|tipo=...|motivo=...}}',
+    descriptionPt: 'Registra solicitação formal encaminhada ao corpo de burocratas (permissões, bots ou renomeação).',
+    descriptionEn: 'Tracks a formal administrative request routed to bureaucrats (flags, bots, or renames).',
+    snippetPt: '{{Pedido a burocratas|tipo=Aprovação de flag de bot|motivo=Testes concluídos em ambiente controlado}}',
+    snippetEn: "{{Bureaucrats' noticeboard|type=Bot flag request|reason=Controlled test edits completed}}",
+  },
+  {
+    id: 'renomeacao-concluida',
+    category: 'admin',
+    name: '{{Renomeação concluída}}',
+    syntax: '{{Renomeação concluída|anterior=...|novo=...}}',
+    descriptionPt: 'Registra conclusão administrativa de renomeação de conta com preservação integral do histórico.',
+    descriptionEn: 'Records completion of an administrative account rename preserving edit history.',
+    snippetPt: '{{Renomeação concluída|anterior=ContaAntiga|novo=ContaAtual}}',
+    snippetEn: '{{Renamed|old=OldAccount|new=CurrentAccount}}',
+  },
 
   // --- Bots ---
   {
@@ -6328,6 +7392,36 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
     descriptionEn: 'Records automated bot auditing of external link availability and web archiving.',
     snippetPt: '{{Bot-links|bot=LinkBot|verificados=4 ligações verificadas|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
     snippetEn: '{{Dead link bot|bot=LinkBot|checked=4 external links checked|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  {
+    id: 'bot-estatisticas',
+    category: 'bots',
+    name: '{{Bot-estatísticas}}',
+    syntax: '{{Bot-estatísticas|bot=...|métrica=...|atualizado=...}}',
+    descriptionPt: 'Indica que tabela ou painel numérico é atualizado periodicamente por bot estatístico.',
+    descriptionEn: 'Indicates that statistics or tables are periodically refreshed by an automated bot.',
+    snippetPt: '{{Bot-estatísticas|bot=StatsBot|métrica=Contagem de artigos por categoria|atualizado={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{Bot statistics|bot=StatsBot|metric=Category article counts|updated={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  {
+    id: 'bot-categorizacao',
+    category: 'bots',
+    name: '{{Bot-categorização}}',
+    syntax: '{{Bot-categorização|bot=...|categoria=...|critério=...}}',
+    descriptionPt: 'Sinaliza organização automática de categorias ou manutenção de índices temáticos por bot.',
+    descriptionEn: 'Flags automated category sorting and index maintenance executed by an approved bot.',
+    snippetPt: '{{Bot-categorização|bot=CatBot|categoria=[[Categoria:Ciência]]|critério=Padronização de interligações}}',
+    snippetEn: '{{Bot categorization|bot=CatBot|category=[[Category:Science]]|criteria=Standardized cross-linking}}',
+  },
+  {
+    id: 'bot-ortografia',
+    category: 'bots',
+    name: '{{Bot-ortografia}}',
+    syntax: '{{Bot-ortografia|bot=...|correções=...|data=...}}',
+    descriptionPt: 'Registra revisão ortográfica e tipográfica assistida sem alteração de conteúdo semântico.',
+    descriptionEn: 'Logs automated typographic and spelling cleanup without altering article meaning.',
+    snippetPt: '{{Bot-ortografia|bot=OrtoBot|correções=Ajustes tipográficos e pontuação|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{Bot spellcheck|bot=OrtoBot|fixes=Typographic and punctuation cleanup|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
   },
 ];
 
@@ -6840,6 +7934,8 @@ export function resolveBuiltInTemplate(
       if (
         rawName.includes('taxo') ||
         rawName.includes('species') ||
+        rawName.includes('virus') ||
+        rawName.includes('bacteria') ||
         rawName.includes('area protegida') ||
         rawName.includes('protected area') ||
         rawName.includes('parque') ||
@@ -6853,7 +7949,10 @@ export function resolveBuiltInTemplate(
             ? 'Taxonomic & ecological record'
             : 'Classificação biológica e ambiental',
           headerLabel:
-            rawName.includes('taxo') || rawName.includes('species')
+            rawName.includes('taxo') ||
+            rawName.includes('species') ||
+            rawName.includes('virus') ||
+            rawName.includes('bacteria')
               ? isEn
                 ? 'TAXOBOX · BIOLOGY'
                 : 'TAXOCAIXA · BIOLOGIA'
@@ -6881,6 +7980,8 @@ export function resolveBuiltInTemplate(
         rawName.includes('writer') ||
         rawName.includes('filosofo') ||
         rawName.includes('philosopher') ||
+        rawName.includes('cineasta') ||
+        rawName.includes('filmmaker') ||
         rawName.includes('artista') ||
         rawName === 'infobox artist' ||
         rawName.includes('monarca') ||
@@ -6915,6 +8016,17 @@ export function resolveBuiltInTemplate(
         rawName.includes('subdivision') ||
         rawName.includes('lago') ||
         rawName.includes('body of water') ||
+        rawName.includes('vulcao') ||
+        rawName.includes('volcano') ||
+        rawName.includes('caverna') ||
+        rawName.includes('cave') ||
+        rawName.includes('cachoeira') ||
+        rawName.includes('waterfall') ||
+        rawName.includes('geleira') ||
+        rawName.includes('glacier') ||
+        rawName.includes('oceano') ||
+        rawName.includes('ocean') ||
+        rawName.includes('peninsula') ||
         rawName.includes('patrimonio mundial') ||
         rawName.includes('world heritage')
       ) {
@@ -6931,14 +8043,23 @@ export function resolveBuiltInTemplate(
         rawName.includes('chembox') ||
         rawName.includes('medicamento') ||
         rawName.includes('drugbox') ||
+        rawName.includes('vacina') ||
+        rawName.includes('vaccine') ||
         rawName.includes('doenca') ||
         rawName.includes('medical') ||
         rawName.includes('anatomia') ||
         rawName.includes('anatomy') ||
         rawName.includes('planeta') ||
         rawName.includes('planet') ||
+        rawName.includes('exoplaneta') ||
         rawName.includes('missao espacial') ||
         rawName.includes('spaceflight') ||
+        rawName.includes('satelite') ||
+        rawName.includes('spacecraft') ||
+        rawName.includes('telescopio') ||
+        rawName.includes('telescope') ||
+        rawName.includes('observatorio') ||
+        rawName.includes('observatory') ||
         rawName.includes('estrela') ||
         rawName === 'infobox star' ||
         rawName.includes('galaxia') ||
@@ -6960,6 +8081,8 @@ export function resolveBuiltInTemplate(
         rawName.includes('hardware') ||
         rawName.includes('sitio') ||
         rawName.includes('website') ||
+        rawName.includes('rede social') ||
+        rawName.includes('social network') ||
         rawName.includes('automovel') ||
         rawName.includes('automobile') ||
         rawName.includes('algoritmo') ||
@@ -6978,6 +8101,15 @@ export function resolveBuiltInTemplate(
         rawName.includes('airport') ||
         rawName.includes('estacao') ||
         rawName.includes('station') ||
+        rawName.includes('ferrovia') ||
+        rawName.includes('rail line') ||
+        rawName.includes('metro') ||
+        rawName.includes('porto') ||
+        rawName === 'infobox port' ||
+        rawName.includes('usina') ||
+        rawName.includes('power station') ||
+        rawName.includes('barragem') ||
+        rawName === 'infobox dam' ||
         rawName.includes('protocolo') ||
         rawName.includes('network protocol') ||
         rawName.includes('distribuicao linux') ||
@@ -7000,6 +8132,8 @@ export function resolveBuiltInTemplate(
         rawName.includes('clube') ||
         rawName.includes('football club') ||
         rawName.includes('esporte') ||
+        rawName.includes('modalidade esportiva') ||
+        rawName === 'infobox sport' ||
         rawName.includes('competicao esportiva') ||
         rawName.includes('campeonato') ||
         rawName.includes('sports league') ||
@@ -7032,10 +8166,13 @@ export function resolveBuiltInTemplate(
         rawName.includes('character') ||
         rawName.includes('idioma') ||
         rawName.includes('language') ||
+        rawName.includes('familia linguistica') ||
         rawName.includes('pintura') ||
         rawName.includes('artwork') ||
         rawName.includes('jornal') ||
         rawName.includes('newspaper') ||
+        rawName.includes('revista') ||
+        rawName.includes('magazine') ||
         rawName.includes('emissora') ||
         rawName.includes('peca de teatro') ||
         rawName === 'infobox play' ||
@@ -7063,6 +8200,15 @@ export function resolveBuiltInTemplate(
         rawName.includes('organization') ||
         rawName.includes('empresa') ||
         rawName.includes('company') ||
+        rawName.includes('banco') ||
+        rawName === 'infobox bank' ||
+        rawName.includes('companhia aerea') ||
+        rawName.includes('airline') ||
+        rawName.includes('hospital') ||
+        rawName.includes('biblioteca') ||
+        rawName.includes('library') ||
+        rawName.includes('constituicao') ||
+        rawName.includes('constitution') ||
         rawName.includes('universidade') ||
         rawName.includes('university') ||
         rawName.includes('museu') ||
@@ -12790,6 +13936,533 @@ export function resolveBuiltInTemplate(
         : `Ligações externas auditadas automaticamente por ${bot}`,
       body: [
         checked || '',
+        date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  // --- Wave 7: Sister projects, editorial boxes, notices, hatnotes, citations, admin & bots ---
+  if (
+    name === 'wikibooks' ||
+    name === 'wikilivros' ||
+    name === 'wikiversity' ||
+    name === 'wikiversidade' ||
+    name === 'wikivoyage' ||
+    name === 'wikinews' ||
+    name === 'wikinoticias' ||
+    name === 'wikispecies'
+  ) {
+    const target =
+      pickNamed(parsed, ['1', 'título', 'titulo', 'title']) ||
+      parsed.positional[0] ||
+      'Página';
+    const metaByProject: Record<
+      string,
+      { label: string; descPt: string; descEn: string }
+    > = {
+      wikibooks: {
+        label: isEn ? 'Wikibooks' : 'Wikilivros',
+        descPt: `Manuais didáticos e obras abertas sobre "${target}" no Wikilivros.`,
+        descEn: `Open textbooks and manuals covering "${target}" on Wikibooks.`,
+      },
+      wikilivros: {
+        label: isEn ? 'Wikibooks' : 'Wikilivros',
+        descPt: `Manuais didáticos e obras abertas sobre "${target}" no Wikilivros.`,
+        descEn: `Open textbooks and manuals covering "${target}" on Wikibooks.`,
+      },
+      wikiversity: {
+        label: isEn ? 'Wikiversity' : 'Wikiversidade',
+        descPt: `Cursos abertos e materiais de pesquisa sobre "${target}" na Wikiversidade.`,
+        descEn: `Open courses and academic resources covering "${target}" on Wikiversity.`,
+      },
+      wikiversidade: {
+        label: isEn ? 'Wikiversity' : 'Wikiversidade',
+        descPt: `Cursos abertos e materiais de pesquisa sobre "${target}" na Wikiversidade.`,
+        descEn: `Open courses and academic resources covering "${target}" on Wikiversity.`,
+      },
+      wikivoyage: {
+        label: 'Wikivoyage',
+        descPt: `Roteiros turísticos e informações práticas de viagem para "${target}".`,
+        descEn: `Free travel guide and destination tips for "${target}" on Wikivoyage.`,
+      },
+      wikinews: {
+        label: isEn ? 'Wikinews' : 'Wikinotícias',
+        descPt: `Coberturas jornalísticas relacionadas a "${target}" no Wikinotícias.`,
+        descEn: `Independent open-news reports on "${target}" at Wikinews.`,
+      },
+      wikinoticias: {
+        label: isEn ? 'Wikinews' : 'Wikinotícias',
+        descPt: `Coberturas jornalísticas relacionadas a "${target}" no Wikinotícias.`,
+        descEn: `Independent open-news reports on "${target}" at Wikinews.`,
+      },
+      wikispecies: {
+        label: 'Wikispecies',
+        descPt: `Registro taxonômico e nomenclatura científica para "${target}" no Wikispecies.`,
+        descEn: `Taxonomic classification and nomenclature for "${target}" on Wikispecies.`,
+      },
+    };
+    const info = metaByProject[name]!;
+    return {
+      kind: 'glossary',
+      title: info.label,
+      items: [{ term: target, definition: isEn ? info.descEn : info.descPt }],
+    };
+  }
+
+  if (name === 'progresso' || name === 'progress bar') {
+    const totalNum = Number(pickNamed(parsed, ['total']) || parsed.positional[0] || 100);
+    const currentNum = Number(
+      pickNamed(parsed, ['atual', 'current', 'concluído', 'concluido']) ||
+        parsed.positional[1] ||
+        0
+    );
+    const label =
+      pickNamed(parsed, ['rótulo', 'rotulo', 'label', 'título', 'titulo', 'title']) ||
+      (isEn ? 'Progress' : 'Progresso');
+    const safeTotal = Number.isFinite(totalNum) && totalNum > 0 ? totalNum : 100;
+    const safeCurrent = Number.isFinite(currentNum)
+      ? Math.max(0, Math.min(safeTotal, currentNum))
+      : 0;
+    const pct = Math.round((safeCurrent / safeTotal) * 100);
+    return {
+      kind: 'glossary',
+      title: label,
+      items: [
+        {
+          term: `${pct}%`,
+          definition: `${safeCurrent} / ${safeTotal} (${pct}% ${
+            isEn ? 'completed' : 'concluído'
+          })`,
+        },
+      ],
+    };
+  }
+
+  if (name === 'populacao historica' || name === 'historical populations') {
+    const title =
+      pickNamed(parsed, ['título', 'titulo', 'title']) ||
+      (isEn ? 'Historical populations' : 'Evolução populacional');
+    const items = parsed.orderedNamed
+      .filter(({ key }) => !['título', 'titulo', 'title'].includes(key.toLowerCase()))
+      .map(({ key, value }) => ({ term: key, definition: value }));
+    return {
+      kind: 'glossary',
+      title,
+      items:
+        items.length > 0
+          ? items
+          : [{ term: '—', definition: isEn ? 'No census data provided' : 'Sem dados censitários' }],
+    };
+  }
+
+  if (name === 'transclusao de secao' || name === 'excerpt') {
+    const article = pickNamed(parsed, ['artigo', 'article']) || parsed.positional[0] || 'Artigo';
+    const section = pickNamed(parsed, ['seção', 'secao', 'section']) || parsed.positional[1];
+    return {
+      kind: 'hatnote',
+      variant: 'main',
+      targets: [article],
+      text: section
+        ? isEn
+          ? `Excerpt from section "${section}" of`
+          : `Trecho transcluído da seção "${section}" de`
+        : isEn
+          ? 'Excerpt transcluded from'
+          : 'Conteúdo resumido de',
+    };
+  }
+
+  if (name === 'bandeira' || name === 'flag') {
+    const country = parsed.positional[0] || pickNamed(parsed, ['país', 'pais', 'country']) || 'País';
+    const code = parsed.positional[1] || pickNamed(parsed, ['código', 'codigo', 'code']);
+    return {
+      kind: 'inline-text',
+      text: code ? `${country} (${code.toUpperCase()})` : country,
+      title: isEn ? 'Country or territory' : 'País ou território',
+    };
+  }
+
+  if (name === 'sem data?' || name === 'undated') {
+    return {
+      kind: 'inline-tag',
+      label: isEn ? 'when?' : 'sem data?',
+      title: isEn
+        ? 'Statement lacks a specific date or time reference'
+        : 'Afirmação ou estatística sem referência temporal precisa',
+    };
+  }
+
+  if (name === 'et al.' || name === 'et al') {
+    return {
+      kind: 'inline-text',
+      text: 'et al.',
+      title: isEn ? 'and others (co-authors)' : 'e outros (coautores)',
+    };
+  }
+
+  if (name === 'atualizar apos' || name === 'update after') {
+    const date = pickNamed(parsed, ['data', 'date']) || parsed.positional[0] || '';
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Scheduled update' : 'Atualização programada',
+      title: date
+        ? isEn
+          ? `Verify and update this content after ${date}`
+          : `Verificar e atualizar estes dados após ${date}`
+        : isEn
+          ? 'Time-sensitive data requires periodic verification'
+          : 'Dados sujeitos a atualização periódica programada',
+      body:
+        reason ||
+        (isEn
+          ? 'Check official releases and update figures once new data becomes available.'
+          : 'Consulte as publicações oficiais assim que o novo período de referência for divulgado.'),
+    };
+  }
+
+  if (name === 'fontes independentes' || name === 'third party') {
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Third-party sources' : 'Fontes independentes',
+      title: isEn
+        ? 'This article relies too heavily on sources affiliated with the subject'
+        : 'Este artigo baseia-se em fontes ligadas ao próprio tema',
+      body: [
+        isEn
+          ? 'Please add independent, secondary journalistic or academic publications.'
+          : 'Inclua publicações jornalísticas ou acadêmicas independentes do biografado ou instituição.',
+        date ? `(${date})` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    };
+  }
+
+  if (name === 'promocional' || name === 'advert') {
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[0];
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Promotional' : 'Tom promocional',
+      title: isEn
+        ? 'This article reads like an advertisement or press release'
+        : 'Este artigo apresenta redação com caráter promocional ou publicitário',
+      body:
+        reason ||
+        (isEn
+          ? 'Rewrite using neutral encyclopedic prose supported by independent sources.'
+          : 'Reescreva com linguagem neutra e factual sustentada por fontes externas fiáveis.'),
+    };
+  }
+
+  if (name === 'secao desatualizada' || name === 'update section') {
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Outdated section' : 'Seção desatualizada',
+      title: isEn
+        ? 'This section needs to be updated with recent information'
+        : 'Esta seção necessita de atualização com fatos mais recentes',
+      body: [
+        isEn
+          ? 'Please update figures, dates, and events in this section with verifiable sources.'
+          : 'Atualize os dados, datas e acontecimentos desta seção citando fontes verificáveis.',
+        date ? `(${date})` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    };
+  }
+
+  if (name === 'secao parcial' || name === 'pov section') {
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[0];
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'POV section' : 'Seção parcial',
+      title: isEn
+        ? 'The neutrality of this section is disputed'
+        : 'A imparcialidade desta seção é contestada',
+      body:
+        reason ||
+        (isEn
+          ? 'Ensure proportional representation of significant documented viewpoints.'
+          : 'Apresente de forma equilibrada os principais pontos de vista respaldados por fontes.'),
+    };
+  }
+
+  if (name === 'verificar credibilidade' || name === 'credibility') {
+    return {
+      kind: 'inline-tag',
+      label: isEn ? 'reliable source?' : 'verificar credibilidade',
+      title: isEn
+        ? 'Verify whether this reference meets reliability standards'
+        : 'Verificar se a fonte citada possui revisão editorial e confiabilidade',
+    };
+  }
+
+  if (name === 'revisao por especialista' || name === 'expert needed') {
+    const field = pickNamed(parsed, ['área', 'area', 'field']) || parsed.positional[0];
+    const reason = pickNamed(parsed, ['motivo', 'reason']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Expert review' : 'Revisão especializada',
+      title: field
+        ? isEn
+          ? `This article needs attention from an expert in ${field}`
+          : `Este verbete requer revisão técnica em ${field}`
+        : isEn
+          ? 'This article requires technical subject-matter review'
+          : 'Este artigo necessita de revisão técnica especializada',
+      body:
+        reason ||
+        (isEn
+          ? 'Please verify specialized terminology, formulas, and technical accuracy.'
+          : 'Verifique a precisão conceitual, terminologia técnica e notações da área.'),
+    };
+  }
+
+  if (name === 'desambiguacao geografica' || name === 'geo dis') {
+    const place = pickNamed(parsed, ['nome', 'name']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Place index' : 'Desambiguação geográfica',
+      title: isEn
+        ? `Places and landmarks known as ${place}`.trim()
+        : `Localidades e acidentes geográficos denominados ${place}`.trim(),
+      body: isEn
+        ? 'Select the intended geographical article listed below.'
+        : 'Selecione abaixo o artigo correspondente ao topônimo procurado.',
+    };
+  }
+
+  if (name === 'desambiguacao de homonimos' || name === 'hndis') {
+    const person = pickNamed(parsed, ['nome', 'name']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Personal name index' : 'Homônimos',
+      title: isEn
+        ? `Notable individuals sharing the name ${person}`.trim()
+        : `Personalidades conhecidas pelo nome ${person}`.trim(),
+      body: isEn
+        ? 'Choose the intended biography from the entries listed on this page.'
+        : 'Escolha abaixo a biografia correspondente à pessoa procurada.',
+    };
+  }
+
+  if (
+    name === 'citar preprint' ||
+    name === 'cite preprint' ||
+    name === 'citar publicacao' ||
+    name === 'cite web post'
+  ) {
+    const title =
+      pickNamed(parsed, ['título', 'titulo', 'title']) ||
+      parsed.positional[0] ||
+      (isEn ? 'Cited publication' : 'Publicação citada');
+    const url = pickNamed(parsed, ['url', 'link']);
+    const author = pickNamed(parsed, ['autor', 'author']);
+    const publisher = pickNamed(parsed, ['repositório', 'repositorio', 'repository', 'plataforma', 'platform', 'publicado', 'publisher']);
+    const date = pickNamed(parsed, ['data', 'date', 'ano', 'year']);
+    const ident = pickNamed(parsed, ['identificador', 'id']);
+    return {
+      kind: 'citation',
+      title,
+      url,
+      author,
+      publisher,
+      date,
+      extra: ident ? `ID: ${ident}` : undefined,
+    };
+  }
+
+  if (name === 'er direitos autorais' || name === 'db copyvio') {
+    const code = pickNamed(parsed, ['código', 'codigo', 'code']) || 'ER-G12';
+    const source = pickNamed(parsed, ['fonte', 'source']) || parsed.positional[0];
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: code,
+      title: isEn
+        ? 'Speedy deletion: Unambiguous copyright violation'
+        : 'Eliminação rápida: violação inequívoca de direitos autorais',
+      body: source
+        ? `${isEn ? 'Original source' : 'Fonte original identificada'}: ${source}`
+        : isEn
+          ? 'Text copied from copyrighted external publications is deleted immediately.'
+          : 'Conteúdo reproduzido sem licença livre compatível está sujeito à eliminação imediata.',
+    };
+  }
+
+  if (name === 'er sem uso' || name === 'db unused') {
+    const code = pickNamed(parsed, ['código', 'codigo', 'code']) || 'ER-F5';
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[0];
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: code,
+      title: isEn
+        ? 'Speedy deletion: Unused file or obsolete template'
+        : 'Eliminação rápida: arquivo ou predefinição sem uso',
+      body:
+        reason ||
+        (isEn
+          ? 'Superseded or unreferenced resource queued for administrative cleanup.'
+          : 'Recurso substituído ou sem utilização em páginas ativas destinado à limpeza.'),
+    };
+  }
+
+  if (name === 'aviso spam externo' || name === 'uw spam3') {
+    const article = pickNamed(parsed, ['artigo', 'article']) || parsed.positional[0];
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Spam warning' : 'Aviso de spam externo',
+      title: isEn
+        ? 'Final warning against persistent promotional link insertion'
+        : 'Advertência formal contra inserção persistente de spam externo',
+      body: article
+        ? isEn
+          ? `Article: ${article}. Further promotional links may result in account blocking.`
+          : `Artigo: ${article}. Novas inserções promocionais poderão resultar em bloqueio.`
+        : isEn
+          ? 'Do not repeatedly re-insert promotional or commercial external links.'
+          : 'Abstenha-se de reinserir ligações comerciais ou promocionais nos verbetes.',
+    };
+  }
+
+  if (name === 'aviso arquivo orfao' || name === 'orphaned file') {
+    const file = pickNamed(parsed, ['arquivo', 'file']) || parsed.positional[0];
+    const grace = pickNamed(parsed, ['prazo', 'grace']) || '7 dias';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Orphaned media' : 'Arquivo órfão',
+      title: isEn
+        ? 'Unused media file flagged for review'
+        : 'Arquivo de mídia não utilizado em nenhum artigo',
+      body: [
+        file ? `${isEn ? 'File' : 'Arquivo'}: ${file}` : '',
+        `${isEn ? 'Grace period' : 'Prazo'}: ${grace}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'predefinicao de alto risco' || name === 'high risk') {
+    const uses = pickNamed(parsed, ['uso', 'uses']) || parsed.positional[0];
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'High-risk template' : 'Alto risco',
+      title: isEn
+        ? 'High-visibility template — test changes thoroughly before saving'
+        : 'Predefinição de alto impacto — valide alterações antes de publicar',
+      body:
+        uses ||
+        (isEn
+          ? 'Transcluded across many pages; syntax errors can disrupt multiple articles.'
+          : 'Transcluída em grande número de verbetes; evite alterações sem validação prévia.'),
+    };
+  }
+
+  if (name === 'pedido a burocratas' || name === "bureaucrats' noticeboard" || name === 'bureaucrats noticeboard') {
+    const reqType = pickNamed(parsed, ['tipo', 'type']) || parsed.positional[0];
+    const reason = pickNamed(parsed, ['motivo', 'reason']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Bureaucrat request' : 'Pedido a burocratas',
+      title: isEn
+        ? 'Formal administrative request submitted to bureaucrats'
+        : 'Solicitação formal encaminhada ao corpo de burocratas',
+      body: [
+        reqType ? `${isEn ? 'Request' : 'Tipo'}: ${reqType}` : '',
+        reason || '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'renomeacao concluida' || name === 'renamed') {
+    const oldName = pickNamed(parsed, ['anterior', 'old']) || parsed.positional[0] || '';
+    const newName = pickNamed(parsed, ['novo', 'new']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Account renamed' : 'Renomeação concluída',
+      title: isEn
+        ? 'User account rename completed administratively'
+        : 'Renomeação de conta concluída com histórico preservado',
+      body: [
+        oldName ? `${isEn ? 'Previous' : 'Anterior'}: ${oldName}` : '',
+        newName ? `${isEn ? 'Current' : 'Atual'}: ${newName}` : '',
+      ]
+        .filter(Boolean)
+        .join(' → '),
+    };
+  }
+
+  if (name === 'bot estatisticas' || name === 'bot statistics') {
+    const bot = pickNamed(parsed, ['bot']) || 'StatsBot';
+    const metric = pickNamed(parsed, ['métrica', 'metrica', 'metric']);
+    const updated = pickNamed(parsed, ['atualizado', 'updated']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Bot statistics' : 'Estatísticas por bot',
+      title: isEn
+        ? `Automated statistical table maintained by ${bot}`
+        : `Painel estatístico mantido automaticamente por ${bot}`,
+      body: [
+        metric || '',
+        updated ? `${isEn ? 'Updated' : 'Atualizado'}: ${updated}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'bot categorizacao' || name === 'bot categorization') {
+    const bot = pickNamed(parsed, ['bot']) || 'CatBot';
+    const category = pickNamed(parsed, ['categoria', 'category']);
+    const criteria = pickNamed(parsed, ['critério', 'criterio', 'criteria']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Bot categorization' : 'Categorização por bot',
+      title: isEn
+        ? `Category maintenance executed automatically by ${bot}`
+        : `Organização de categorias executada por ${bot}`,
+      body: [category || '', criteria || ''].filter(Boolean).join(' · '),
+    };
+  }
+
+  if (name === 'bot ortografia' || name === 'bot spellcheck') {
+    const bot = pickNamed(parsed, ['bot']) || 'OrtoBot';
+    const fixes = pickNamed(parsed, ['correções', 'correcoes', 'fixes']);
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Bot copyedit' : 'Revisão ortográfica (Bot)',
+      title: isEn
+        ? `Automated typographic and spelling cleanup by ${bot}`
+        : `Padronização ortográfica e tipográfica assistida por ${bot}`,
+      body: [
+        fixes || '',
         date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '',
       ]
         .filter(Boolean)

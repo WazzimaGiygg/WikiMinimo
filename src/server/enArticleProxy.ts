@@ -83,18 +83,17 @@ export async function verifyFirebaseBearerToken(req: Request): Promise<{
     throw new Error('Autenticação obrigatória para importar artigos.');
   }
   const token = authHeader.slice(7).trim();
+  if (!token || token.length > 8192) {
+    throw new Error('Token de autenticação inválido.');
+  }
   const parts = token.split('.');
   if (parts.length !== 3) {
     throw new Error('Token de autenticação inválido.');
   }
 
   const [headerB64, payloadB64, signatureB64] = parts;
-  const header = JSON.parse(
-    base64UrlToBuffer(headerB64).toString('utf8')
-  ) as { alg?: string; kid?: string };
-  const payload = JSON.parse(
-    base64UrlToBuffer(payloadB64).toString('utf8')
-  ) as {
+  let header: { alg?: string; kid?: string };
+  let payload: {
     aud?: string;
     iss?: string;
     sub?: string;
@@ -103,13 +102,35 @@ export async function verifyFirebaseBearerToken(req: Request): Promise<{
     email?: string;
     email_verified?: boolean;
   };
+  try {
+    header = JSON.parse(
+      base64UrlToBuffer(headerB64).toString('utf8')
+    ) as { alg?: string; kid?: string };
+    payload = JSON.parse(
+      base64UrlToBuffer(payloadB64).toString('utf8')
+    ) as {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      exp?: number;
+      iat?: number;
+      email?: string;
+      email_verified?: boolean;
+    };
+  } catch {
+    throw new Error('Token de autenticação inválido.');
+  }
 
-  if (header.alg !== 'RS256' || !header.kid) {
+  if (
+    header.alg !== 'RS256' ||
+    typeof header.kid !== 'string' ||
+    !header.kid.trim()
+  ) {
     throw new Error('Algoritmo de token inválido.');
   }
 
   const certs = await getGoogleCerts();
-  const certPem = certs[header.kid];
+  const certPem = Object.hasOwn(certs, header.kid) ? certs[header.kid] : undefined;
   if (!certPem) {
     throw new Error('Chave pública de autenticação expirada ou desconhecida.');
   }
@@ -130,7 +151,11 @@ export async function verifyFirebaseBearerToken(req: Request): Promise<{
   if (payload.iss !== `https://securetoken.google.com/${projectId}`) {
     throw new Error('Emissor do token inválido.');
   }
-  if (!payload.sub || typeof payload.sub !== 'string') {
+  if (
+    !payload.sub ||
+    typeof payload.sub !== 'string' ||
+    !/^[a-zA-Z0-9_-]{1,128}$/.test(payload.sub)
+  ) {
     throw new Error('Usuário do token inválido.');
   }
   if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
@@ -194,6 +219,9 @@ export class ImportBlockedError extends Error {
 }
 
 async function validateExternalTargetUrl(rawUrl: string): Promise<URL> {
+  if (rawUrl.length > 2048 || /[\r\n\0]/.test(rawUrl)) {
+    throw new ImportBlockedError('URL inválida ou longa demais.', 400);
+  }
   let parsed: URL;
   try {
     parsed = new URL(rawUrl.trim());
@@ -318,6 +346,21 @@ async function safeFetchWithRedirects(
     }
 
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    const mimeType = contentType.split(';')[0].trim();
+    if (
+      mimeType &&
+      !mimeType.startsWith('text/') &&
+      !mimeType.includes('html') &&
+      !mimeType.includes('xml') &&
+      !mimeType.includes('json')
+    ) {
+      await res.body?.cancel();
+      throw new ImportBlockedError(
+        `Tipo de conteúdo não suportado para importação (${mimeType}).`,
+        415
+      );
+    }
+
     const reader = res.body?.getReader();
     if (!reader) {
       const text = await res.text();
@@ -355,6 +398,17 @@ async function safeFetchWithRedirects(
   throw new ImportBlockedError('Muitos redirecionamentos na URL informada.', 502);
 }
 
+function safeFromCodePoint(code: number): string {
+  if (!Number.isInteger(code)) return '';
+  if (code === 0x09 || code === 0x0a || code === 0x0d) {
+    return String.fromCodePoint(code);
+  }
+  if (code < 0x20 || code > 0x10ffff) return '';
+  if (code >= 0x7f && code <= 0x9f) return '';
+  if (code >= 0xd800 && code <= 0xdfff) return '';
+  return String.fromCodePoint(code);
+}
+
 function decodeHtmlEntities(input: string): string {
   return input
     .replace(/&nbsp;/gi, ' ')
@@ -365,14 +419,10 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&mdash;/gi, '—')
     .replace(/&ndash;/gi, '–')
-    .replace(/&#(\d+);/g, (_, num: string) => {
-      const code = Number(num);
-      return Number.isFinite(code) ? String.fromCharCode(code) : '';
-    })
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => {
-      const code = parseInt(hex, 16);
-      return Number.isFinite(code) ? String.fromCharCode(code) : '';
-    });
+    .replace(/&#(\d+);/g, (_, num: string) => safeFromCodePoint(Number(num)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+      safeFromCodePoint(parseInt(hex, 16))
+    );
 }
 
 function stripTagsClean(html: string): string {
@@ -557,7 +607,11 @@ function convertHtmlArticleToWikiSections(html: string, baseUrl: string): {
 }
 
 function convertMarkdownToWikiBody(markdown: string): string {
-  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const sanitizedMarkdown = markdown
+    .replace(/<(script|style|iframe|object|embed)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(?:script|iframe|object|embed)\b[^>]*\/?>/gi, '')
+    .replace(/\b(?:javascript|vbscript|data):[^\s)\]]+/gi, '');
+  const lines = sanitizedMarkdown.replace(/\r\n/g, '\n').split('\n');
   let inCode = false;
   const out: string[] = [];
 
@@ -645,11 +699,16 @@ export async function fetchAndConvertUrlToWiki(params: {
     const publishedAt = article.published_at
       ? article.published_at.slice(0, 10)
       : '';
-    const categories = Array.isArray(article.tag_list)
+    const rawCategories = Array.isArray(article.tag_list)
       ? article.tag_list
       : Array.isArray(article.tags)
         ? article.tags
         : [];
+    const categories = rawCategories
+      .map((tag) =>
+        typeof tag === 'string' ? tag.replace(/[\[\]|<>]/g, '').trim() : ''
+      )
+      .filter(Boolean);
     const wikiBody = convertMarkdownToWikiBody(article.body_markdown || '');
     const sources: EnArticleSource[] = filterSafeSources([
       { label: `DEV Community — ${title}`, url: article.url || primaryUrl },

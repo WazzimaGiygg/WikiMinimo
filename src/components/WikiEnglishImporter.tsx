@@ -587,9 +587,9 @@ export function WikiEnglishImporter({
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-[#EAECF0] bg-[#F8F9FA] px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[#54595D] tabular-nums">
+            <span className="text-[var(--wiki-text-muted)] tabular-nums">
               {items.length} artigo(s) encontrado(s) · {selectedIds.size}/{MAX_BATCH_IMPORT} selecionado(s)
             </span>
             {selectableItems.length > 0 && (
@@ -602,7 +602,7 @@ export function WikiEnglishImporter({
                   }
                   setSelectedIds(next);
                 }}
-                className="text-[#3366CC] hover:underline cursor-pointer"
+                className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
               >
                 Selecionar novos (até {MAX_BATCH_IMPORT})
               </button>
@@ -611,7 +611,7 @@ export function WikiEnglishImporter({
               <button
                 type="button"
                 onClick={() => setSelectedIds(new Set())}
-                className="text-[#54595D] hover:underline cursor-pointer"
+                className="text-[var(--wiki-text-muted)] hover:underline cursor-pointer"
               >
                 Limpar seleção
               </button>
@@ -627,7 +627,7 @@ export function WikiEnglishImporter({
               isBlocked
             }
             onClick={() => void handleBatchImport(items)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {batchImporting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -642,7 +642,7 @@ export function WikiEnglishImporter({
           </button>
         </div>
 
-        <div className="divide-y divide-[#EAECF0] border border-[#EAECF0] bg-white">
+        <div className="divide-y divide-[var(--wiki-border)] border border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
           {items.map((item) => {
             const expectedSlug = getExpectedWikiSlug(item.title, chosenLang);
             const existingPage = pagesBySlug.get(expectedSlug);
@@ -659,14 +659,14 @@ export function WikiEnglishImporter({
                       checked={isSelected}
                       disabled={Boolean(existingPage) || batchImporting}
                       onChange={() => toggleSelected(item.id)}
-                      className="mt-1 accent-[#3366CC] shrink-0"
+                      className="mt-1 accent-[var(--wiki-accent)] shrink-0"
                     />
                     <div className="min-w-0 space-y-1">
-                      <h3 className="font-serif text-lg font-normal text-[#202122] leading-snug">
+                      <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] leading-snug">
                         {item.title}
                       </h3>
-                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#54595D]">
-                        <span className="font-medium text-[#202122]">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--wiki-text-muted)]">
+                        <span className="font-medium text-[var(--wiki-text)]">
                           {PROVIDER_LABELS[item.provider]}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -678,7 +678,7 @@ export function WikiEnglishImporter({
                           </>
                         )}
                         <span aria-hidden="true">·</span>
-                        <span className="tabular-nums text-[#202122]">
+                        <span className="tabular-nums text-[var(--wiki-text)]">
                           {item.popularityLabel}
                         </span>
                       </div>
@@ -689,7 +689,7 @@ export function WikiEnglishImporter({
                     <button
                       type="button"
                       onClick={() => onNavigateSlug(existingPage.slug)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#14532D]/40 bg-[#ECFDF5] text-[#14532D] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--wiki-success-text)] bg-[var(--wiki-success-bg)] text-[var(--wiki-success-text)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <Check className="w-3.5 h-3.5 shrink-0" />
                       <span>Já no Wiki (Abrir {chosenLang})</span>
@@ -700,7 +700,7 @@ export function WikiEnglishImporter({
                         type="button"
                         disabled={isBusy || batchImporting}
                         onClick={() => void handleOpenPreviewForCandidate(item)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#F8F9FA] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-alt)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5 shrink-0" />
                         <span>Pré-visualizar & Editar</span>
@@ -714,7 +714,7 @@ export function WikiEnglishImporter({
                           isBlocked
                         }
                         onClick={() => void handleDirectImportCandidate(item)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         {isBusy ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
@@ -728,14 +728,14 @@ export function WikiEnglishImporter({
                 </div>
 
                 {item.summary && (
-                  <p className="text-sm text-[#202122] leading-relaxed pl-6">
+                  <p className="text-sm text-[var(--wiki-text)] leading-relaxed pl-6">
                     {item.summary}
                   </p>
                 )}
 
-                <div className="pl-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#54595D]">
+                <div className="pl-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--wiki-text-muted)]">
                   <span>
-                    <strong className="text-[#202122]">Autor(es):</strong>{' '}
+                    <strong className="text-[var(--wiki-text)]">Autor(es):</strong>{' '}
                     {item.author}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -744,7 +744,7 @@ export function WikiEnglishImporter({
                     target="_blank"
                     rel="noopener noreferrer"
                     referrerPolicy="no-referrer"
-                    className="inline-flex items-center gap-1 text-[#3366CC] hover:underline"
+                    className="inline-flex items-center gap-1 text-[var(--wiki-accent)] hover:underline"
                   >
                     <span>Fonte original</span>
                     <ExternalLink className="w-3 h-3 shrink-0" />
@@ -775,19 +775,19 @@ export function WikiEnglishImporter({
   return (
     <div className="max-w-4xl space-y-6">
       <header className="space-y-3">
-        <div className="border-b border-[#A2A9B1] pb-2 flex flex-wrap items-end justify-between gap-4">
+        <div className="border-b border-[var(--wiki-border-strong)] pb-2 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-serif text-[2rem] leading-tight font-normal text-[#202122]">
+            <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
               {msg.importEnArticles}
             </h1>
-            <p className="text-xs text-[#54595D] mt-1">
+            <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
               Converta os artigos mais lidos da internet (ou qualquer URL pública) para versão Wiki com fontes, exceto Wikipédia/Wikimedia, no idioma escolhido.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <label
               htmlFor="importer-target-language"
-              className="text-xs font-semibold text-[#54595D]"
+              className="text-xs font-semibold text-[var(--wiki-text-muted)]"
             >
               Idioma de destino:
             </label>
@@ -811,7 +811,7 @@ export function WikiEnglishImporter({
                     : null
                 );
               }}
-              className="border border-[#A2A9B1] bg-white px-2.5 py-1 text-xs font-medium text-[#202122] focus:outline-none focus:border-[#3366CC]"
+              className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-medium text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
             >
               {SUPPORTED_LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.code}>
@@ -819,23 +819,23 @@ export function WikiEnglishImporter({
                 </option>
               ))}
             </select>
-            <span className="font-mono text-xs border border-[#A2A9B1] bg-[#F8F9FA] px-2.5 py-1 text-[#202122]">
+            <span className="font-mono text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-2.5 py-1 text-[var(--wiki-text)]">
               Destino: Banco Wiki ({chosenLang})
             </span>
           </div>
         </div>
 
-        <aside className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] flex items-start gap-2.5">
-          <ShieldAlert className="w-4 h-4 text-[#8B0000] shrink-0 mt-0.5" />
+        <aside className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-xs text-[var(--wiki-text-muted)] flex items-start gap-2.5">
+          <ShieldAlert className="w-4 h-4 text-[var(--wiki-alert-text)] shrink-0 mt-0.5" />
           <span>
-            <strong className="text-[#202122]">Exclusão rigorosa ativa:</strong>{' '}
+            <strong className="text-[var(--wiki-text)]">Exclusão rigorosa ativa:</strong>{' '}
             artigos da Wikipédia, Wikimedia Foundation, MediaWiki, redes sociais (Reddit/Quora), arquivos da web e mensageiros são recusados automaticamente (<span className="font-mono">{CHRONUS_DENIED_MESSAGE}</span>).
           </span>
         </aside>
 
         <nav
           aria-label="Modos de importação em inglês"
-          className="flex flex-wrap gap-1 border-b border-[#A2A9B1]"
+          className="flex flex-wrap gap-1 border-b border-[var(--wiki-border-strong)]"
         >
           <button
             type="button"
@@ -845,8 +845,8 @@ export function WikiEnglishImporter({
             }}
             className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'popular-live'
-                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
             }`}
           >
             <Globe className="w-4 h-4 shrink-0" />
@@ -861,8 +861,8 @@ export function WikiEnglishImporter({
             }}
             className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'encyclopedia'
-                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
             }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
@@ -877,8 +877,8 @@ export function WikiEnglishImporter({
             }}
             className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'by-url'
-                ? 'border-[#3366CC] text-[#202122] font-medium bg-[#F8F9FA]'
-                : 'border-transparent text-[#3366CC] hover:bg-[#F8F9FA]'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
             }`}
           >
             <Link2 className="w-4 h-4 shrink-0" />
@@ -890,7 +890,7 @@ export function WikiEnglishImporter({
       {errorBanner && (
         <div
           role="alert"
-          className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-4 py-3 text-sm"
+          className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-4 py-3 text-sm"
         >
           {errorBanner}
         </div>
@@ -899,14 +899,14 @@ export function WikiEnglishImporter({
       {successBanner && (
         <div
           role="status"
-          className="border border-[#14532D]/40 bg-[#ECFDF5] text-[#14532D] px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-3"
+          className="border border-[var(--wiki-success-text)] bg-[var(--wiki-success-bg)] text-[var(--wiki-success-text)] px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-3"
         >
           <span>{successBanner.message}</span>
           {successBanner.slug && (
             <button
               type="button"
               onClick={() => onNavigateSlug(successBanner.slug!)}
-              className="text-xs font-semibold text-[#14532D] underline cursor-pointer whitespace-nowrap"
+              className="text-xs font-semibold text-[var(--wiki-success-text)] underline cursor-pointer whitespace-nowrap"
             >
               Abrir artigo importado
             </button>
@@ -917,29 +917,29 @@ export function WikiEnglishImporter({
       {draft && (
         <form
           onSubmit={(e) => void handlePublishDraft(e)}
-          className="border border-[#3366CC]/50 bg-[#F8F9FA] p-5 space-y-4"
+          className="border border-[var(--wiki-accent)] bg-[var(--wiki-surface-alt)] p-5 space-y-4"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#EAECF0] pb-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--wiki-border)] pb-2">
             <div>
-              <h2 className="font-serif text-xl font-normal text-[#202122]">
+              <h2 className="font-serif text-xl font-normal text-[var(--wiki-text)]">
                 Pré-visualizar & Publicar em Versão Wiki ({draft.language})
               </h2>
-              <p className="text-xs text-[#54595D] mt-0.5">
+              <p className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
                 Identificador previsto:{' '}
-                <span className="font-mono text-[#202122]">{draftTargetSlug}</span>
+                <span className="font-mono text-[var(--wiki-text)]">{draftTargetSlug}</span>
               </p>
             </div>
             <button
               type="button"
               onClick={() => setDraft(null)}
-              className="text-xs text-[#54595D] hover:underline cursor-pointer"
+              className="text-xs text-[var(--wiki-text-muted)] hover:underline cursor-pointer"
             >
               Fechar pré-visualização
             </button>
           </div>
 
           {draftConflictPage && (
-            <div className="border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
               <span>
                 Já existe um artigo com o identificador{' '}
                 <span className="font-mono">{draftConflictPage.slug}</span>. Altere o título ou o idioma de destino abaixo para salvar como um novo artigo ou abra o existente.
@@ -958,7 +958,7 @@ export function WikiEnglishImporter({
             <div className="space-y-1">
               <label
                 htmlFor="import-draft-title"
-                className="block text-xs font-semibold text-[#54595D]"
+                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
               >
                 Título do artigo ({draft.language})
               </label>
@@ -971,14 +971,14 @@ export function WikiEnglishImporter({
                 onChange={(e) =>
                   setDraft({ ...draft, title: e.target.value })
                 }
-                className="w-full border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="import-draft-language"
-                className="block text-xs font-semibold text-[#54595D]"
+                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
               >
                 Idioma no MinimoWiki
               </label>
@@ -996,7 +996,7 @@ export function WikiEnglishImporter({
                     ),
                   });
                 }}
-                className="w-full border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
               >
                 {SUPPORTED_LANGUAGES.map((lang) => (
                   <option key={lang.code} value={lang.code}>
@@ -1009,7 +1009,7 @@ export function WikiEnglishImporter({
             <div className="space-y-1">
               <label
                 htmlFor="import-draft-summary"
-                className="block text-xs font-semibold text-[#54595D]"
+                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
               >
                 Resumo editorial da importação
               </label>
@@ -1021,21 +1021,21 @@ export function WikiEnglishImporter({
                 onChange={(e) =>
                   setDraft({ ...draft, summary: e.target.value })
                 }
-                className="w-full border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3 border-b border-[#A2A9B1]">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--wiki-border-strong)]">
               <div className="flex items-center gap-1 text-sm">
                 <button
                   type="button"
                   onClick={() => setPreviewMode('rendered')}
                   className={`px-3 py-1.5 border-b-2 transition-colors cursor-pointer ${
                     previewMode === 'rendered'
-                      ? 'border-[#3366CC] text-[#202122] font-medium bg-white'
-                      : 'border-transparent text-[#3366CC]'
+                      ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface)]'
+                      : 'border-transparent text-[var(--wiki-accent)]'
                   }`}
                 >
                   Pré-visualização Wiki
@@ -1045,14 +1045,14 @@ export function WikiEnglishImporter({
                   onClick={() => setPreviewMode('source')}
                   className={`px-3 py-1.5 border-b-2 transition-colors cursor-pointer ${
                     previewMode === 'source'
-                      ? 'border-[#3366CC] text-[#202122] font-medium bg-white'
-                      : 'border-transparent text-[#3366CC]'
+                      ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface)]'
+                      : 'border-transparent text-[var(--wiki-accent)]'
                   }`}
                 >
                   Editar código Wiki
                 </button>
               </div>
-              <span className="text-xs text-[#54595D] tabular-nums">
+              <span className="text-xs text-[var(--wiki-text-muted)] tabular-nums">
                 {draft.content.length}/{BLUEPRINT_LIMITS.CONTENT_MAX} caracteres
               </span>
             </div>
@@ -1065,10 +1065,10 @@ export function WikiEnglishImporter({
                   setDraft({ ...draft, content: e.target.value })
                 }
                 rows={14}
-                className="w-full border border-[#A2A9B1] bg-white p-3.5 font-mono text-xs text-[#202122] leading-relaxed focus:outline-none focus:border-[#3366CC]"
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3.5 font-mono text-xs text-[var(--wiki-text)] leading-relaxed focus:outline-none focus:border-[var(--wiki-accent)]"
               />
             ) : (
-              <div className="border border-[#EAECF0] bg-white p-5 max-h-[460px] overflow-y-auto">
+              <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-5 max-h-[460px] overflow-y-auto">
                 <WikiRenderer
                   content={draft.content}
                   pagesBySlug={pagesBySlug}
@@ -1095,7 +1095,7 @@ export function WikiEnglishImporter({
                 !canCreatePages ||
                 isBlocked
               }
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {publishingDraft ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -1112,7 +1112,7 @@ export function WikiEnglishImporter({
               type="button"
               disabled={publishingDraft}
               onClick={() => setDraft(null)}
-              className="px-4 py-2 text-sm font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {msg.cancel}
             </button>
@@ -1127,7 +1127,7 @@ export function WikiEnglishImporter({
               e.preventDefault();
               void fetchLiveArticles(sourceFilter, searchTerm);
             }}
-            className="border border-[#EAECF0] bg-[#F8F9FA] p-4 space-y-3"
+            className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4 space-y-3"
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="md:col-span-2 relative">
@@ -1140,10 +1140,10 @@ export function WikiEnglishImporter({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Filtrar por tema em inglês (ex.: quantum, web, climate, AI, Linux)..."
-                  className="w-full border border-[#A2A9B1] bg-white pl-9 pr-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                  className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] pl-9 pr-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                 />
                 <Search
-                  className="w-4 h-4 text-[#54595D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[var(--wiki-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
               </div>
@@ -1162,7 +1162,7 @@ export function WikiEnglishImporter({
                     setSourceFilter(next);
                     void fetchLiveArticles(next, searchTerm);
                   }}
-                  className="flex-1 border border-[#A2A9B1] bg-white px-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                  className="flex-1 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
                 >
                   <option value="all">Todas as fontes (exceto Wikipédia)</option>
                   <option value="crossref">Crossref (Mais citados)</option>
@@ -1173,7 +1173,7 @@ export function WikiEnglishImporter({
                 <button
                   type="submit"
                   disabled={loadingLive}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <RefreshCw
                     className={`w-4 h-4 shrink-0 ${loadingLive ? 'animate-spin' : ''}`}
@@ -1182,38 +1182,38 @@ export function WikiEnglishImporter({
                 </button>
               </div>
             </div>
-            <p className="text-xs text-[#54595D]">
+            <p className="text-xs text-[var(--wiki-text-muted)]">
               Consultas ao vivo ordenadas por citações científicas e popularidade pública (Crossref, Hacker News, DEV.to e arXiv), preservando todas as fontes e excluindo Wikipédia.
             </p>
           </form>
 
           {loadingLive ? (
-            <div className="border border-[#EAECF0] bg-white p-8 flex items-center justify-center gap-2.5 text-sm text-[#54595D]">
-              <Loader2 className="w-4 h-4 animate-spin text-[#3366CC]" />
+            <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-8 flex items-center justify-center gap-2.5 text-sm text-[var(--wiki-text-muted)]">
+              <Loader2 className="w-4 h-4 animate-spin text-[var(--wiki-accent)]" />
               <span>Consultando artigos mais lidos da internet (EN)...</span>
             </div>
           ) : liveError ? (
-            <div className="border border-[#BA0000]/30 bg-[#FEE7E6] p-5 space-y-3 text-sm text-[#8B0000]">
+            <div className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] p-5 space-y-3 text-sm text-[var(--wiki-alert-text)]">
               <p>{liveError}</p>
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={() => void fetchLiveArticles(sourceFilter, searchTerm)}
-                  className="px-3.5 py-1.5 text-xs font-medium bg-white border border-[#BA0000]/40 text-[#8B0000] hover:bg-[#F8F9FA] cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-medium bg-[var(--wiki-surface)] border border-[var(--wiki-alert-border)] text-[var(--wiki-alert-text)] hover:bg-[var(--wiki-surface-alt)] cursor-pointer"
                 >
                   Tentar novamente
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('encyclopedia')}
-                  className="px-3.5 py-1.5 text-xs font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] cursor-pointer"
                 >
                   Abrir Enciclopédia (Temas Populares)
                 </button>
               </div>
             </div>
           ) : liveItems.length === 0 ? (
-            <div className="border border-[#EAECF0] bg-[#F8F9FA] p-6 text-sm text-[#54595D]">
+            <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-6 text-sm text-[var(--wiki-text-muted)]">
               Nenhum artigo elegível encontrado para este filtro. Tente limpar a busca ou explorar a aba Enciclopédia.
             </div>
           ) : (
@@ -1224,7 +1224,7 @@ export function WikiEnglishImporter({
 
       {activeTab === 'encyclopedia' && (
         <section className="space-y-4">
-          <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[240px]">
               <label htmlFor="en-curated-search" className="sr-only">
                 Filtrar temas enciclopédicos em inglês
@@ -1235,20 +1235,20 @@ export function WikiEnglishImporter({
                 value={curatedFilter}
                 onChange={(e) => setCuratedFilter(e.target.value)}
                 placeholder="Filtrar artigos enciclopédicos (NASA, CERN, NIH, Stanford, NIST)..."
-                className="w-full border border-[#A2A9B1] bg-white pl-9 pr-3 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] pl-9 pr-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
               />
               <Search
-                className="w-4 h-4 text-[#54595D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[var(--wiki-text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
             </div>
-            <p className="text-xs text-[#54595D]">
+            <p className="text-xs text-[var(--wiki-text-muted)]">
               Acervo enciclopédico em inglês com fontes primárias independentes da Wikipédia.
             </p>
           </div>
 
           {filteredCurated.length === 0 ? (
-            <div className="border border-[#EAECF0] bg-[#F8F9FA] p-6 text-sm text-[#54595D]">
+            <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-6 text-sm text-[var(--wiki-text-muted)]">
               Nenhum artigo correspondente ao filtro digitado.
             </div>
           ) : (
@@ -1258,12 +1258,12 @@ export function WikiEnglishImporter({
       )}
 
       {activeTab === 'by-url' && (
-        <section className="border border-[#EAECF0] bg-white p-5 space-y-4">
+        <section className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-5 space-y-4">
           <div className="space-y-1">
-            <h2 className="font-serif text-lg font-normal text-[#202122]">
+            <h2 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
               Converter artigo da internet (URL) em página Wiki ({chosenLang})
             </h2>
-            <p className="text-xs text-[#54595D] leading-relaxed">
+            <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
               Cole a URL de qualquer artigo público em inglês (blogs técnicos, documentação, portais científicos, universidades ou jornais abertos). O sistema extrai seções, metadados e referências externas automaticamente, bloqueando links da Wikipédia/Wikimedia.
             </p>
           </div>
@@ -1276,12 +1276,12 @@ export function WikiEnglishImporter({
               onChange={(e) => setCustomUrl(e.target.value)}
               placeholder="https://science.nasa.gov/mission/webb/"
               aria-label="URL do artigo em inglês para importar"
-              className="flex-1 border border-[#A2A9B1] bg-white px-3.5 py-2 text-sm text-[#202122] focus:outline-none focus:border-[#3366CC]"
+              className="flex-1 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
             />
             <button
               type="submit"
               disabled={fetchingUrl}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {fetchingUrl ? (
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />

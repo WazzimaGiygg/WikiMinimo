@@ -52,18 +52,18 @@ function formatCharDelta(delta: number): { label: string; className: string } {
   if (delta > 0) {
     return {
       label: `+${delta.toLocaleString('pt-BR')}`,
-      className: 'text-[#14866D] font-medium',
+      className: 'text-[var(--wiki-diff-add-text)] font-medium',
     };
   }
   if (delta < 0) {
     return {
       label: `${delta.toLocaleString('pt-BR')}`,
-      className: 'text-[#B32424] font-medium',
+      className: 'text-[var(--wiki-diff-del-text)] font-medium',
     };
   }
   return {
     label: '0',
-    className: 'text-[#54595D]',
+    className: 'text-[var(--wiki-text-muted)]',
   };
 }
 
@@ -80,7 +80,7 @@ function renderInlineSegments(
       return (
         <del
           key={idx}
-          className="bg-[#FFC7C2] text-[#7A0C0C] no-underline px-0.5 rounded-[1px]"
+          className="bg-[var(--wiki-diff-del-bg)] text-[var(--wiki-diff-del-text)] font-semibold no-underline px-0.5 rounded-[1px]"
         >
           {seg.text}
         </del>
@@ -90,7 +90,7 @@ function renderInlineSegments(
       return (
         <ins
           key={idx}
-          className="bg-[#BBEBC8] text-[#0D4A1F] no-underline px-0.5 rounded-[1px]"
+          className="bg-[var(--wiki-diff-add-bg)] text-[var(--wiki-diff-add-text)] font-semibold no-underline px-0.5 rounded-[1px]"
         >
           {seg.text}
         </ins>
@@ -99,7 +99,7 @@ function renderInlineSegments(
     return (
       <span
         key={idx}
-        className={side === 'old' ? 'text-[#202122]' : 'text-[#202122]'}
+        className={side === 'old' ? 'text-[var(--wiki-text)]' : 'text-[var(--wiki-text)]'}
       >
         {seg.text}
       </span>
@@ -320,12 +320,12 @@ export function WikiHistory({
 
   return (
     <div className="max-w-5xl space-y-6">
-      <div className="border-b border-[#A2A9B1] pb-2 flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-serif text-[1.9rem] font-normal text-[#202122]">
+      <div className="border-b border-[var(--wiki-border-strong)] pb-2 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="font-serif text-[1.9rem] font-normal text-[var(--wiki-text)]">
           Histórico de revisões: {page.title}
         </h1>
         {revisions.length > 0 && (
-          <span className="text-xs text-[#54595D] tabular-nums">
+          <span className="text-xs text-[var(--wiki-text-muted)] tabular-nums">
             {revisions.length}{' '}
             {revisions.length === 1
               ? 'revisão registrada'
@@ -338,15 +338,15 @@ export function WikiHistory({
       {activeDiff && (
         <section
           aria-label="Comparação de revisões"
-          className="border border-[#A2A9B1] bg-white"
+          className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)]"
         >
           {loading || !resolvedDiff ? (
-            <div className="p-5 text-sm text-[#54595D]">
+            <div className="p-5 text-sm text-[var(--wiki-text-muted)]">
               Carregando comparação de revisões...
             </div>
           ) : resolvedDiff.notFound ? (
-            <div className="p-5 flex flex-wrap items-center justify-between gap-4 bg-[#FEF6E7]">
-              <p className="text-sm text-[#202122]">
+            <div className="p-5 flex flex-wrap items-center justify-between gap-4 bg-[var(--wiki-warn-bg)]">
+              <p className="text-sm text-[var(--wiki-text)]">
                 Não foi possível localizar as revisões{' '}
                 <span className="font-mono">v{resolvedDiff.fromVer}</span> e{' '}
                 <span className="font-mono">v{resolvedDiff.toVer}</span> neste
@@ -355,7 +355,7 @@ export function WikiHistory({
               <button
                 type="button"
                 onClick={closeDiff}
-                className="px-3 py-1.5 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#F8F9FA] cursor-pointer"
+                className="px-3 py-1.5 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-alt)] cursor-pointer"
               >
                 Fechar comparação
               </button>
@@ -363,11 +363,11 @@ export function WikiHistory({
           ) : (
             <div>
               {/* Diff Header Bar */}
-              <div className="border-b border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#202122]">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--wiki-text)]">
                     <GitCompareArrows
-                      className="w-4 h-4 text-[#3366CC] shrink-0"
+                      className="w-4 h-4 text-[var(--wiki-accent)] shrink-0"
                       aria-hidden="true"
                     />
                     <span>
@@ -385,16 +385,16 @@ export function WikiHistory({
                   </span>
 
                   <div className="flex items-center gap-2 text-xs tabular-nums">
-                    <span className="text-[#14866D] font-mono">
+                    <span className="text-[var(--wiki-diff-add-text)] font-mono">
                       +{resolvedDiff.diff.addedLines} linhas
                     </span>
-                    <span className="text-[#A2A9B1]" aria-hidden="true">
+                    <span className="text-[var(--wiki-border-strong)]" aria-hidden="true">
                       ·
                     </span>
-                    <span className="text-[#B32424] font-mono">
+                    <span className="text-[var(--wiki-diff-del-text)] font-mono">
                       −{resolvedDiff.diff.removedLines} linhas
                     </span>
-                    <span className="text-[#A2A9B1]" aria-hidden="true">
+                    <span className="text-[var(--wiki-border-strong)]" aria-hidden="true">
                       ·
                     </span>
                     <span
@@ -410,14 +410,14 @@ export function WikiHistory({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Layout Switch */}
-                  <div className="inline-flex border border-[#A2A9B1] bg-white">
+                  <div className="inline-flex border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)]">
                     <button
                       type="button"
                       onClick={() => setDiffLayout('side-by-side')}
                       className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs cursor-pointer ${
                         diffLayout === 'side-by-side'
-                          ? 'bg-[#3366CC] text-white font-medium'
-                          : 'text-[#202122] hover:bg-[#F8F9FA]'
+                          ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                          : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-alt)]'
                       }`}
                     >
                       <Columns2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -426,10 +426,10 @@ export function WikiHistory({
                     <button
                       type="button"
                       onClick={() => setDiffLayout('unified')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs border-l border-[#A2A9B1] cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs border-l border-[var(--wiki-border-strong)] cursor-pointer ${
                         diffLayout === 'unified'
-                          ? 'bg-[#3366CC] text-white font-medium'
-                          : 'text-[#202122] hover:bg-[#F8F9FA]'
+                          ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                          : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-alt)]'
                       }`}
                     >
                       <Rows3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -441,7 +441,7 @@ export function WikiHistory({
                     <button
                       type="button"
                       onClick={() => setShowFullContext((v) => !v)}
-                      className="px-2.5 py-1 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0]/50 cursor-pointer"
+                      className="px-2.5 py-1 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
                     >
                       {showFullContext
                         ? 'Apenas alterações'
@@ -458,12 +458,12 @@ export function WikiHistory({
                         'header-diff-link'
                       )
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#A2A9B1] bg-white text-[#3366CC] hover:bg-[#EAECF0]/50 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
                   >
                     {copiedKey === 'header-diff-link' ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-[#14866D]" aria-hidden="true" />
-                        <span className="text-[#14866D]">Link copiado</span>
+                        <Check className="w-3.5 h-3.5 text-[var(--wiki-diff-add-text)]" aria-hidden="true" />
+                        <span className="text-[var(--wiki-diff-add-text)]">Link copiado</span>
                       </>
                     ) : (
                       <>
@@ -477,7 +477,7 @@ export function WikiHistory({
                     type="button"
                     onClick={closeDiff}
                     aria-label="Fechar comparação de diff"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#A2A9B1] bg-white text-[#54595D] hover:text-[#202122] hover:bg-[#EAECF0]/50 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Fechar</span>
@@ -486,13 +486,13 @@ export function WikiHistory({
               </div>
 
               {/* Direct Permalink & Prev/Next Diff Navigation */}
-              <div className="border-b border-[#EAECF0] px-4 py-2 bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="border-b border-[var(--wiki-border)] px-4 py-2 bg-[var(--wiki-surface)] flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
                   <Link2
-                    className="w-3.5 h-3.5 text-[#54595D] shrink-0"
+                    className="w-3.5 h-3.5 text-[var(--wiki-text-muted)] shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="text-[#54595D] shrink-0">Link do diff:</span>
+                  <span className="text-[var(--wiki-text-muted)] shrink-0">Link do diff:</span>
                   <a
                     href={resolveDiffHref(
                       resolvedDiff.fromVer,
@@ -502,7 +502,7 @@ export function WikiHistory({
                       e.preventDefault();
                       openDiff(resolvedDiff.fromVer, resolvedDiff.toVer);
                     }}
-                    className="font-mono text-[#3366CC] hover:underline truncate"
+                    className="font-mono text-[var(--wiki-accent)] hover:underline truncate"
                   >
                     {resolveDiffHref(resolvedDiff.fromVer, resolvedDiff.toVer)}
                   </a>
@@ -522,13 +522,13 @@ export function WikiHistory({
                           resolvedDiff.prevStepDiff!.to
                         );
                       }}
-                      className="inline-flex items-center gap-1 text-[#3366CC] hover:underline"
+                      className="inline-flex items-center gap-1 text-[var(--wiki-accent)] hover:underline"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Edição anterior</span>
                     </a>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[#A2A9B1]">
+                    <span className="inline-flex items-center gap-1 text-[var(--wiki-border-strong)]">
                       <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Edição anterior</span>
                     </span>
@@ -547,13 +547,13 @@ export function WikiHistory({
                           resolvedDiff.nextStepDiff!.to
                         );
                       }}
-                      className="inline-flex items-center gap-1 text-[#3366CC] hover:underline"
+                      className="inline-flex items-center gap-1 text-[var(--wiki-accent)] hover:underline"
                     >
                       <span>Edição seguinte</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </a>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[#A2A9B1]">
+                    <span className="inline-flex items-center gap-1 text-[var(--wiki-border-strong)]">
                       <span>Edição seguinte</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </span>
@@ -562,10 +562,10 @@ export function WikiHistory({
               </div>
 
               {/* Metadata Comparison Header (Old vs New) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 border-b border-[#EAECF0] divide-y md:divide-y-0 md:divide-x divide-[#EAECF0] text-xs">
-                <div className="p-3.5 bg-[#FFF8F6] space-y-1">
+              <div className="grid grid-cols-1 md:grid-cols-2 border-b border-[var(--wiki-border)] divide-y md:divide-y-0 md:divide-x divide-[var(--wiki-border)] text-xs">
+                <div className="p-3.5 bg-[var(--wiki-diff-del-bg)] space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#202122]">
+                    <span className="font-semibold text-[var(--wiki-text)]">
                       {resolvedDiff.fromVer === 0
                         ? 'Estado inicial (página vazia)'
                         : `Revisão v${resolvedDiff.oldRev.version} (anterior)`}
@@ -575,7 +575,7 @@ export function WikiHistory({
                         <button
                           type="button"
                           onClick={() => setSelectedRevision(resolvedDiff.oldRev)}
-                          className="text-[#3366CC] hover:underline cursor-pointer"
+                          className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
                         >
                           Ver revisão
                         </button>
@@ -589,7 +589,7 @@ export function WikiHistory({
                               onClick={() =>
                                 void handleRestore(resolvedDiff.oldRev)
                               }
-                              className="text-[#3366CC] hover:underline disabled:opacity-50 cursor-pointer"
+                              className="text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
                             >
                               Restaurar
                             </button>
@@ -597,19 +597,19 @@ export function WikiHistory({
                       </div>
                     )}
                   </div>
-                  <div className="text-[#54595D] tabular-nums">
+                  <div className="text-[var(--wiki-text-muted)] tabular-nums">
                     {resolvedDiff.fromVer === 0
                       ? '—'
                       : `${formatTimestamp(resolvedDiff.oldRev.createdAt)} · ${resolvedDiff.oldRev.editorName}`}
                   </div>
-                  <div className="text-[#54595D] italic">
+                  <div className="text-[var(--wiki-text-muted)] italic">
                     {resolvedDiff.oldRev.summary || 'Sem resumo de edição'}
                   </div>
                 </div>
 
-                <div className="p-3.5 bg-[#F4FBF7] space-y-1">
+                <div className="p-3.5 bg-[var(--wiki-diff-add-bg)] space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#202122]">
+                    <span className="font-semibold text-[var(--wiki-text)]">
                       Revisão v{resolvedDiff.newRev.version} (
                       {resolvedDiff.newRev.version === page.version
                         ? 'atual'
@@ -620,7 +620,7 @@ export function WikiHistory({
                       <button
                         type="button"
                         onClick={() => setSelectedRevision(resolvedDiff.newRev)}
-                        className="text-[#3366CC] hover:underline cursor-pointer"
+                        className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
                       >
                         Ver revisão
                       </button>
@@ -634,18 +634,18 @@ export function WikiHistory({
                             onClick={() =>
                               void handleRestore(resolvedDiff.newRev)
                             }
-                            className="text-[#3366CC] hover:underline disabled:opacity-50 cursor-pointer"
+                            className="text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
                           >
                             Restaurar
                           </button>
                         )}
                     </div>
                   </div>
-                  <div className="text-[#54595D] tabular-nums">
+                  <div className="text-[var(--wiki-text-muted)] tabular-nums">
                     {formatTimestamp(resolvedDiff.newRev.createdAt)} ·{' '}
                     {resolvedDiff.newRev.editorName}
                   </div>
-                  <div className="text-[#54595D] italic">
+                  <div className="text-[var(--wiki-text-muted)] italic">
                     {resolvedDiff.newRev.summary || 'Sem resumo de edição'}
                   </div>
                 </div>
@@ -653,15 +653,15 @@ export function WikiHistory({
 
               {/* Title Change Banner */}
               {resolvedDiff.diff.titleChanged && (
-                <div className="border-b border-[#EAECF0] px-4 py-2.5 bg-[#F8F9FA] text-xs space-y-1">
-                  <div className="font-semibold text-[#54595D]">
+                <div className="border-b border-[var(--wiki-border)] px-4 py-2.5 bg-[var(--wiki-surface-alt)] text-xs space-y-1">
+                  <div className="font-semibold text-[var(--wiki-text-muted)]">
                     Alteração no título do artigo:
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono">
-                    <div className="border border-[#EAECF0] bg-[#FFF1F0] px-2.5 py-1.5">
-                      <span className="text-[#B32424] mr-1.5">−</span>
+                    <div className="border border-[var(--wiki-border)] bg-[var(--wiki-diff-del-bg)] px-2.5 py-1.5">
+                      <span className="text-[var(--wiki-diff-del-text)] mr-1.5">−</span>
                       {resolvedDiff.fromVer === 0 ? (
-                        <span className="text-[#72777D] italic">
+                        <span className="text-[var(--wiki-text-subtle)] italic">
                           (sem título)
                         </span>
                       ) : (
@@ -671,8 +671,8 @@ export function WikiHistory({
                         )
                       )}
                     </div>
-                    <div className="border border-[#EAECF0] bg-[#F0F9F4] px-2.5 py-1.5">
-                      <span className="text-[#14866D] mr-1.5">+</span>
+                    <div className="border border-[var(--wiki-border)] bg-[var(--wiki-diff-add-bg)] px-2.5 py-1.5">
+                      <span className="text-[var(--wiki-diff-add-text)] mr-1.5">+</span>
                       {renderInlineSegments(
                         resolvedDiff.diff.newTitleSegments,
                         'new'
@@ -684,13 +684,13 @@ export function WikiHistory({
 
               {/* Diff Body */}
               {!resolvedDiff.diff.hasChanges ? (
-                <div className="p-6 text-sm text-[#54595D] text-center">
+                <div className="p-6 text-sm text-[var(--wiki-text-muted)] text-center">
                   Nenhuma diferença de conteúdo ou título entre estas duas
                   revisões.
                 </div>
               ) : resolvedDiff.diff.addedLines === 0 &&
                 resolvedDiff.diff.removedLines === 0 ? (
-                <div className="p-5 text-xs text-[#54595D] text-center">
+                <div className="p-5 text-xs text-[var(--wiki-text-muted)] text-center">
                   O corpo do artigo permaneceu idêntico (apenas o título foi
                   alterado).
                 </div>
@@ -703,7 +703,7 @@ export function WikiHistory({
                       <col className="w-11" />
                       <col className="w-[calc(50%-2.75rem)]" />
                     </colgroup>
-                    <tbody className="divide-y divide-[#EAECF0]">
+                    <tbody className="divide-y divide-[var(--wiki-border)]">
                       {(showFullContext
                         ? resolvedDiff.diff.allSideBySideRows
                         : resolvedDiff.diff.sideBySideRows
@@ -712,7 +712,7 @@ export function WikiHistory({
                           return (
                             <tr
                               key={`sep-${idx}`}
-                              className="bg-[#F8F9FA] text-[#72777D]"
+                              className="bg-[var(--wiki-surface-alt)] text-[var(--wiki-text-subtle)]"
                             >
                               <td
                                 colSpan={4}
@@ -730,36 +730,36 @@ export function WikiHistory({
 
                         const leftBg =
                           row.oldType === 'removed'
-                            ? 'bg-[#FFF1F0] border-l-2 border-l-[#D73A49]'
+                            ? 'bg-[var(--wiki-diff-del-bg)] border-l-2 border-l-[var(--wiki-diff-del-text)]'
                             : row.oldType === 'empty'
-                              ? 'bg-[#F8F9FA]/70'
-                              : 'bg-white';
+                              ? 'bg-[var(--wiki-surface-alt)]'
+                              : 'bg-[var(--wiki-surface)]';
                         const rightBg =
                           row.newType === 'added'
-                            ? 'bg-[#F0F9F4] border-l-2 border-l-[#1A7F37]'
+                            ? 'bg-[var(--wiki-diff-add-bg)] border-l-2 border-l-[var(--wiki-diff-add-text)]'
                             : row.newType === 'empty'
-                              ? 'bg-[#F8F9FA]/70'
-                              : 'bg-white';
+                              ? 'bg-[var(--wiki-surface-alt)]'
+                              : 'bg-[var(--wiki-surface)]';
 
                         return (
                           <tr key={`sbs-${idx}`}>
-                            <td className="py-1 px-2 text-right select-none text-[#72777D] bg-[#F8F9FA] border-r border-[#EAECF0] tabular-nums align-top">
+                            <td className="py-1 px-2 text-right select-none text-[var(--wiki-text-subtle)] bg-[var(--wiki-surface-alt)] border-r border-[var(--wiki-border)] tabular-nums align-top">
                               {row.oldLineNumber ?? ''}
                             </td>
                             <td
-                              className={`py-1 px-2.5 whitespace-pre-wrap break-words align-top border-r border-[#EAECF0] ${leftBg}`}
+                              className={`py-1 px-2.5 whitespace-pre-wrap break-words align-top border-r border-[var(--wiki-border)] ${leftBg}`}
                             >
                               {row.oldType === 'removed' && (
                                 <span
                                   aria-hidden="true"
-                                  className="select-none text-[#B32424] font-bold mr-1.5"
+                                  className="select-none text-[var(--wiki-diff-del-text)] font-bold mr-1.5"
                                 >
                                   −
                                 </span>
                               )}
                               {renderInlineSegments(row.oldSegments, 'old')}
                             </td>
-                            <td className="py-1 px-2 text-right select-none text-[#72777D] bg-[#F8F9FA] border-r border-[#EAECF0] tabular-nums align-top">
+                            <td className="py-1 px-2 text-right select-none text-[var(--wiki-text-subtle)] bg-[var(--wiki-surface-alt)] border-r border-[var(--wiki-border)] tabular-nums align-top">
                               {row.newLineNumber ?? ''}
                             </td>
                             <td
@@ -768,7 +768,7 @@ export function WikiHistory({
                               {row.newType === 'added' && (
                                 <span
                                   aria-hidden="true"
-                                  className="select-none text-[#14866D] font-bold mr-1.5"
+                                  className="select-none text-[var(--wiki-diff-add-text)] font-bold mr-1.5"
                                 >
                                   +
                                 </span>
@@ -784,7 +784,7 @@ export function WikiHistory({
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse font-mono text-xs leading-relaxed">
-                    <tbody className="divide-y divide-[#EAECF0]">
+                    <tbody className="divide-y divide-[var(--wiki-border)]">
                       {(showFullContext
                         ? resolvedDiff.diff.allUnifiedRows
                         : resolvedDiff.diff.unifiedRows
@@ -793,7 +793,7 @@ export function WikiHistory({
                           return (
                             <tr
                               key={`usep-${idx}`}
-                              className="bg-[#F8F9FA] text-[#72777D]"
+                              className="bg-[var(--wiki-surface-alt)] text-[var(--wiki-text-subtle)]"
                             >
                               <td
                                 colSpan={4}
@@ -811,24 +811,24 @@ export function WikiHistory({
 
                         const rowBg =
                           row.kind === 'removed'
-                            ? 'bg-[#FFF1F0]'
+                            ? 'bg-[var(--wiki-diff-del-bg)]'
                             : row.kind === 'added'
-                              ? 'bg-[#F0F9F4]'
-                              : 'bg-white';
+                              ? 'bg-[var(--wiki-diff-add-bg)]'
+                              : 'bg-[var(--wiki-surface)]';
 
                         return (
                           <tr key={`uni-${idx}`} className={rowBg}>
-                            <td className="w-11 py-1 px-2 text-right select-none text-[#72777D] bg-[#F8F9FA] border-r border-[#EAECF0] tabular-nums align-top">
+                            <td className="w-11 py-1 px-2 text-right select-none text-[var(--wiki-text-subtle)] bg-[var(--wiki-surface-alt)] border-r border-[var(--wiki-border)] tabular-nums align-top">
                               {row.oldLineNumber ?? ''}
                             </td>
-                            <td className="w-11 py-1 px-2 text-right select-none text-[#72777D] bg-[#F8F9FA] border-r border-[#EAECF0] tabular-nums align-top">
+                            <td className="w-11 py-1 px-2 text-right select-none text-[var(--wiki-text-subtle)] bg-[var(--wiki-surface-alt)] border-r border-[var(--wiki-border)] tabular-nums align-top">
                               {row.newLineNumber ?? ''}
                             </td>
                             <td className="w-6 py-1 text-center select-none font-bold align-top">
                               {row.kind === 'removed' ? (
-                                <span className="text-[#B32424]">−</span>
+                                <span className="text-[var(--wiki-diff-del-text)]">−</span>
                               ) : row.kind === 'added' ? (
-                                <span className="text-[#14866D]">+</span>
+                                <span className="text-[var(--wiki-diff-add-text)]">+</span>
                               ) : (
                                 <span className="text-transparent">·</span>
                               )}
@@ -853,9 +853,9 @@ export function WikiHistory({
 
       {/* Revisions Table */}
       {loading ? (
-        <p className="text-sm text-[#54595D]">Carregando histórico...</p>
+        <p className="text-sm text-[var(--wiki-text-muted)]">Carregando histórico...</p>
       ) : revisions.length === 0 ? (
-        <p className="text-sm text-[#54595D]">
+        <p className="text-sm text-[var(--wiki-text-muted)]">
           Nenhuma revisão registrada para esta página.
         </p>
       ) : (
@@ -865,26 +865,26 @@ export function WikiHistory({
               type="button"
               disabled={compareTo <= compareFrom || compareTo === 0}
               onClick={() => openDiff(compareFrom, compareTo)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium border border-[#A2A9B1] bg-[#F8F9FA] text-[#202122] hover:bg-[#EAECF0] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-50 cursor-pointer"
             >
               <GitCompareArrows
-                className="w-3.5 h-3.5 text-[#3366CC]"
+                className="w-3.5 h-3.5 text-[var(--wiki-accent)]"
                 aria-hidden="true"
               />
               <span>Comparar revisões selecionadas</span>
             </button>
-            <span className="text-xs text-[#54595D]">
+            <span className="text-xs text-[var(--wiki-text-muted)]">
               Selecione duas versões nos marcadores abaixo ou clique em{' '}
-              <span className="font-medium text-[#202122]">atual</span> /{' '}
-              <span className="font-medium text-[#202122]">ant.</span> para
+              <span className="font-medium text-[var(--wiki-text)]">atual</span> /{' '}
+              <span className="font-medium text-[var(--wiki-text)]">ant.</span> para
               abrir o link direto do diff.
             </span>
           </div>
 
-          <div className="border border-[#EAECF0] bg-white overflow-x-auto">
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-xs font-semibold text-[#54595D]">
+                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
                   <th
                     className="py-2.5 px-2.5 text-center whitespace-nowrap"
                     title="Selecionar revisão anterior"
@@ -910,7 +910,7 @@ export function WikiHistory({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
+              <tbody className="divide-y divide-[var(--wiki-border)]">
                 {revisions.map((rev, index) => {
                   const prevRev = revisions[index + 1] ?? null;
                   const prevVersionForDiff = prevRev ? prevRev.version : 0;
@@ -943,8 +943,8 @@ export function WikiHistory({
                       key={rev.id}
                       className={
                         isActivePairRow
-                          ? 'bg-[#EAF3FF]/60'
-                          : 'hover:bg-[#F8F9FA]/60'
+                          ? 'bg-[var(--wiki-surface-hover)]'
+                          : 'hover:bg-[var(--wiki-surface-alt)]'
                       }
                     >
                       <td className="py-3 px-2.5 text-center">
@@ -955,7 +955,7 @@ export function WikiHistory({
                           checked={compareFrom === rev.version}
                           disabled={rev.version >= compareTo}
                           onChange={() => setCompareFrom(rev.version)}
-                          className="accent-[#3366CC] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          className="accent-[var(--wiki-accent)] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                         />
                       </td>
                       <td className="py-3 px-2.5 text-center">
@@ -966,10 +966,10 @@ export function WikiHistory({
                           checked={compareTo === rev.version}
                           disabled={rev.version <= compareFrom}
                           onChange={() => setCompareTo(rev.version)}
-                          className="accent-[#3366CC] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          className="accent-[var(--wiki-accent)] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                         />
                       </td>
-                      <td className="py-3 px-3 text-xs whitespace-nowrap text-[#54595D]">
+                      <td className="py-3 px-3 text-xs whitespace-nowrap text-[var(--wiki-text-muted)]">
                         <span>(</span>
                         {currentDiffHref && latestRevision ? (
                           <a
@@ -978,15 +978,15 @@ export function WikiHistory({
                               e.preventDefault();
                               openDiff(rev.version, latestRevision.version);
                             }}
-                            className="text-[#3366CC] hover:underline"
+                            className="text-[var(--wiki-accent)] hover:underline"
                             title={`Comparar v${rev.version} com a versão atual v${latestRevision.version}`}
                           >
                             atual
                           </a>
                         ) : (
-                          <span className="text-[#72777D]">atual</span>
+                          <span className="text-[var(--wiki-text-subtle)]">atual</span>
                         )}
-                        <span className="mx-1 text-[#A2A9B1]" aria-hidden="true">
+                        <span className="mx-1 text-[var(--wiki-border-strong)]" aria-hidden="true">
                           |
                         </span>
                         <a
@@ -995,7 +995,7 @@ export function WikiHistory({
                             e.preventDefault();
                             openDiff(prevVersionForDiff, rev.version);
                           }}
-                          className="text-[#3366CC] hover:underline"
+                          className="text-[var(--wiki-accent)] hover:underline"
                           title={
                             prevRev
                               ? `Comparar v${prevRev.version} com v${rev.version}`
@@ -1006,7 +1006,7 @@ export function WikiHistory({
                         </a>
                         <span>)</span>
                       </td>
-                      <td className="py-3 px-3 font-mono tabular-nums text-[#202122] whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono tabular-nums text-[var(--wiki-text)] whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() =>
@@ -1014,7 +1014,7 @@ export function WikiHistory({
                               selectedRevision?.id === rev.id ? null : rev
                             )
                           }
-                          className="text-[#3366CC] hover:underline cursor-pointer"
+                          className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
                         >
                           v{rev.version}
                         </button>
@@ -1025,13 +1025,13 @@ export function WikiHistory({
                       >
                         {deltaInfo.label}
                       </td>
-                      <td className="py-3 px-3 text-[#54595D] tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-3 text-[var(--wiki-text-muted)] tabular-nums whitespace-nowrap">
                         {formatTimestamp(rev.createdAt)}
                       </td>
-                      <td className="py-3 px-3 text-[#202122] whitespace-nowrap">
+                      <td className="py-3 px-3 text-[var(--wiki-text)] whitespace-nowrap">
                         {rev.editorName}
                       </td>
-                      <td className="py-3 px-3 text-[#54595D]">
+                      <td className="py-3 px-3 text-[var(--wiki-text-muted)]">
                         {rev.summary || '—'}
                       </td>
                       <td className="py-3 px-3 text-right whitespace-nowrap space-x-3">
@@ -1042,7 +1042,7 @@ export function WikiHistory({
                               selectedRevision?.id === rev.id ? null : rev
                             )
                           }
-                          className="text-xs text-[#3366CC] hover:underline cursor-pointer"
+                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
                         >
                           {selectedRevision?.id === rev.id ? 'Ocultar' : 'Ver'}
                         </button>
@@ -1055,7 +1055,7 @@ export function WikiHistory({
                               `row-${rev.id}`
                             )
                           }
-                          className="text-xs text-[#3366CC] hover:underline cursor-pointer"
+                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
                           title="Copiar link direto deste diff"
                         >
                           {copiedKey === `row-${rev.id}`
@@ -1067,7 +1067,7 @@ export function WikiHistory({
                             type="button"
                             disabled={restoringVersion === rev.version}
                             onClick={() => void handleRestore(rev)}
-                            className="text-xs text-[#3366CC] hover:underline disabled:opacity-50 cursor-pointer"
+                            className="text-xs text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
                           >
                             {restoringVersion === rev.version
                               ? 'Restaurando...'
@@ -1085,19 +1085,19 @@ export function WikiHistory({
       )}
 
       {selectedRevision && (
-        <div className="border border-[#A2A9B1] bg-white p-6 space-y-4">
-          <div className="border-b border-[#EAECF0] pb-2 flex items-baseline justify-between gap-4">
-            <h2 className="font-serif text-xl text-[#202122]">
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-6 space-y-4">
+          <div className="border-b border-[var(--wiki-border)] pb-2 flex items-baseline justify-between gap-4">
+            <h2 className="font-serif text-xl text-[var(--wiki-text)]">
               {selectedRevision.title}
             </h2>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-mono text-[#54595D] tabular-nums">
+              <span className="text-xs font-mono text-[var(--wiki-text-muted)] tabular-nums">
                 Revisão v{selectedRevision.version}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedRevision(null)}
-                className="text-xs text-[#3366CC] hover:underline cursor-pointer"
+                className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
               >
                 Fechar visualização
               </button>

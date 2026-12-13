@@ -130,6 +130,8 @@ export interface SockpuppetCaseRecord {
   updatedAt: Timestamp | null;
 }
 
+export type WikiThemeId = 'editorial' | 'archival' | 'slate' | 'dark';
+
 export type WikiExtensionKey =
   | 'categories'
   | 'newPageLink'
@@ -142,7 +144,8 @@ export type WikiExtensionKey =
   | 'navigationMenu'
   | 'searchBox'
   | 'templates'
-  | 'botVerification';
+  | 'botVerification'
+  | 'themes';
 
 export interface WikiExtensionsConfig {
   categories: boolean;
@@ -157,6 +160,8 @@ export interface WikiExtensionsConfig {
   searchBox: boolean;
   templates: boolean;
   botVerification: boolean;
+  themes: boolean;
+  defaultTheme?: WikiThemeId;
   updatedBy: string;
   updatedByName: string;
   updatedAt: Timestamp | null;

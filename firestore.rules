@@ -227,7 +227,7 @@ service cloud.firestore {
           'categories', 'newPageLink', 'randomArticleLink', 'recentArticlesLink',
           'userPageLink', 'sidebarCategoriesList', 'sidebarPagesList',
           'sidebarLanguagesList', 'navigationMenu', 'searchBox',
-          'templates', 'botVerification',
+          'templates', 'botVerification', 'themes', 'defaultTheme',
           'updatedBy', 'updatedByName', 'updatedAt'
         ])
         && data.categories is bool
@@ -242,6 +242,8 @@ service cloud.firestore {
         && data.searchBox is bool
         && data.templates is bool
         && data.botVerification is bool
+        && (!('themes' in data) || data.themes is bool)
+        && (!('defaultTheme' in data) || (data.defaultTheme is string && data.defaultTheme in ['editorial', 'archival', 'slate', 'dark']))
         && data.updatedBy is string && isValidId(data.updatedBy)
         && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
         && data.updatedAt is timestamp;
@@ -401,7 +403,7 @@ service cloud.firestore {
 
     match /user_blocks/{userId} {
       allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isStaff());
-      allow list: if isVerified() && existing().blockedUntil > timestamp.date(2020, 1, 1);
+      allow list: if isStaff() && existing().blockedUntil > timestamp.date(2020, 1, 1);
       allow create: if isValidId(userId)
         && isVerified()
         && canModerateTarget(userId)
@@ -472,11 +474,20 @@ service cloud.firestore {
     match /wiki_config/{configId} {
       allow get: if isVerified() && configId == 'settings';
       allow list: if false;
-      allow create, update: if isStaff()
+      allow create: if isStaff()
         && configId == 'settings'
         && isValidWikiConfig(incoming())
         && incoming().updatedBy == request.auth.uid
         && incoming().updatedAt == request.time;
+      allow update: if isStaff()
+        && configId == 'settings'
+        && isValidWikiConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteSubtitle', 'welcomeNotice', 'restrictEditsToStaff',
+          'updatedBy', 'updatedByName', 'updatedAt'
+        ]);
       allow delete: if false;
     }
 
@@ -499,7 +510,7 @@ service cloud.firestore {
           'categories', 'newPageLink', 'randomArticleLink', 'recentArticlesLink',
           'userPageLink', 'sidebarCategoriesList', 'sidebarPagesList',
           'sidebarLanguagesList', 'navigationMenu', 'searchBox',
-          'templates', 'botVerification',
+          'templates', 'botVerification', 'themes', 'defaultTheme',
           'updatedBy', 'updatedByName', 'updatedAt'
         ]);
       allow delete: if false;

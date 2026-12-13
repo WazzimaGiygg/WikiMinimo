@@ -227,6 +227,12 @@ export interface TranslationMessages {
   extensionsErrorDesc: string;
   extensionsRetryBtn: string;
   privacyDataLgpdLink: string;
+  // Themes
+  themeHeading: string;
+  themeEditorial: string;
+  themeArchival: string;
+  themeSlate: string;
+  themeDark: string;
 }
 
 const PT: TranslationMessages = {
@@ -427,6 +433,11 @@ const PT: TranslationMessages = {
     'O acesso ao MinimoWiki exige o carregamento prévio das extensões do sistema. Tente novamente em instantes.',
   extensionsRetryBtn: 'Tentar carregar novamente',
   privacyDataLgpdLink: 'Privacidade e Dados (LGPD)',
+  themeHeading: 'Tema visual',
+  themeEditorial: 'Branco Editorial',
+  themeArchival: 'Papel Arquivístico',
+  themeSlate: 'Ardósia Clássica',
+  themeDark: 'Noturno (Tinta)',
 };
 
 const EN: TranslationMessages = {
@@ -627,6 +638,11 @@ const EN: TranslationMessages = {
     'Site entry requires loading system extensions first. Please try again.',
   extensionsRetryBtn: 'Retry loading extensions',
   privacyDataLgpdLink: 'Privacy & Data (GDPR / LGPD)',
+  themeHeading: 'Visual theme',
+  themeEditorial: 'Editorial White',
+  themeArchival: 'Archival Cream',
+  themeSlate: 'Classic Slate',
+  themeDark: 'Night Ink (Dark)',
 };
 
 const ES: TranslationMessages = {
@@ -754,6 +770,11 @@ const ES: TranslationMessages = {
   extensionsErrorTitle: 'No se pudieron cargar las extensiones',
   extensionsRetryBtn: 'Reintentar carga',
   privacyDataLgpdLink: 'Privacidad y Datos (RGPD / LGPD)',
+  themeHeading: 'Tema visual',
+  themeEditorial: 'Blanco Editorial',
+  themeArchival: 'Papel de Archivo',
+  themeSlate: 'Pizarra Clásica',
+  themeDark: 'Nocturno (Tinta)',
 };
 
 const FR: TranslationMessages = {
@@ -830,6 +851,11 @@ const FR: TranslationMessages = {
   extensionsErrorTitle: 'Impossible de charger les extensions',
   extensionsRetryBtn: 'Réessayer',
   privacyDataLgpdLink: 'Confidentialité et Données (RGPD)',
+  themeHeading: 'Thème visuel',
+  themeEditorial: 'Blanc Éditorial',
+  themeArchival: 'Papier d’Archive',
+  themeSlate: 'Ardoise Classique',
+  themeDark: 'Encre Nocturne (Sombre)',
 };
 
 const DE: TranslationMessages = {
@@ -872,6 +898,11 @@ const DE: TranslationMessages = {
   welcomeTitle: 'Willkommen bei MinimoWiki!',
   welcomeBody:
     'Dies ist Ihre erste Anmeldung. Sie können über „Neue Seite“ Artikel erstellen und Ihre Willkommensnachricht auf der Diskussionsseite Ihres Benutzerprofils ansehen.',
+  themeHeading: 'Erscheinungsbild',
+  themeEditorial: 'Editorial Weiß',
+  themeArchival: 'Archiv-Creme',
+  themeSlate: 'Klassik Schiefer',
+  themeDark: 'Nacht-Tinte (Dunkel)',
 };
 
 const IT: TranslationMessages = {
@@ -915,6 +946,11 @@ const IT: TranslationMessages = {
   welcomeTitle: 'Benvenuto su MinimoWiki!',
   welcomeBody:
     'Questo è il tuo primo accesso. Puoi creare articoli tramite "Nuova Pagina" e leggere il tuo messaggio di benvenuto nella scheda Discussione della tua Pagina utente.',
+  themeHeading: 'Tema visivo',
+  themeEditorial: 'Bianco Editoriale',
+  themeArchival: 'Carta d’Archivio',
+  themeSlate: 'Ardesia Classica',
+  themeDark: 'Inchiostro Notturno (Scuro)',
 };
 
 const DICTIONARIES: Record<string, TranslationMessages> = {

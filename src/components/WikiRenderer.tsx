@@ -64,8 +64,15 @@ function getAlignClass(align?: TextAlign, defaultJustify = true): string {
 
 function isSafeHttpUrl(rawUrl?: string): boolean {
   if (!rawUrl) return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 2048 || /[\u0000-\u001f\u007f\s]/.test(trimmed)) {
+    return false;
+  }
   try {
-    const parsed = new URL(rawUrl.trim());
+    const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) {
+      return false;
+    }
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
   } catch {
     return false;
@@ -121,7 +128,7 @@ function ExternalWikiImage({
       return (
         <span
           role="alert"
-          className="inline-block border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-1.5 py-0.5 text-xs font-mono"
+          className="inline-block border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-1.5 py-0.5 text-xs font-mono"
         >
           {CHRONUS_DENIED_MESSAGE}
         </span>
@@ -131,7 +138,7 @@ function ExternalWikiImage({
       <figure className={compact ? 'my-1' : `my-4 ${alignWrapper}`}>
         <div
           role="alert"
-          className="border border-[#BA0000]/40 bg-[#FEE7E6] px-4 py-3 text-xs text-[#8B0000] font-mono max-w-lg"
+          className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] px-4 py-3 text-xs text-[var(--wiki-alert-text)] font-mono max-w-lg"
         >
           {CHRONUS_DENIED_MESSAGE}
         </div>
@@ -147,7 +154,7 @@ function ExternalWikiImage({
           target="_blank"
           rel="noopener noreferrer nofollow"
           referrerPolicy="no-referrer"
-          className="text-[#3366CC] hover:underline"
+          className="text-[var(--wiki-accent)] hover:underline"
         >
           {alt || url}
         </a>
@@ -160,7 +167,7 @@ function ExternalWikiImage({
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className="inline-block max-h-12 max-w-full align-middle border border-[#EAECF0] bg-[#F8F9FA] mx-1"
+        className="inline-block max-h-12 max-w-full align-middle border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] mx-1"
       />
     );
   }
@@ -168,14 +175,14 @@ function ExternalWikiImage({
   if (failed) {
     return (
       <figure className={compact ? 'my-1' : `my-4 ${alignWrapper}`}>
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] px-3 py-2 text-xs text-[#54595D] max-w-lg">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 text-xs text-[var(--wiki-text-muted)] max-w-lg">
           <span>{alt ? `${alt} — ` : ''}</span>
           <a
             href={stripTrackingParamsFromUrl(url)}
             target="_blank"
             rel="noopener noreferrer nofollow"
             referrerPolicy="no-referrer"
-            className="text-[#3366CC] hover:underline break-all"
+            className="text-[var(--wiki-accent)] hover:underline break-all"
           >
             {url}
           </a>
@@ -189,8 +196,8 @@ function ExternalWikiImage({
       <div
         className={
           compact
-            ? 'bg-white border border-[#EAECF0] p-1.5'
-            : 'inline-block border border-[#EAECF0] bg-[#F8F9FA] p-2 max-w-full'
+            ? 'bg-[var(--wiki-surface)] border border-[var(--wiki-border)] p-1.5'
+            : 'inline-block border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2 max-w-full'
         }
       >
         <img
@@ -201,12 +208,12 @@ function ExternalWikiImage({
           onError={() => setFailed(true)}
           className={
             compact
-              ? 'max-w-full max-h-52 object-contain block mx-auto bg-white'
-              : 'max-w-full max-h-[520px] object-contain block mx-auto bg-white'
+              ? 'max-w-full max-h-52 object-contain block mx-auto bg-[var(--wiki-surface)]'
+              : 'max-w-full max-h-[520px] object-contain block mx-auto bg-[var(--wiki-surface)]'
           }
         />
         {alt && (
-          <figcaption className="mt-1.5 px-1 text-xs text-[#54595D] leading-snug text-center max-w-xl mx-auto">
+          <figcaption className="mt-1.5 px-1 text-xs text-[var(--wiki-text-muted)] leading-snug text-center max-w-xl mx-auto">
             {alt}
           </figcaption>
         )}
@@ -276,7 +283,7 @@ export function WikiRenderer({
         <span
           key={key}
           title={`${target} (extensão Nova Página desativada)`}
-          className="text-[#54595D]"
+          className="text-[var(--wiki-text-muted)]"
         >
           {label}
         </span>
@@ -296,8 +303,8 @@ export function WikiRenderer({
         }
         className={`inline font-normal underline-offset-2 hover:underline cursor-pointer ${
           exists
-            ? 'text-[#3366CC] hover:text-[#447FF5]'
-            : 'text-[#BA0000] hover:text-[#D33]'
+            ? 'text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)]'
+            : 'text-[var(--wiki-red-link)] hover:text-[var(--wiki-red-link-hover)]'
         }`}
       >
         {label}
@@ -317,7 +324,7 @@ export function WikiRenderer({
         {isBlocked ? (
           <span
             role="alert"
-            className="inline-block border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-1.5 py-0.5 text-xs font-mono"
+            className="inline-block border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-1.5 py-0.5 text-xs font-mono"
           >
             {CHRONUS_DENIED_MESSAGE}
           </span>
@@ -327,7 +334,7 @@ export function WikiRenderer({
             target="_blank"
             rel="noopener noreferrer nofollow"
             referrerPolicy="no-referrer"
-            className="text-[#3366CC] hover:text-[#447FF5] hover:underline"
+            className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline"
           >
             «{model.title}»
           </a>
@@ -343,13 +350,13 @@ export function WikiRenderer({
 
     if (inline) {
       return (
-        <span className="text-[0.95em] text-[#202122] bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5">
+        <span className="text-[0.95em] text-[var(--wiki-text)] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1.5 py-0.5">
           {body}
         </span>
       );
     }
     return (
-      <p className="text-sm text-[#202122] border border-[#EAECF0] bg-[#F8F9FA] px-4 py-2.5">
+      <p className="text-sm text-[var(--wiki-text)] border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-2.5">
         {body}
       </p>
     );
@@ -362,7 +369,7 @@ export function WikiRenderer({
           return <Fragment key={idx}>{token.value}</Fragment>;
         case 'bold':
           return (
-            <strong key={idx} className="font-semibold text-[#202122]">
+            <strong key={idx} className="font-semibold text-[var(--wiki-text)]">
               {token.value}
             </strong>
           );
@@ -376,7 +383,7 @@ export function WikiRenderer({
           return (
             <code
               key={idx}
-              className="font-mono text-[0.875em] bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5 rounded-xs text-[#202122]"
+              className="font-mono text-[0.875em] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1.5 py-0.5 rounded-xs text-[var(--wiki-text)]"
             >
               {token.value}
             </code>
@@ -387,7 +394,7 @@ export function WikiRenderer({
               <span
                 key={idx}
                 role="alert"
-                className="inline-block border border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000] px-1.5 py-0.5 text-xs font-mono"
+                className="inline-block border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-1.5 py-0.5 text-xs font-mono"
               >
                 {CHRONUS_DENIED_MESSAGE}
               </span>
@@ -403,7 +410,7 @@ export function WikiRenderer({
               target="_blank"
               rel="noopener noreferrer nofollow"
               referrerPolicy="no-referrer"
-              className="text-[#3366CC] hover:text-[#447FF5] hover:underline"
+              className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline"
             >
               {token.label}
             </a>
@@ -427,7 +434,7 @@ export function WikiRenderer({
               key={idx}
               type="button"
               onClick={() => onNavigateCategory?.(token.name)}
-              className="inline font-normal text-[#3366CC] hover:text-[#447FF5] hover:underline underline-offset-2 cursor-pointer"
+              className="inline font-normal text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline underline-offset-2 cursor-pointer"
             >
               {token.label}
             </button>
@@ -446,7 +453,7 @@ export function WikiRenderer({
             return (
               <span
                 key={idx}
-                className="inline-block text-xs font-medium border border-[#A2A9B1] bg-[#F8F9FA] text-[#54595D] px-1.5 py-0.5 mx-0.5"
+                className="inline-block text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text-muted)] px-1.5 py-0.5 mx-0.5"
                 title={model.body}
               >
                 [{model.badge}]
@@ -455,7 +462,7 @@ export function WikiRenderer({
           }
           if (model?.kind === 'quote') {
             return (
-              <q key={idx} className="italic text-[#202122]">
+              <q key={idx} className="italic text-[var(--wiki-text)]">
                 {model.text}
               </q>
             );
@@ -464,10 +471,10 @@ export function WikiRenderer({
             return (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1 font-mono text-xs bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5 text-[#202122]"
+                className="inline-flex items-center gap-1 font-mono text-xs bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1.5 py-0.5 text-[var(--wiki-text)]"
                 title="Coordenadas geográficas"
               >
-                <MapPin className="w-3 h-3 text-[#3366CC] shrink-0" aria-hidden="true" />
+                <MapPin className="w-3 h-3 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
                 <span>{model.label}</span>
               </span>
             );
@@ -477,7 +484,7 @@ export function WikiRenderer({
               <abbr
                 key={idx}
                 title={model.title}
-                className="no-underline border-b border-dotted border-[#A2A9B1] cursor-help"
+                className="no-underline border-b border-dotted border-[var(--wiki-border-strong)] cursor-help"
               >
                 {model.text}
               </abbr>
@@ -493,7 +500,7 @@ export function WikiRenderer({
               <sup
                 key={idx}
                 title={model.title}
-                className="text-[11px] font-sans font-normal text-[#3366CC] ml-0.5 select-none"
+                className="text-[11px] font-sans font-normal text-[var(--wiki-accent)] ml-0.5 select-none"
               >
                 [<span className="italic">{model.label}</span>]
               </sup>
@@ -503,7 +510,7 @@ export function WikiRenderer({
             return (
               <code
                 key={idx}
-                className="font-mono text-[0.875em] bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5 text-[#202122]"
+                className="font-mono text-[0.875em] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1.5 py-0.5 text-[var(--wiki-text)]"
               >
                 {model.text}
               </code>
@@ -513,7 +520,7 @@ export function WikiRenderer({
             return (
               <span
                 key={idx}
-                className="font-mono text-xs text-[#202122] bg-[#F8F9FA] border border-[#EAECF0] px-1.5 py-0.5"
+                className="font-mono text-xs text-[var(--wiki-text)] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1.5 py-0.5"
                 title="Alfabeto Fonético Internacional"
               >
                 /{model.transcription}/{model.label ? ` (${model.label})` : ''}
@@ -525,9 +532,9 @@ export function WikiRenderer({
               <span
                 key={idx}
                 lang={model.langCode}
-                className="italic text-[#202122]"
+                className="italic text-[var(--wiki-text)]"
               >
-                <span className="not-italic text-xs font-mono text-[#54595D] mr-1">
+                <span className="not-italic text-xs font-mono text-[var(--wiki-text-muted)] mr-1">
                   [{model.langCode}]
                 </span>
                 {model.text}
@@ -549,7 +556,7 @@ export function WikiRenderer({
   ): React.ReactNode => {
     if (!templatesEnabled) {
       return (
-        <p key={key} className="font-mono text-xs text-[#54595D] whitespace-pre-wrap">
+        <p key={key} className="font-mono text-xs text-[var(--wiki-text-muted)] whitespace-pre-wrap">
           {parsed.raw}
         </p>
       );
@@ -574,7 +581,7 @@ export function WikiRenderer({
           return (
             <div
               key={key}
-              className="border border-[#EAECF0] bg-[#F8F9FA]/70 px-4 py-3 my-3"
+              className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 my-3"
             >
               <WikiRenderer
                 content={expanded}
@@ -598,7 +605,7 @@ export function WikiRenderer({
       return (
         <div
           key={key}
-          className="border border-[#EAECF0] bg-[#F8F9FA] px-3.5 py-2 text-xs text-[#54595D] font-mono"
+          className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3.5 py-2 text-xs text-[var(--wiki-text-muted)] font-mono"
         >
           {renderWikiLinkButton(
             `Predefinição:${parsed.name}`,
@@ -613,22 +620,22 @@ export function WikiRenderer({
       case 'infobox': {
         const headerBg =
           model.headerTone === 'nature'
-            ? 'bg-[#E9F0E6]'
+            ? 'bg-[var(--wiki-info-nature)]'
             : model.headerTone === 'bio'
-              ? 'bg-[#EFECE4]'
+              ? 'bg-[var(--wiki-info-bio)]'
               : model.headerTone === 'geo'
-                ? 'bg-[#E8EFF6]'
+                ? 'bg-[var(--wiki-info-geo)]'
                 : model.headerTone === 'science'
-                  ? 'bg-[#E6EEF2]'
+                  ? 'bg-[var(--wiki-info-science)]'
                   : model.headerTone === 'tech'
-                    ? 'bg-[#EAECEF]'
+                    ? 'bg-[var(--wiki-info-tech)]'
                     : model.headerTone === 'culture'
-                      ? 'bg-[#EFEAF2]'
+                      ? 'bg-[var(--wiki-info-culture)]'
                       : model.headerTone === 'sport'
-                        ? 'bg-[#E8F1EC]'
+                        ? 'bg-[var(--wiki-info-sport)]'
                         : model.headerTone === 'institution'
-                          ? 'bg-[#ECEEE9]'
-                          : 'bg-[#EAECF0]';
+                          ? 'bg-[var(--wiki-info-institution)]'
+                          : 'bg-[var(--wiki-info-neutral)]';
         const rows =
           model.rows && model.rows.length > 0
             ? model.rows
@@ -642,26 +649,26 @@ export function WikiRenderer({
           <aside
             key={key}
             aria-label={model.title}
-            className="sm:float-right sm:w-72 sm:ml-6 mb-5 clear-right border border-[#A2A9B1] bg-[#F8F9FA] text-sm leading-snug"
+            className="sm:float-right sm:w-72 sm:ml-6 mb-5 clear-right border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-sm leading-snug"
           >
-            <div className={`${headerBg} px-3.5 py-2.5 text-center border-b border-[#A2A9B1]`}>
+            <div className={`${headerBg} px-3.5 py-2.5 text-center border-b border-[var(--wiki-border-strong)]`}>
               {model.headerLabel && (
-                <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#54595D] mb-0.5">
+                <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--wiki-text-muted)] mb-0.5">
                   {model.headerLabel}
                 </div>
               )}
-              <div className="font-serif text-base font-semibold text-[#202122]">
+              <div className="font-serif text-base font-semibold text-[var(--wiki-text)]">
                 {model.title}
               </div>
               {model.subtitle && (
-                <div className="text-xs text-[#54595D] mt-0.5">
+                <div className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
                   {renderInlineTokens(parseInlineTokens(model.subtitle))}
                 </div>
               )}
             </div>
 
             {model.imageUrl && isSafeHttpUrl(model.imageUrl) && (
-              <div className="p-2.5 border-b border-[#EAECF0] bg-white">
+              <div className="p-2.5 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
                 <ExternalWikiImage
                   url={model.imageUrl}
                   alt={model.imageCaption || model.title}
@@ -671,12 +678,12 @@ export function WikiRenderer({
             )}
 
             {rows.length > 0 && (
-              <dl className="divide-y divide-[#EAECF0]">
+              <dl className="divide-y divide-[var(--wiki-border)]">
                 {rows.map((row, fIdx) =>
                   row.type === 'section' ? (
                     <div
                       key={fIdx}
-                      className={`${headerBg} px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#202122] text-center`}
+                      className={`${headerBg} px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--wiki-text)] text-center`}
                     >
                       {row.title}
                     </div>
@@ -685,10 +692,10 @@ export function WikiRenderer({
                       key={fIdx}
                       className="grid grid-cols-5 gap-2 px-3 py-2 text-xs"
                     >
-                      <dt className="col-span-2 font-semibold text-[#54595D] break-words">
+                      <dt className="col-span-2 font-semibold text-[var(--wiki-text-muted)] break-words">
                         {row.label}
                       </dt>
-                      <dd className="col-span-3 text-[#202122] break-words">
+                      <dd className="col-span-3 text-[var(--wiki-text)] break-words">
                         {renderInlineTokens(parseInlineTokens(row.value))}
                       </dd>
                     </div>
@@ -698,7 +705,7 @@ export function WikiRenderer({
             )}
 
             {model.footer && (
-              <div className="border-t border-[#A2A9B1] bg-[#EAECF0]/60 px-3 py-2 text-[11px] text-[#54595D] text-center">
+              <div className="border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-hover)] px-3 py-2 text-[11px] text-[var(--wiki-text-muted)] text-center">
                 {renderInlineTokens(parseInlineTokens(model.footer))}
               </div>
             )}
@@ -709,12 +716,12 @@ export function WikiRenderer({
       case 'ambox': {
         const toneStyles =
           model.tone === 'alert'
-            ? 'border-[#BA0000]/40 bg-[#FEE7E6] text-[#8B0000]'
+            ? 'border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)]'
             : model.tone === 'warning'
-              ? 'border-[#B45309]/35 bg-[#FEF6E7] text-[#202122]'
+              ? 'border-[var(--wiki-warn-border)] bg-[var(--wiki-warn-bg)] text-[var(--wiki-text)]'
               : model.tone === 'notice'
-                ? 'border-[#A2A9B1] bg-[#F8F9FA] text-[#202122]'
-                : 'border-[#3366CC]/35 bg-[#F8F9FA] text-[#202122]';
+                ? 'border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)]'
+                : 'border-[var(--wiki-accent)]/40 bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)]';
         const Icon =
           model.tone === 'alert'
             ? AlertCircle
@@ -725,12 +732,12 @@ export function WikiRenderer({
                 : Info;
         const iconColor =
           model.tone === 'alert'
-            ? 'text-[#BA0000]'
+            ? 'text-[var(--wiki-red-link)]'
             : model.tone === 'warning'
-              ? 'text-[#B45309]'
+              ? 'text-[var(--wiki-warn-text)]'
               : model.tone === 'notice'
-                ? 'text-[#54595D]'
-                : 'text-[#3366CC]';
+                ? 'text-[var(--wiki-text-muted)]'
+                : 'text-[var(--wiki-accent)]';
 
         return (
           <div
@@ -742,7 +749,7 @@ export function WikiRenderer({
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm font-semibold leading-snug">{model.title}</p>
               {model.body && (
-                <p className="text-xs text-[#54595D] leading-relaxed">
+                <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
                   {renderInlineTokens(parseInlineTokens(model.body))}
                 </p>
               )}
@@ -756,7 +763,7 @@ export function WikiRenderer({
         return (
           <p
             key={key}
-            className="pl-4 text-sm italic text-[#54595D] leading-relaxed"
+            className="pl-4 text-sm italic text-[var(--wiki-text-muted)] leading-relaxed"
           >
             {model.variant === 'main' && (
               <>
@@ -874,19 +881,19 @@ export function WikiRenderer({
         return (
           <blockquote
             key={key}
-            className="my-4 border-y border-[#EAECF0] bg-[#F8F9FA]/70 px-5 py-4 space-y-2"
+            className="my-4 border-y border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-5 py-4 space-y-2"
           >
             <div className="flex items-start gap-2.5">
               <Quote
-                className="w-4 h-4 text-[#A2A9B1] shrink-0 mt-1"
+                className="w-4 h-4 text-[var(--wiki-border-strong)] shrink-0 mt-1"
                 aria-hidden="true"
               />
-              <p className="font-serif italic text-[#202122] leading-relaxed">
+              <p className="font-serif italic text-[var(--wiki-text)] leading-relaxed">
                 {renderInlineTokens(parseInlineTokens(model.text))}
               </p>
             </div>
             {(model.author || model.source) && (
-              <footer className="pl-6 text-xs text-[#54595D]">
+              <footer className="pl-6 text-xs text-[var(--wiki-text-muted)]">
                 — {[model.author, model.source].filter(Boolean).join(', ')}
               </footer>
             )}
@@ -900,7 +907,7 @@ export function WikiRenderer({
         return (
           <div
             key={key}
-            className="border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-xs text-[#54595D] leading-relaxed"
+            className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-xs text-[var(--wiki-text-muted)] leading-relaxed"
           >
             {model.title}
           </div>
@@ -911,23 +918,23 @@ export function WikiRenderer({
           <nav
             key={key}
             aria-label={model.title}
-            className="my-6 clear-both border border-[#A2A9B1] bg-white text-xs"
+            className="my-6 clear-both border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-xs"
           >
-            <div className="bg-[#EAECF0] px-3.5 py-2 text-center font-semibold text-[#202122] border-b border-[#A2A9B1]">
+            <div className="bg-[var(--wiki-surface-hover)] px-3.5 py-2 text-center font-semibold text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)]">
               {model.title}
             </div>
             {model.rows.length > 0 && (
               <table className="w-full border-collapse">
                 <tbody>
                   {model.rows.map((row, rIdx) => (
-                    <tr key={rIdx} className="border-t border-[#EAECF0] first:border-t-0">
+                    <tr key={rIdx} className="border-t border-[var(--wiki-border)] first:border-t-0">
                       <th
                         scope="row"
-                        className="bg-[#F8F9FA] px-3 py-2 font-semibold text-[#202122] text-right w-32 sm:w-40 align-top border-r border-[#EAECF0]"
+                        className="bg-[var(--wiki-surface-alt)] px-3 py-2 font-semibold text-[var(--wiki-text)] text-right w-32 sm:w-40 align-top border-r border-[var(--wiki-border)]"
                       >
                         {row.group}
                       </th>
-                      <td className="px-3 py-2 text-[#202122] leading-relaxed">
+                      <td className="px-3 py-2 text-[var(--wiki-text)] leading-relaxed">
                         {renderInlineTokens(parseInlineTokens(row.items))}
                       </td>
                     </tr>
@@ -942,16 +949,16 @@ export function WikiRenderer({
         return (
           <div
             key={key}
-            className="inline-flex items-center gap-1.5 border border-[#EAECF0] bg-[#F8F9FA] px-3 py-1.5 text-xs font-mono text-[#202122]"
+            className="inline-flex items-center gap-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 text-xs font-mono text-[var(--wiki-text)]"
           >
-            <MapPin className="w-3.5 h-3.5 text-[#3366CC] shrink-0" aria-hidden="true" />
+            <MapPin className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
             <span>{model.label}</span>
           </div>
         );
 
       case 'inline-text':
         return (
-          <p key={key} className="text-[#202122]">
+          <p key={key} className="text-[var(--wiki-text)]">
             {model.text}
           </p>
         );
@@ -966,9 +973,9 @@ export function WikiRenderer({
         return (
           <div
             key={key}
-            className="border border-[#EAECF0] bg-[#F8F9FA]/50 p-4 my-3"
+            className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4 my-3"
           >
-            <ul className={`grid ${colGridClass} gap-x-6 gap-y-1.5 list-disc pl-5 text-sm text-[#202122]`}>
+            <ul className={`grid ${colGridClass} gap-x-6 gap-y-1.5 list-disc pl-5 text-sm text-[var(--wiki-text)]`}>
               {model.items.map((item, cIdx) => (
                 <li key={cIdx}>{renderInlineTokens(parseInlineTokens(item))}</li>
               ))}
@@ -982,28 +989,28 @@ export function WikiRenderer({
           <section
             key={key}
             aria-label={model.title || 'Cronologia'}
-            className="my-4 border border-[#A2A9B1] bg-white"
+            className="my-4 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)]"
           >
             {model.title && (
-              <div className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] border-b border-[#A2A9B1]">
+              <div className="bg-[var(--wiki-surface-hover)] px-3.5 py-2 text-xs font-semibold text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)]">
                 {model.title}
               </div>
             )}
-            <ol className="divide-y divide-[#EAECF0]">
+            <ol className="divide-y divide-[var(--wiki-border)]">
               {model.items.map((item, tIdx) => (
                 <li
                   key={tIdx}
                   className="grid grid-cols-1 sm:grid-cols-5 gap-2 px-3.5 py-2.5 text-sm"
                 >
-                  <div className="sm:col-span-1 font-mono text-xs font-semibold text-[#3366CC] tabular-nums">
+                  <div className="sm:col-span-1 font-mono text-xs font-semibold text-[var(--wiki-accent)] tabular-nums">
                     {item.date}
                   </div>
                   <div className="sm:col-span-4 space-y-0.5">
-                    <div className="font-medium text-[#202122] leading-snug">
+                    <div className="font-medium text-[var(--wiki-text)] leading-snug">
                       {renderInlineTokens(parseInlineTokens(item.title))}
                     </div>
                     {item.description && (
-                      <p className="text-xs text-[#54595D] leading-relaxed">
+                      <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
                         {renderInlineTokens(parseInlineTokens(item.description))}
                       </p>
                     )}
@@ -1019,23 +1026,23 @@ export function WikiRenderer({
           <section
             key={key}
             aria-label={model.title || 'Glossário'}
-            className="my-4 border border-[#A2A9B1] bg-white"
+            className="my-4 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)]"
           >
             {model.title && (
-              <div className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] border-b border-[#A2A9B1]">
+              <div className="bg-[var(--wiki-surface-hover)] px-3.5 py-2 text-xs font-semibold text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)]">
                 {model.title}
               </div>
             )}
-            <dl className="divide-y divide-[#EAECF0]">
+            <dl className="divide-y divide-[var(--wiki-border)]">
               {model.items.map((item, gIdx) => (
                 <div
                   key={gIdx}
                   className="grid grid-cols-1 sm:grid-cols-4 gap-2 px-3.5 py-2.5 text-sm"
                 >
-                  <dt className="sm:col-span-1 font-semibold text-[#202122] break-words">
+                  <dt className="sm:col-span-1 font-semibold text-[var(--wiki-text)] break-words">
                     {renderInlineTokens(parseInlineTokens(item.term))}
                   </dt>
-                  <dd className="sm:col-span-3 text-[#202122] text-xs sm:text-sm leading-relaxed">
+                  <dd className="sm:col-span-3 text-[var(--wiki-text)] text-xs sm:text-sm leading-relaxed">
                     {renderInlineTokens(parseInlineTokens(item.definition))}
                   </dd>
                 </div>
@@ -1050,10 +1057,10 @@ export function WikiRenderer({
           <nav
             key={key}
             aria-label={model.title || (isEn ? 'Portals' : 'Portais')}
-            className="my-4 border border-[#EAECF0] bg-[#F8F9FA] px-3.5 py-2.5 text-xs text-[#54595D] flex flex-wrap items-center gap-x-2 gap-y-1"
+            className="my-4 border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3.5 py-2.5 text-xs text-[var(--wiki-text-muted)] flex flex-wrap items-center gap-x-2 gap-y-1"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#3366CC] shrink-0" aria-hidden="true" />
-            <span className="font-semibold text-[#202122]">
+            <BookOpen className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
+            <span className="font-semibold text-[var(--wiki-text)]">
               {model.title || (isEn ? 'Related portals:' : 'Portais relacionados:')}
             </span>
             {model.portals.map((portalName, pIdx) => (
@@ -1074,7 +1081,7 @@ export function WikiRenderer({
           <p
             key={key}
             title={model.title}
-            className="text-xs italic text-[#3366CC]"
+            className="text-xs italic text-[var(--wiki-accent)]"
           >
             [{model.label}]
           </p>
@@ -1083,7 +1090,7 @@ export function WikiRenderer({
       case 'inline-code':
         return (
           <p key={key} className="my-2">
-            <code className="font-mono text-xs bg-[#F8F9FA] border border-[#EAECF0] px-2 py-1 text-[#202122]">
+            <code className="font-mono text-xs bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-2 py-1 text-[var(--wiki-text)]">
               {model.text}
             </code>
           </p>
@@ -1094,21 +1101,21 @@ export function WikiRenderer({
           <aside
             key={key}
             aria-label={model.title || 'Legenda'}
-            className="my-4 border border-[#A2A9B1] bg-white max-w-md"
+            className="my-4 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] max-w-md"
           >
             {model.title && (
-              <div className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] border-b border-[#A2A9B1]">
+              <div className="bg-[var(--wiki-surface-hover)] px-3.5 py-2 text-xs font-semibold text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)]">
                 {model.title}
               </div>
             )}
-            <ul className="divide-y divide-[#EAECF0] px-3.5 py-1.5">
+            <ul className="divide-y divide-[var(--wiki-border)] px-3.5 py-1.5">
               {model.items.map((item, lIdx) => (
                 <li
                   key={lIdx}
-                  className="flex items-center gap-2.5 py-1.5 text-xs text-[#202122]"
+                  className="flex items-center gap-2.5 py-1.5 text-xs text-[var(--wiki-text)]"
                 >
                   <span
-                    className={`w-3.5 h-3.5 shrink-0 border border-[#54595D]/40 ${item.colorClass}`}
+                    className={`w-3.5 h-3.5 shrink-0 border border-[var(--wiki-border-strong)] ${item.colorClass}`}
                     aria-hidden="true"
                   />
                   <span>{renderInlineTokens(parseInlineTokens(item.label))}</span>
@@ -1123,31 +1130,31 @@ export function WikiRenderer({
           <section
             key={key}
             aria-label={model.title || 'Tabela comparativa'}
-            className="my-4 border border-[#A2A9B1] bg-white overflow-x-auto"
+            className="my-4 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] overflow-x-auto"
           >
             {model.title && (
-              <div className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] border-b border-[#A2A9B1]">
+              <div className="bg-[var(--wiki-surface-hover)] px-3.5 py-2 text-xs font-semibold text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)]">
                 {model.title}
               </div>
             )}
             <table className="w-full border-collapse text-xs sm:text-sm">
               <thead>
-                <tr className="bg-[#F8F9FA] border-b border-[#A2A9B1] text-left">
-                  <th className="px-3.5 py-2 font-semibold text-[#202122] w-1/2 border-r border-[#EAECF0]">
+                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] text-left">
+                  <th className="px-3.5 py-2 font-semibold text-[var(--wiki-text)] w-1/2 border-r border-[var(--wiki-border)]">
                     {model.leftHeader}
                   </th>
-                  <th className="px-3.5 py-2 font-semibold text-[#202122] w-1/2">
+                  <th className="px-3.5 py-2 font-semibold text-[var(--wiki-text)] w-1/2">
                     {model.rightHeader}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0]">
+              <tbody className="divide-y divide-[var(--wiki-border)]">
                 {model.rows.map((row, cIdx) => (
                   <tr key={cIdx}>
-                    <td className="px-3.5 py-2 text-[#202122] align-top border-r border-[#EAECF0]">
+                    <td className="px-3.5 py-2 text-[var(--wiki-text)] align-top border-r border-[var(--wiki-border)]">
                       {renderInlineTokens(parseInlineTokens(row.left))}
                     </td>
-                    <td className="px-3.5 py-2 text-[#202122] align-top">
+                    <td className="px-3.5 py-2 text-[var(--wiki-text)] align-top">
                       {renderInlineTokens(parseInlineTokens(row.right))}
                     </td>
                   </tr>
@@ -1162,11 +1169,11 @@ export function WikiRenderer({
 
       case 'collapse':
         return (
-          <details key={key} className="my-4 border border-[#A2A9B1] bg-white">
-            <summary className="bg-[#EAECF0] px-3.5 py-2 text-xs font-semibold text-[#202122] cursor-pointer select-none">
+          <details key={key} className="my-4 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)]">
+            <summary className="bg-[var(--wiki-surface-hover)] px-3.5 py-2 text-xs font-semibold text-[var(--wiki-text)] cursor-pointer select-none">
               {model.title}
             </summary>
-            <div className="px-4 py-3 text-sm text-[#202122] leading-relaxed border-t border-[#EAECF0]">
+            <div className="px-4 py-3 text-sm text-[var(--wiki-text)] leading-relaxed border-t border-[var(--wiki-border)]">
               {renderInlineTokens(parseInlineTokens(model.content))}
             </div>
           </details>
@@ -1177,16 +1184,16 @@ export function WikiRenderer({
           <aside
             key={key}
             aria-label={model.title}
-            className="my-4 border border-[#A2A9B1] bg-[#F8F9FA] text-xs"
+            className="my-4 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-xs"
           >
-            <div className="bg-[#EAECF0] px-3.5 py-1.5 font-semibold text-[#202122] border-b border-[#A2A9B1]">
+            <div className="bg-[var(--wiki-surface-hover)] px-3.5 py-1.5 font-semibold text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)]">
               {model.title}
             </div>
             <dl className="flex flex-wrap gap-x-5 gap-y-1.5 px-3.5 py-2 tabular-nums font-mono">
               {model.entries.map((entry, aIdx) => (
                 <div key={aIdx} className="flex items-center gap-1.5">
-                  <dt className="font-semibold text-[#54595D]">{entry.label}:</dt>
-                  <dd className="text-[#202122]">{entry.value}</dd>
+                  <dt className="font-semibold text-[var(--wiki-text-muted)]">{entry.label}:</dt>
+                  <dd className="text-[var(--wiki-text)]">{entry.value}</dd>
                 </div>
               ))}
             </dl>
@@ -1195,8 +1202,8 @@ export function WikiRenderer({
 
       case 'lang-span':
         return (
-          <p key={key} lang={model.langCode} className="italic text-[#202122]">
-            <span className="not-italic text-xs font-mono text-[#54595D] mr-1.5">
+          <p key={key} lang={model.langCode} className="italic text-[var(--wiki-text)]">
+            <span className="not-italic text-xs font-mono text-[var(--wiki-text-muted)] mr-1.5">
               [{model.langCode}]
             </span>
             {model.text}
@@ -1207,7 +1214,7 @@ export function WikiRenderer({
         return (
           <p
             key={key}
-            className="font-mono text-xs text-[#202122] bg-[#F8F9FA] border border-[#EAECF0] inline-block px-2.5 py-1"
+            className="font-mono text-xs text-[var(--wiki-text)] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] inline-block px-2.5 py-1"
             title="Alfabeto Fonético Internacional"
           >
             /{model.transcription}/{model.label ? ` (${model.label})` : ''}
@@ -1217,13 +1224,13 @@ export function WikiRenderer({
   };
 
   return (
-    <div className="max-w-3xl text-[#202122] text-[15.5px] leading-[1.7] space-y-4 flow-root">
+    <div className="max-w-3xl text-[var(--wiki-text)] text-[15.5px] leading-[1.7] space-y-4 flow-root">
       {toc.length >= 2 && (
         <nav
           aria-label="Índice do artigo"
-          className="bg-[#F8F9FA] border border-[#EAECF0] p-4 max-w-sm my-5"
+          className="bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] p-4 max-w-sm my-5"
         >
-          <p className="text-xs font-semibold text-[#202122] mb-2">Índice</p>
+          <p className="text-xs font-semibold text-[var(--wiki-text)] mb-2">Índice</p>
           <ol className="space-y-1 text-sm tabular-nums">
             {toc.map((entry, idx) => (
               <li
@@ -1232,9 +1239,9 @@ export function WikiRenderer({
               >
                 <a
                   href={`#${entry.id}`}
-                  className="text-[#3366CC] hover:underline"
+                  className="text-[var(--wiki-accent)] hover:underline"
                 >
-                  <span className="text-[#54595D] mr-1.5">{idx + 1}.</span>
+                  <span className="text-[var(--wiki-text-muted)] mr-1.5">{idx + 1}.</span>
                   {entry.text}
                 </a>
               </li>
@@ -1253,7 +1260,7 @@ export function WikiRenderer({
                 <h2
                   key={index}
                   id={block.id}
-                  className={`font-serif text-[1.45rem] font-normal text-[#202122] border-b border-[#EAECF0] pb-1 pt-4 ${getAlignClass(block.align, false)}`}
+                  className={`font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1 pt-4 ${getAlignClass(block.align, false)}`}
                 >
                   {block.text}
                 </h2>
@@ -1263,7 +1270,7 @@ export function WikiRenderer({
               <h3
                 key={index}
                 id={block.id}
-                className={`font-sans text-[1.1rem] font-semibold text-[#202122] pt-2 ${getAlignClass(block.align, false)}`}
+                className={`font-sans text-[1.1rem] font-semibold text-[var(--wiki-text)] pt-2 ${getAlignClass(block.align, false)}`}
               >
                 {block.text}
               </h3>
@@ -1272,7 +1279,7 @@ export function WikiRenderer({
             return (
               <p
                 key={index}
-                className={`text-[#202122] ${getAlignClass(block.align, true)}`}
+                className={`text-[var(--wiki-text)] ${getAlignClass(block.align, true)}`}
               >
                 {renderInlineTokens(block.tokens)}
               </p>
@@ -1281,7 +1288,7 @@ export function WikiRenderer({
             return (
               <blockquote
                 key={index}
-                className={`bg-[#F8F9FA] border border-[#EAECF0] px-5 py-3.5 text-[#54595D] italic ${getAlignClass(block.align, true)}`}
+                className={`bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-5 py-3.5 text-[var(--wiki-text-muted)] italic ${getAlignClass(block.align, true)}`}
               >
                 {renderInlineTokens(block.tokens)}
               </blockquote>
@@ -1290,7 +1297,7 @@ export function WikiRenderer({
             return (
               <ul
                 key={index}
-                className={`list-disc pl-6 space-y-1.5 text-[#202122] ${getAlignClass(block.align, true)}`}
+                className={`list-disc pl-6 space-y-1.5 text-[var(--wiki-text)] ${getAlignClass(block.align, true)}`}
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={itemIdx}>{renderInlineTokens(item)}</li>
@@ -1301,7 +1308,7 @@ export function WikiRenderer({
             return (
               <ol
                 key={index}
-                className={`list-decimal pl-6 space-y-1.5 text-[#202122] tabular-nums ${getAlignClass(block.align, true)}`}
+                className={`list-decimal pl-6 space-y-1.5 text-[var(--wiki-text)] tabular-nums ${getAlignClass(block.align, true)}`}
               >
                 {block.items.map((item, itemIdx) => (
                   <li key={itemIdx}>{renderInlineTokens(item)}</li>
@@ -1321,14 +1328,14 @@ export function WikiRenderer({
             return (
               <pre
                 key={index}
-                className="font-mono text-xs bg-[#F8F9FA] border border-[#EAECF0] p-4 overflow-x-auto leading-relaxed text-[#202122]"
+                className="font-mono text-xs bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] p-4 overflow-x-auto leading-relaxed text-[var(--wiki-text)]"
               >
                 <code>{block.code}</code>
               </pre>
             );
           case 'hr':
             return (
-              <hr key={index} className="border-0 border-t border-[#EAECF0] my-6" />
+              <hr key={index} className="border-0 border-t border-[var(--wiki-border)] my-6" />
             );
         }
       })}
@@ -1336,26 +1343,26 @@ export function WikiRenderer({
       {categoriesEnabled && (categories.length > 0 || onQuickAddCategory) && (
         <nav
           aria-label={categoriesLabel}
-          className="mt-8 clear-both border border-[#EAECF0] bg-[#F8F9FA] px-4 py-3 text-sm space-y-2.5"
+          className="mt-8 clear-both border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-sm space-y-2.5"
         >
           <div className="flex flex-wrap items-center gap-y-1.5">
-            <span className="font-semibold text-[#202122] mr-2">
+            <span className="font-semibold text-[var(--wiki-text)] mr-2">
               {categoriesLabel}:
             </span>
             {categories.length === 0 ? (
-              <span className="text-xs text-[#54595D] mr-3">—</span>
+              <span className="text-xs text-[var(--wiki-text-muted)] mr-3">—</span>
             ) : (
               categories.map((cat, idx) => (
                 <Fragment key={slugifyWikiTitle(cat)}>
                   {idx > 0 && (
-                    <span aria-hidden="true" className="text-[#A2A9B1] mx-2">
+                    <span aria-hidden="true" className="text-[var(--wiki-border-strong)] mx-2">
                       |
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => onNavigateCategory?.(cat)}
-                    className="text-[#3366CC] hover:text-[#447FF5] hover:underline cursor-pointer"
+                    className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline cursor-pointer"
                   >
                     {cat}
                   </button>
@@ -1366,7 +1373,7 @@ export function WikiRenderer({
               <button
                 type="button"
                 onClick={() => setAddingCat(true)}
-                className="ml-3 text-xs text-[#3366CC] hover:underline whitespace-nowrap cursor-pointer"
+                className="ml-3 text-xs text-[var(--wiki-accent)] hover:underline whitespace-nowrap cursor-pointer"
               >
                 + {addCategoryLabel}
               </button>
@@ -1384,12 +1391,12 @@ export function WikiRenderer({
                 onChange={(e) => setNewCatName(e.target.value)}
                 placeholder={categoryPlaceholder}
                 disabled={savingCat}
-                className="border border-[#A2A9B1] bg-white px-2.5 py-1 text-xs text-[#202122] focus:outline-none focus:border-[#3366CC] min-w-[210px]"
+                className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] min-w-[210px]"
               />
               <button
                 type="submit"
                 disabled={savingCat || !newCatName.trim()}
-                className="px-3 py-1 text-xs font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
+                className="px-3 py-1 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
               >
                 {savingCat ? '...' : addCategoryLabel}
               </button>
@@ -1400,7 +1407,7 @@ export function WikiRenderer({
                   setAddingCat(false);
                   setNewCatName('');
                 }}
-                className="px-2.5 py-1 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+                className="px-2.5 py-1 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap cursor-pointer"
               >
                 ×
               </button>

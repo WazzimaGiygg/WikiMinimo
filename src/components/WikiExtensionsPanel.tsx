@@ -6,6 +6,7 @@ import type {
   WikiExtensionKey,
   WikiExtensionsConfig,
   WikiRoleName,
+  WikiThemeId,
 } from '../types/wiki';
 
 interface WikiExtensionsPanelProps {
@@ -22,6 +23,13 @@ interface ExtensionItemMeta {
   description: string;
   note?: string;
 }
+
+const THEME_OPTIONS: { id: WikiThemeId; label: string }[] = [
+  { id: 'editorial', label: 'Branco Editorial (padrão)' },
+  { id: 'archival', label: 'Papel Arquivístico (creme)' },
+  { id: 'slate', label: 'Ardósia Clássica (cinza frio)' },
+  { id: 'dark', label: 'Noturno / Tinta (escuro)' },
+];
 
 const EXTENSION_ITEMS: ExtensionItemMeta[] = [
   {
@@ -100,6 +108,13 @@ const EXTENSION_ITEMS: ExtensionItemMeta[] = [
       'Ativa os bots automáticos (FonteBot, EsbocoBot, EstiloBot e SegurancaBot) na criação de artigos e a aba "Verificação por Bots" na administração.',
     note: 'Quando desativada, novos artigos não recebem verificação automática nem notificações na discussão do criador.',
   },
+  {
+    key: 'themes',
+    label: 'Temas visuais do Wiki-site',
+    description:
+      'Ativa o seletor de temas na barra lateral (Branco Editorial, Papel Arquivístico, Ardósia Clássica e Noturno) e o tema padrão definido pela equipe.',
+    note: 'Quando desativada, todos os visitantes permanecem no tema Branco Editorial padrão.',
+  },
 ];
 
 const NON_DISABLEABLE_LGPD_ITEMS = [
@@ -130,6 +145,13 @@ const NON_DISABLEABLE_LGPD_ITEMS = [
   },
 ];
 
+function normalizeDraftTheme(val: unknown): WikiThemeId {
+  if (val === 'archival' || val === 'slate' || val === 'dark') {
+    return val;
+  }
+  return 'editorial';
+}
+
 export function WikiExtensionsPanel({
   user,
   userRole,
@@ -150,7 +172,11 @@ export function WikiExtensionsPanel({
     searchBox: extensionsConfig.searchBox,
     templates: extensionsConfig.templates,
     botVerification: extensionsConfig.botVerification,
+    themes: extensionsConfig.themes,
   });
+  const [defaultTheme, setDefaultTheme] = useState<WikiThemeId>(
+    normalizeDraftTheme(extensionsConfig.defaultTheme)
+  );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -167,7 +193,9 @@ export function WikiExtensionsPanel({
       searchBox: extensionsConfig.searchBox,
       templates: extensionsConfig.templates,
       botVerification: extensionsConfig.botVerification,
+      themes: extensionsConfig.themes,
     });
+    setDefaultTheme(normalizeDraftTheme(extensionsConfig.defaultTheme));
   }, [extensionsConfig]);
 
   const activeCount = EXTENSION_ITEMS.filter((item) => draft[item.key]).length;
@@ -193,6 +221,7 @@ export function WikiExtensionsPanel({
       searchBox: true,
       templates: true,
       botVerification: true,
+      themes: true,
     });
   };
 
@@ -201,7 +230,7 @@ export function WikiExtensionsPanel({
     onError('');
     setSaving(true);
     try {
-      await saveWikiExtensions(user, userRole, draft);
+      await saveWikiExtensions(user, userRole, draft, defaultTheme);
       onNotify(
         'Extensões do MinimoWiki atualizadas. Todos os visitantes passam a carregar a nova configuração imediatamente.'
       );
@@ -218,15 +247,15 @@ export function WikiExtensionsPanel({
 
   return (
     <div className="space-y-8">
-      <div className="border border-[#A2A9B1] bg-[#F8F9FA] px-4 py-3 text-xs text-[#202122] space-y-1">
+      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-xs text-[var(--wiki-text)] space-y-1">
         <p className="font-semibold">
           Sistema de Extensões Carregadas na Entrada do Site
         </p>
-        <p className="text-[#54595D] leading-relaxed">
+        <p className="text-[var(--wiki-text-muted)] leading-relaxed">
           As extensões abaixo são carregadas automaticamente assim que qualquer usuário acessa o MinimoWiki. O acesso ao site só é liberado após o carregamento deste módulo. Burocratas e administradores podem ativar ou desativar extensões em tempo real.
         </p>
         {extensionsConfig.updatedByName && (
-          <p className="text-[#54595D] pt-1 tabular-nums">
+          <p className="text-[var(--wiki-text-muted)] pt-1 tabular-nums">
             Última alteração por <strong>{extensionsConfig.updatedByName}</strong>
             {extensionsConfig.updatedAt
               ? ` em ${extensionsConfig.updatedAt.toDate().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`
@@ -237,26 +266,26 @@ export function WikiExtensionsPanel({
       </div>
 
       <form onSubmit={(e) => void handleSave(e)} className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--wiki-border)] pb-2">
           <div>
-            <h2 className="font-serif text-[1.45rem] font-normal text-[#202122]">
+            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
               Extensões configuráveis ({activeCount}/{EXTENSION_ITEMS.length}{' '}
               ativas)
             </h2>
-            <p className="text-xs text-[#54595D] mt-0.5">
+            <p className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
               Marque ou desmarque as extensões desejadas e clique em "Salvar extensões".
             </p>
           </div>
           <button
             type="button"
             onClick={handleEnableAll}
-            className="px-3 py-1.5 text-xs font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap cursor-pointer"
           >
             Ativar todas
           </button>
         </div>
 
-        <div className="border border-[#EAECF0] bg-white divide-y divide-[#EAECF0]">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] divide-y divide-[var(--wiki-border)]">
           {EXTENSION_ITEMS.map((item) => {
             const isEnabled = draft[item.key];
             const inputId = `ext-toggle-${item.key}`;
@@ -264,26 +293,28 @@ export function WikiExtensionsPanel({
               <label
                 key={item.key}
                 htmlFor={inputId}
-                className="flex items-start justify-between gap-4 px-4 py-3.5 hover:bg-[#F8F9FA]/70 cursor-pointer"
+                className="flex items-start justify-between gap-4 px-4 py-3.5 hover:bg-[var(--wiki-surface-alt)] cursor-pointer"
               >
                 <div className="space-y-1 max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-[#202122]">
+                    <span className="text-sm font-medium text-[var(--wiki-text)]">
                       {item.label}
                     </span>
                     <span
                       className={`text-xs font-medium ${
-                        isEnabled ? 'text-[#14532D]' : 'text-[#BA0000]'
+                        isEnabled
+                          ? 'text-[var(--wiki-success-text)]'
+                          : 'text-[var(--wiki-red-link)]'
                       }`}
                     >
                       {isEnabled ? 'Ativa' : 'Desativada'}
                     </span>
                   </div>
-                  <p className="text-xs text-[#54595D] leading-relaxed">
+                  <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
                     {item.description}
                   </p>
                   {item.note && (
-                    <p className="text-[11px] text-[#3366CC]">{item.note}</p>
+                    <p className="text-[11px] text-[var(--wiki-accent)]">{item.note}</p>
                   )}
                 </div>
 
@@ -292,18 +323,45 @@ export function WikiExtensionsPanel({
                   type="checkbox"
                   checked={isEnabled}
                   onChange={() => handleToggle(item.key)}
-                  className="mt-1 h-4 w-4 accent-[#3366CC] shrink-0 cursor-pointer"
+                  className="mt-1 h-4 w-4 accent-[var(--wiki-accent)] shrink-0 cursor-pointer"
                 />
               </label>
             );
           })}
         </div>
 
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <label
+              htmlFor="ext-default-theme"
+              className="block text-sm font-medium text-[var(--wiki-text)]"
+            >
+              Tema padrão do Wiki-site
+            </label>
+            <p className="text-xs text-[var(--wiki-text-muted)]">
+              Aplicado automaticamente aos visitantes que ainda não escolheram um tema próprio (quando a extensão de temas estiver ativa).
+            </p>
+          </div>
+          <select
+            id="ext-default-theme"
+            value={defaultTheme}
+            disabled={!draft.themes}
+            onChange={(e) => setDefaultTheme(normalizeDraftTheme(e.target.value))}
+            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] px-3 py-1.5 text-sm disabled:opacity-50 focus:outline-none focus:border-[var(--wiki-accent)]"
+          >
+            {THEME_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="flex items-center gap-3">
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {saving ? 'Salvando extensões...' : 'Salvar extensões'}
           </button>
@@ -311,16 +369,16 @@ export function WikiExtensionsPanel({
       </form>
 
       <section className="space-y-3">
-        <div className="border-b border-[#EAECF0] pb-1">
-          <h2 className="font-serif text-[1.35rem] font-normal text-[#202122]">
+        <div className="border-b border-[var(--wiki-border)] pb-1">
+          <h2 className="font-serif text-[1.35rem] font-normal text-[var(--wiki-text)]">
             Recursos obrigatórios de privacidade e LGPD (não desativáveis)
           </h2>
-          <p className="text-xs text-[#54595D] mt-0.5">
+          <p className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
             Em conformidade com a LGPD, o Marco Civil da Internet e o RGPD europeu, os recursos abaixo permanecem permanentemente ativos para todos os usuários.
           </p>
         </div>
 
-        <div className="border border-[#EAECF0] bg-[#F8F9FA] divide-y divide-[#EAECF0]">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] divide-y divide-[var(--wiki-border)]">
           {NON_DISABLEABLE_LGPD_ITEMS.map((item) => (
             <div
               key={item.id}
@@ -329,17 +387,17 @@ export function WikiExtensionsPanel({
               <div className="space-y-1 max-w-2xl">
                 <div className="flex items-center gap-2">
                   <Lock
-                    className="w-3.5 h-3.5 text-[#54595D] shrink-0"
+                    className="w-3.5 h-3.5 text-[var(--wiki-text-muted)] shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="text-sm font-medium text-[#202122]">
+                  <span className="text-sm font-medium text-[var(--wiki-text)]">
                     {item.label}
                   </span>
-                  <span className="text-xs text-[#14532D] font-medium">
+                  <span className="text-xs text-[var(--wiki-success-text)] font-medium">
                     Sempre ativa
                   </span>
                 </div>
-                <p className="text-xs text-[#54595D] leading-relaxed">
+                <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
                   {item.description}
                 </p>
               </div>
@@ -348,7 +406,7 @@ export function WikiExtensionsPanel({
                 checked
                 disabled
                 aria-label={`${item.label} (obrigatório pela LGPD)`}
-                className="mt-1 h-4 w-4 accent-[#3366CC] shrink-0 opacity-60 cursor-not-allowed"
+                className="mt-1 h-4 w-4 accent-[var(--wiki-accent)] shrink-0 opacity-60 cursor-not-allowed"
               />
             </div>
           ))}

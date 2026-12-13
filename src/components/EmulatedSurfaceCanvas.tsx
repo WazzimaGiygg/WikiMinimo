@@ -1,24 +1,69 @@
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { hasServerApiRuntime } from '../lib/archiveGuard';
+import type { WikiThemeId } from '../types/wiki';
 
 export type EmulatedSurfaceVariant = 'entry' | 'portal';
 
 interface EmulatedSurfaceCanvasProps {
   variant: EmulatedSurfaceVariant;
   lang: string;
+  theme?: WikiThemeId;
   retryLabel?: string;
   className?: string;
 }
 
-const PAPER_RGB: readonly [number, number, number] = [248, 249, 250];
+type RgbTriplet = readonly [number, number, number];
 
-const PALETTE_RGB: readonly (readonly [number, number, number])[] = [
-  [32, 33, 34],    // 0: #202122
-  [84, 89, 93],    // 1: #54595D
-  [51, 102, 204],  // 2: #3366CC
-  [216, 221, 227], // 3: #D8DDE3
-];
+interface SurfaceThemeColors {
+  paper: RgbTriplet;
+  palette: readonly RgbTriplet[];
+}
+
+const THEME_SURFACE_COLORS: Record<WikiThemeId, SurfaceThemeColors> = {
+  editorial: {
+    paper: [248, 249, 250],
+    palette: [
+      [32, 33, 34],
+      [84, 89, 93],
+      [51, 102, 204],
+      [216, 221, 227],
+    ],
+  },
+  archival: {
+    paper: [244, 239, 230],
+    palette: [
+      [28, 25, 23],
+      [87, 83, 78],
+      [30, 58, 138],
+      [214, 204, 185],
+    ],
+  },
+  slate: {
+    paper: [237, 241, 245],
+    palette: [
+      [31, 41, 55],
+      [75, 85, 99],
+      [37, 87, 167],
+      [203, 213, 225],
+    ],
+  },
+  dark: {
+    paper: [30, 34, 41],
+    palette: [
+      [230, 232, 235],
+      [168, 176, 186],
+      [115, 163, 255],
+      [68, 76, 92],
+    ],
+  },
+};
+
+interface DecodedSurfaceData {
+  width: number;
+  height: number;
+  pixels: Uint8Array;
+}
 
 const lockedNodes = new WeakSet<object>();
 
@@ -78,11 +123,8 @@ function lockCanvasCaptureSurface(
   }
 }
 
-function decodeAndBlitSurface(
-  payload: ArrayBuffer,
-  canvas: HTMLCanvasElement
-): boolean {
-  if (payload.byteLength < 16) return false;
+function decodeSurfacePayload(payload: ArrayBuffer): DecodedSurfaceData | null {
+  if (payload.byteLength < 16) return null;
   const view = new DataView(payload);
   const raw = new Uint8Array(payload);
 
@@ -93,13 +135,13 @@ function decodeAndBlitSurface(
     raw[2] !== 0x45 ||
     raw[3] !== 0x4d
   ) {
-    return false;
+    return null;
   }
 
   const width = view.getUint16(4, true);
   const height = view.getUint16(6, true);
   if (width <= 0 || width > 2048 || height <= 0 || height > 4096) {
-    return false;
+    return null;
   }
 
   const seed = raw.subarray(8, 16);
@@ -140,18 +182,29 @@ function decodeAndBlitSurface(
     }
   }
 
+  return { width, height, pixels };
+}
+
+function blitSurface(
+  surface: DecodedSurfaceData,
+  canvas: HTMLCanvasElement,
+  theme: WikiThemeId
+): boolean {
   const ctx = canvas.getContext('2d', { willReadFrequently: false });
   if (!ctx) return false;
 
+  const { width, height, pixels } = surface;
+  const totalPixels = width * height;
   canvas.width = width;
   canvas.height = height;
 
   const imgData = ctx.createImageData(width, height);
   const rgba = imgData.data;
 
-  const bgR = PAPER_RGB[0];
-  const bgG = PAPER_RGB[1];
-  const bgB = PAPER_RGB[2];
+  const colors = THEME_SURFACE_COLORS[theme] ?? THEME_SURFACE_COLORS.editorial;
+  const bgR = colors.paper[0];
+  const bgG = colors.paper[1];
+  const bgB = colors.paper[2];
 
   for (let i = 0; i < totalPixels; i += 1) {
     const b = pixels[i];
@@ -166,7 +219,7 @@ function decodeAndBlitSurface(
       continue;
     }
 
-    const pal = PALETTE_RGB[(b >> 6) & 0x03];
+    const pal = colors.palette[(b >> 6) & 0x03];
     const alpha = cov63 / 63;
     rgba[off] = Math.round(bgR + (pal[0] - bgR) * alpha);
     rgba[off + 1] = Math.round(bgG + (pal[1] - bgG) * alpha);
@@ -182,11 +235,16 @@ function decodeAndBlitSurface(
 export function EmulatedSurfaceCanvas({
   variant,
   lang,
+  theme = 'editorial',
   retryLabel = 'Recarregar',
   className = '',
 }: EmulatedSurfaceCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const decodedRef = useRef<DecodedSurfaceData | null>(null);
+  const themeRef = useRef<WikiThemeId>(theme);
+  themeRef.current = theme;
+
   const [logicalWidth, setLogicalWidth] = useState<number>(640);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading'
@@ -268,9 +326,15 @@ export function EmulatedSurfaceCanvas({
         const buf = await res.arrayBuffer();
         if (!active || !canvasRef.current) return;
 
-        const ok = decodeAndBlitSurface(buf, canvasRef.current);
-        if (!ok) {
+        const decoded = decodeSurfacePayload(buf);
+        if (!decoded) {
           throw new Error('Surface decode failure');
+        }
+        decodedRef.current = decoded;
+
+        const ok = blitSurface(decoded, canvasRef.current, themeRef.current);
+        if (!ok) {
+          throw new Error('Surface blit failure');
         }
         setStatus('ready');
       } catch (err) {
@@ -291,6 +355,12 @@ export function EmulatedSurfaceCanvas({
     };
   }, [variant, lang, logicalWidth, reloadNonce]);
 
+  useEffect(() => {
+    if (status === 'ready' && decodedRef.current && canvasRef.current) {
+      blitSurface(decodedRef.current, canvasRef.current, theme);
+    }
+  }, [theme, status]);
+
   return (
     <div
       ref={containerRef}
@@ -298,16 +368,16 @@ export function EmulatedSurfaceCanvas({
       onCopy={(e) => e.preventDefault()}
       onCut={(e) => e.preventDefault()}
       onDragStart={(e) => e.preventDefault()}
-      className={`border border-[#EAECF0] bg-[#F8F9FA] select-none overflow-hidden ${className}`}
+      className={`border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] select-none overflow-hidden ${className}`}
     >
       {status === 'loading' && (
         <div className="p-6 sm:p-8 space-y-3" aria-hidden="true">
-          <div className="h-5 w-64 bg-[#EAECF0] animate-pulse" />
-          <div className="h-3 w-48 bg-[#EAECF0]/80 animate-pulse" />
-          <div className="h-px w-full bg-[#EAECF0] my-4" />
-          <div className="h-3.5 w-full bg-[#EAECF0]/70 animate-pulse" />
-          <div className="h-3.5 w-11/12 bg-[#EAECF0]/70 animate-pulse" />
-          <div className="h-3.5 w-4/5 bg-[#EAECF0]/70 animate-pulse" />
+          <div className="h-5 w-64 bg-[var(--wiki-surface-hover)] animate-pulse" />
+          <div className="h-3 w-48 bg-[var(--wiki-surface-hover)] animate-pulse" />
+          <div className="h-px w-full bg-[var(--wiki-border)] my-4" />
+          <div className="h-3.5 w-full bg-[var(--wiki-surface-hover)] animate-pulse" />
+          <div className="h-3.5 w-11/12 bg-[var(--wiki-surface-hover)] animate-pulse" />
+          <div className="h-3.5 w-4/5 bg-[var(--wiki-surface-hover)] animate-pulse" />
         </div>
       )}
 
@@ -327,7 +397,7 @@ export function EmulatedSurfaceCanvas({
           <button
             type="button"
             onClick={() => setReloadNonce((n) => n + 1)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0]/40 cursor-pointer"
+            className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{retryLabel}</span>

@@ -59,12 +59,12 @@ export function WikiPrivacyNoticeBanner({
     <aside
       role="region"
       aria-label={msg.cookiePreferencesLink}
-      className="border-t border-[#A2A9B1] bg-[#F8F9FA] px-6 lg:px-10 py-3.5"
+      className="border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-6 lg:px-10 py-3.5"
     >
       <div className="max-w-[1440px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-start gap-2.5 text-xs text-[#202122] leading-relaxed max-w-4xl">
+        <div className="flex items-start gap-2.5 text-xs text-[var(--wiki-text)] leading-relaxed max-w-4xl">
           <ShieldCheck
-            className="w-4 h-4 shrink-0 text-[#3366CC] mt-0.5"
+            className="w-4 h-4 shrink-0 text-[var(--wiki-accent)] mt-0.5"
             aria-hidden="true"
           />
           <p className="text-justify">{msg.cookieBannerText}</p>
@@ -74,14 +74,14 @@ export function WikiPrivacyNoticeBanner({
           <button
             type="button"
             onClick={() => onOpenLegal('privacy')}
-            className="px-3 py-1.5 text-xs font-medium border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors whitespace-nowrap cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap cursor-pointer"
           >
             {msg.cookieConfigureBtn}
           </button>
           <button
             type="button"
             onClick={onAcceptEssential}
-            className="px-3 py-1.5 text-xs font-medium border border-[#3366CC] bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors whitespace-nowrap cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium border border-[var(--wiki-accent-btn)] bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap cursor-pointer"
           >
             {msg.cookieAcceptEssential}
           </button>
@@ -125,15 +125,15 @@ export function WikiLegalModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="minimowiki-legal-title"
-      className="fixed inset-0 z-50 bg-[#202122]/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[var(--wiki-overlay)] flex items-center justify-center p-4"
     >
-      <div className="bg-white border border-[#A2A9B1] w-full max-w-3xl max-h-[88vh] flex flex-col">
-        <header className="border-b border-[#EAECF0] px-6 py-4 flex items-center justify-between gap-4 bg-[#F8F9FA]">
+      <div className="bg-[var(--wiki-surface)] border border-[var(--wiki-border-strong)] w-full max-w-3xl max-h-[88vh] flex flex-col">
+        <header className="border-b border-[var(--wiki-border)] px-6 py-4 flex items-center justify-between gap-4 bg-[var(--wiki-surface-alt)]">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-[#3366CC] shrink-0" aria-hidden="true" />
+            <ShieldCheck className="w-5 h-5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
             <h2
               id="minimowiki-legal-title"
-              className="font-serif text-xl font-normal text-[#202122]"
+              className="font-serif text-xl font-normal text-[var(--wiki-text)]"
             >
               {isPortuguese
                 ? 'Conformidade Legal, Privacidade e Dados (LGPD · Marco Civil · RGPD/UE)'
@@ -144,13 +144,13 @@ export function WikiLegalModal({
             type="button"
             onClick={onClose}
             aria-label={msg.close}
-            className="p-1.5 text-[#54595D] hover:text-[#202122] hover:bg-[#EAECF0] transition-colors cursor-pointer"
+            className="p-1.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </header>
 
-        <div className="border-b border-[#EAECF0] px-6 flex flex-wrap items-center gap-6 text-sm bg-white">
+        <div className="border-b border-[var(--wiki-border)] px-6 flex flex-wrap items-center gap-6 text-sm bg-[var(--wiki-surface)]">
           <button
             type="button"
             onClick={() => {
@@ -159,8 +159,8 @@ export function WikiLegalModal({
             }}
             className={`py-2.5 border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'privacy'
-                ? 'border-[#3366CC] font-medium text-[#202122]'
-                : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                ? 'border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)]'
             }`}
           >
             {msg.privacyPolicyLink}
@@ -173,8 +173,8 @@ export function WikiLegalModal({
             }}
             className={`py-2.5 border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'terms'
-                ? 'border-[#3366CC] font-medium text-[#202122]'
-                : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                ? 'border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)]'
             }`}
           >
             {msg.termsMarcoCivilLink}
@@ -187,19 +187,19 @@ export function WikiLegalModal({
             }}
             className={`py-2.5 border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'cookies'
-                ? 'border-[#3366CC] font-medium text-[#202122]'
-                : 'border-transparent text-[#3366CC] hover:border-[#A2A9B1]'
+                ? 'border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)]'
             }`}
           >
             {msg.cookiePreferencesLink}
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-5 text-sm text-[#202122] leading-relaxed text-justify">
+        <div className="p-6 overflow-y-auto space-y-5 text-sm text-[var(--wiki-text)] leading-relaxed text-justify">
           {activeTab === 'privacy' && (
             <>
               <section className="space-y-2">
-                <h3 className="font-serif text-lg font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+                <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
                   {isPortuguese
                     ? '1. Controlador e Escopo (LGPD e RGPD Europeu)'
                     : '1. Data Controller & Scope (EU GDPR & Brazilian LGPD)'}
@@ -212,7 +212,7 @@ export function WikiLegalModal({
               </section>
 
               <section className="space-y-2">
-                <h3 className="font-serif text-lg font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+                <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
                   {isPortuguese
                     ? '2. Dados Coletados e Minimização (Art. 5º GDPR / Art. 6º LGPD)'
                     : '2. Data Collected & Minimization'}
@@ -252,7 +252,7 @@ export function WikiLegalModal({
               </section>
 
               <section className="space-y-2">
-                <h3 className="font-serif text-lg font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+                <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
                   {isPortuguese
                     ? '3. Bases Legais e Transferência Internacional'
                     : '3. Lawful Bases & International Transfers'}
@@ -265,7 +265,7 @@ export function WikiLegalModal({
               </section>
 
               <section className="space-y-2">
-                <h3 className="font-serif text-lg font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+                <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
                   {isPortuguese
                     ? '4. Direitos do Titular e Canal de Atendimento (DPO / Encarregado)'
                     : '4. Data Subject Rights & DPO Contact'}
@@ -279,7 +279,7 @@ export function WikiLegalModal({
                     target="_blank"
                     rel="noopener noreferrer"
                     referrerPolicy="no-referrer"
-                    className="text-[#3366CC] hover:underline"
+                    className="text-[var(--wiki-accent)] hover:underline"
                   >
                     https://support.wazzimagiygg.com/
                   </a>
@@ -294,7 +294,7 @@ export function WikiLegalModal({
           {activeTab === 'terms' && (
             <>
               <section className="space-y-2">
-                <h3 className="font-serif text-lg font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+                <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
                   {isPortuguese
                     ? '1. Marco Civil da Internet (Lei nº 12.965/2014)'
                     : '1. Brazilian Internet Bill of Rights (Marco Civil — Law No. 12.965/2014)'}
@@ -307,7 +307,7 @@ export function WikiLegalModal({
               </section>
 
               <section className="space-y-2">
-                <h3 className="font-serif text-lg font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+                <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
                   {isPortuguese
                     ? '2. Registros de Aplicação e Histórico Editorial'
                     : '2. Application Logs & Editorial History'}
@@ -320,7 +320,7 @@ export function WikiLegalModal({
               </section>
 
               <section className="space-y-2">
-                <h3 className="font-serif text-lg font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+                <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
                   {isPortuguese
                     ? '3. Responsabilidade de Conteúdo, Links Externos e Remoção (Arts. 19–21 / DSA)'
                     : '3. Content Responsibility, External Media & Notice-and-Takedown'}
@@ -334,7 +334,7 @@ export function WikiLegalModal({
                     target="_blank"
                     rel="noopener noreferrer"
                     referrerPolicy="no-referrer"
-                    className="text-[#3366CC] hover:underline"
+                    className="text-[var(--wiki-accent)] hover:underline"
                   >
                     https://support.wazzimagiygg.com/
                   </a>
@@ -347,7 +347,7 @@ export function WikiLegalModal({
           {activeTab === 'cookies' && (
             <>
               <section className="space-y-2">
-                <h3 className="font-serif text-lg font-normal text-[#202122] border-b border-[#EAECF0] pb-1">
+                <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
                   {isPortuguese
                     ? 'Transparência sobre Cookies e Armazenamento Local (ePrivacy / LGPD / Marco Civil)'
                     : 'Cookies & Local Storage Transparency (EU ePrivacy / LGPD / Marco Civil)'}
@@ -357,10 +357,10 @@ export function WikiLegalModal({
                     ? 'Em respeito à Diretiva ePrivacy da União Europeia, ao RGPD, à LGPD e ao Art. 7º, VIII e IX do Marco Civil da Internet, o MinimoWiki utiliza exclusivamente armazenamento estritamente necessário para funcionamento técnico:'
                     : 'In compliance with the EU ePrivacy Directive, GDPR, LGPD, and Marco Civil Art. 7, MinimoWiki uses strictly necessary technical storage only:'}
                 </p>
-                <div className="border border-[#EAECF0] overflow-x-auto">
+                <div className="border border-[var(--wiki-border)] overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-[#F8F9FA] border-b border-[#EAECF0] text-[#54595D]">
+                      <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-[var(--wiki-text-muted)]">
                         <th className="py-2 px-3">
                           {isPortuguese ? 'Mecanismo' : 'Mechanism'}
                         </th>
@@ -372,7 +372,7 @@ export function WikiLegalModal({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EAECF0]">
+                    <tbody className="divide-y divide-[var(--wiki-border)]">
                       <tr>
                         <td className="py-2 px-3 font-mono">Firebase Auth / IndexedDB</td>
                         <td className="py-2 px-3">
@@ -406,18 +406,29 @@ export function WikiLegalModal({
                           {isPortuguese ? 'Funcional essencial' : 'Essential functional'}
                         </td>
                       </tr>
+                      <tr>
+                        <td className="py-2 px-3 font-mono">minimowiki_theme_v1</td>
+                        <td className="py-2 px-3">
+                          {isPortuguese
+                            ? 'Armazena localmente o tema visual escolhido (Editorial, Arquivístico, Ardósia ou Noturno).'
+                            : 'Stores your chosen local visual theme (Editorial, Archival, Slate, or Dark).'}
+                        </td>
+                        <td className="py-2 px-3">
+                          {isPortuguese ? 'Funcional essencial' : 'Essential functional'}
+                        </td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
-                <p className="text-xs text-[#54595D]">
+                <p className="text-xs text-[var(--wiki-text-muted)]">
                   {isPortuguese
                     ? 'Não há cookies de publicidade, pixels de terceiros ou rastreadores analíticos.'
                     : 'There are zero advertising cookies, third-party pixels, or analytics trackers.'}
                 </p>
               </section>
 
-              <div className="border border-[#EAECF0] bg-[#F8F9FA] p-4 space-y-3">
-                <div className="text-xs text-[#202122]">
+              <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4 space-y-3">
+                <div className="text-xs text-[var(--wiki-text)]">
                   {consentRecord ? (
                     <span>
                       {isPortuguese
@@ -433,7 +444,7 @@ export function WikiLegalModal({
                   )}
                 </div>
                 {savedNotice && (
-                  <p className="text-xs text-[#14532D]">
+                  <p className="text-xs text-[var(--wiki-success-text)]">
                     {isPortuguese
                       ? 'Preferência salva com sucesso.'
                       : 'Preference saved successfully.'}
@@ -443,7 +454,7 @@ export function WikiLegalModal({
                   <button
                     type="button"
                     onClick={handleConfirm}
-                    className="px-3.5 py-1.5 text-xs font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors cursor-pointer"
                   >
                     {msg.cookieAcceptEssential}
                   </button>
@@ -454,7 +465,7 @@ export function WikiLegalModal({
                         setSavedNotice(false);
                         onResetConsent();
                       }}
-                      className="px-3.5 py-1.5 text-xs border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors cursor-pointer"
+                      className="px-3.5 py-1.5 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors cursor-pointer"
                     >
                       {isPortuguese
                         ? 'Exibir aviso novamente'
@@ -467,11 +478,11 @@ export function WikiLegalModal({
           )}
         </div>
 
-        <footer className="border-t border-[#EAECF0] px-6 py-3 bg-[#F8F9FA] flex justify-end">
+        <footer className="border-t border-[var(--wiki-border)] px-6 py-3 bg-[var(--wiki-surface-alt)] flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 text-sm border border-[#A2A9B1] bg-white text-[#202122] hover:bg-[#EAECF0] transition-colors cursor-pointer"
+            className="px-4 py-1.5 text-sm border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors cursor-pointer"
           >
             {msg.close}
           </button>

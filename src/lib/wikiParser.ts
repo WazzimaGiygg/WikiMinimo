@@ -106,8 +106,15 @@ export function resolveWikiLinkPage<T extends { language?: string }>(
 }
 
 function isSafeExternalUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 2048 || /[\u0000-\u001f\u007f\s]/.test(trimmed)) {
+    return false;
+  }
   try {
-    const parsed = new URL(rawUrl.trim());
+    const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) {
+      return false;
+    }
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
   } catch {
     return false;
@@ -118,6 +125,8 @@ function isRestrictedCommUri(rawUrl: string): boolean {
   return PERSONAL_COMM_SCHEME_REGEX.test(rawUrl.trim());
 }
 
+const MAX_INLINE_TOKENS = 5000;
+
 export function parseInlineTokens(line: string): InlineToken[] {
   const tokens: InlineToken[] = [];
   let remaining = line;
@@ -126,6 +135,10 @@ export function parseInlineTokens(line: string): InlineToken[] {
     /(\{\{[^{}]*(?:\{\{[^{}]*\}\}[^{}]*)*\}\}|!\[([^\]]*)\]\(([^)\s]+)\)|\[\[(?:Imagem|Image|Ficheiro|Arquivo|File):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[:(?:Categoria|Category):([^\]|]+?)(?:\|([^\]]*))?\]\]|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|\[((?:https?:\/\/|(?:mailto|tel|sms|smsto|mms|whatsapp|tg|sgnl|signal|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):)[^\s\]]+)(?:\s+([^\]]+))?\]|((?:https?:\/\/|(?:mailto|whatsapp|tg|sgnl|discord|slack|skype|viber|line|facetime|facetime-audio|callto|sip|sips|xmpp|irc|ircs|matrix|msteams|zoommtg|weixin):|(?:tel|sms|smsto|mms):(?=\+?\d))[^\s<>\]"')`]+)|'''([^']+)'''|\*\*([^*]+)\*\*|''([^']+)''|\*([^*]+)\*|`([^`]+)`)/i;
 
   while (remaining.length > 0) {
+    if (tokens.length >= MAX_INLINE_TOKENS) {
+      tokens.push({ type: 'text', value: remaining });
+      break;
+    }
     const match = pattern.exec(remaining);
     if (!match) {
       tokens.push({ type: 'text', value: remaining });
@@ -415,15 +428,23 @@ function countBraceDelta(line: string): number {
   return delta;
 }
 
+function sanitizeWikiControlChars(input: string): string {
+  return input.replace(
+    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200E\u200F\u202A-\u202E\u2066-\u2069]/g,
+    ''
+  );
+}
+
 export function parseWikiContent(
   content: string,
   options: ParseWikiOptions = {}
 ): ParsedWikiDocument {
-  const categories = extractCategories(content);
+  const safeContent = sanitizeWikiControlChars(content);
+  const categories = extractCategories(safeContent);
   const resolvedSource =
     options.templatesEnabled === false
-      ? content
-      : resolveMagicWords(content, options);
+      ? safeContent
+      : resolveMagicWords(safeContent, options);
   const rawLines = resolvedSource.replace(/\r\n/g, '\n').split('\n');
   const lines: string[] = [];
   let inFenced = false;

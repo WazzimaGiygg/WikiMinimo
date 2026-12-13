@@ -310,6 +310,15 @@
           "type": "boolean",
           "description": "Enables automated verification bots on article creation and the bot verification admin panel."
         },
+        "themes": {
+          "type": "boolean",
+          "description": "Enables selectable Wiki-site themes and global default theme preference."
+        },
+        "defaultTheme": {
+          "type": "string",
+          "enum": ["editorial", "archival", "slate", "dark"],
+          "description": "Global default visual theme when themes extension is active."
+        },
         "updatedBy": {
           "type": "string",
           "minLength": 1,

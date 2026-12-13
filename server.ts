@@ -662,6 +662,67 @@ function renderBlockedHtml(reason: string): string {
 </html>`;
 }
 
+interface RateLimitBucket {
+  timestamps: number[];
+}
+
+function createSlidingWindowRateLimiter(options: {
+  windowMs: number;
+  maxRequests: number;
+  message: string;
+}) {
+  const buckets = new Map<string, RateLimitBucket>();
+  let lastPrune = Date.now();
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const now = Date.now();
+    if (buckets.size > 2000 && now - lastPrune > options.windowMs) {
+      lastPrune = now;
+      for (const [key, bucket] of buckets.entries()) {
+        if (
+          bucket.timestamps.length === 0 ||
+          bucket.timestamps[bucket.timestamps.length - 1] < now - options.windowMs
+        ) {
+          buckets.delete(key);
+        }
+      }
+    }
+
+    const clientIp =
+      extractClientIpCandidates(req)[0] ||
+      req.ip ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    let bucket = buckets.get(clientIp);
+    if (!bucket) {
+      bucket = { timestamps: [] };
+      buckets.set(clientIp, bucket);
+    }
+
+    const cutoff = now - options.windowMs;
+    while (bucket.timestamps.length > 0 && bucket.timestamps[0] <= cutoff) {
+      bucket.timestamps.shift();
+    }
+
+    if (bucket.timestamps.length >= options.maxRequests) {
+      const oldest = bucket.timestamps[0] ?? now;
+      const retryAfterSec = Math.max(
+        1,
+        Math.ceil((oldest + options.windowMs - now) / 1000)
+      );
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({
+        error: options.message,
+        retryAfterSeconds: retryAfterSec,
+      });
+      return;
+    }
+
+    bucket.timestamps.push(now);
+    next();
+  };
+}
+
 async function startServer() {
   const app = express();
   const port = Number(process.env.PORT) || 3000;
@@ -724,6 +785,32 @@ async function startServer() {
     res.setHeader('Origin-Agent-Cluster', '?1');
     res.setHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
     res.setHeader('X-WMN-Version', WMN_VERSION);
+    if (isProd || req.secure) {
+      res.setHeader(
+        'Strict-Transport-Security',
+        'max-age=31536000; includeSubDomains'
+      );
+    }
+    const scriptSrc = isProd
+      ? "script-src 'self' https://apis.google.com https://accounts.google.com https://www.gstatic.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://accounts.google.com https://www.gstatic.com";
+    res.setHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        scriptSrc,
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' https: data: blob:",
+        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com wss://*.firebaseio.com" +
+          (isProd ? '' : ' ws: wss:'),
+        "frame-src 'self' https://accounts.google.com https://*.firebaseapp.com",
+        "frame-ancestors *",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; ')
+    );
     next();
   });
 
@@ -749,6 +836,20 @@ async function startServer() {
     }
     next();
   });
+
+  const generalApiLimiter = createSlidingWindowRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 120,
+    message: 'Limite de requisições da API excedido. Aguarde alguns segundos.',
+  });
+  const importApiLimiter = createSlidingWindowRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 25,
+    message:
+      'Limite de importações por minuto atingido. Aguarde antes de tentar novamente.',
+  });
+
+  app.use('/api/', generalApiLimiter);
 
   app.get('/api/network-guard', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -797,7 +898,20 @@ async function startServer() {
     }
   });
 
+  app.use('/api/en-articles', importApiLimiter);
   app.use('/api/en-articles', express.json({ limit: '64kb' }));
+  app.use(
+    '/api/en-articles',
+    (err: unknown, _req: Request, res: Response, next: NextFunction) => {
+      if (err instanceof SyntaxError && 'body' in err) {
+        res.status(400).json({
+          error: 'Corpo JSON inválido na requisição.',
+        });
+        return;
+      }
+      next(err);
+    }
+  );
 
   app.get('/api/en-articles/popular', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -833,7 +947,20 @@ async function startServer() {
   app.post('/api/en-articles/fetch-url', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
 
+    const secFetchSite =
+      typeof req.headers['sec-fetch-site'] === 'string'
+        ? req.headers['sec-fetch-site'].trim().toLowerCase()
+        : '';
+    if (secFetchSite === 'cross-site') {
+      res.status(403).json({
+        error: 'Requisição cross-site não autorizada para importação.',
+        message: 'Requisição cross-site não autorizada para importação.',
+      });
+      return;
+    }
+
     const originHeader = req.headers.origin;
+    const refererHeader = req.headers.referer;
     const expectedHost = (
       typeof req.headers['x-forwarded-host'] === 'string'
         ? req.headers['x-forwarded-host'].split(',')[0].trim()
@@ -854,6 +981,23 @@ async function startServer() {
         res.status(403).json({
           error: 'Cabeçalho Origin inválido.',
           message: 'Cabeçalho Origin inválido.',
+        });
+        return;
+      }
+    } else if (typeof refererHeader === 'string' && refererHeader && expectedHost) {
+      try {
+        const refHost = new URL(refererHeader).host.toLowerCase();
+        if (refHost !== expectedHost) {
+          res.status(403).json({
+            error: 'Referência da requisição não autorizada.',
+            message: 'Referência da requisição não autorizada.',
+          });
+          return;
+        }
+      } catch {
+        res.status(403).json({
+          error: 'Cabeçalho Referer inválido.',
+          message: 'Cabeçalho Referer inválido.',
         });
         return;
       }

@@ -42,18 +42,18 @@ export class ErrorBoundary extends Component<
   public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-white text-[#202122] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full border border-[#A2A9B1] bg-[#F8F9FA] p-6">
-            <h1 className="font-serif text-2xl font-normal text-[#202122] border-b border-[#EAECF0] pb-2 mb-3">
+        <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-6">
+            <h1 className="font-serif text-2xl font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-2 mb-3">
               Erro na aplicação
             </h1>
-            <p className="text-sm text-[#54595D] leading-relaxed mb-5 break-words">
+            <p className="text-sm text-[var(--wiki-text-muted)] leading-relaxed mb-5 break-words">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 text-sm font-medium bg-[#3366CC] text-white hover:bg-[#447FF5] transition-colors cursor-pointer"
+              className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors cursor-pointer"
             >
               Recarregar página
             </button>
