@@ -71,6 +71,7 @@ import {
   syncUserAccount,
   togglePageLock,
   updateWikiPage,
+  WIKI_THEME_IDS,
 } from './lib/wikiService';
 import type {
   UserBlockRecord,
@@ -90,13 +91,31 @@ const THEME_META_COLOR: Record<WikiThemeId, string> = {
   archival: '#fbf9f5',
   slate: '#f6f8fa',
   dark: '#121417',
+  win1: '#e3f2f2',
+  win31: '#c0c0c0',
+  win95: '#d4e6e6',
+  win98: '#dce4ef',
+  winme: '#ebe7de',
+  win2k: '#d4d0c8',
 };
+
+const THEME_CLASSES: readonly string[] = [
+  'theme-archival',
+  'theme-slate',
+  'dark',
+  'theme-win1',
+  'theme-win31',
+  'theme-win95',
+  'theme-win98',
+  'theme-winme',
+  'theme-win2k',
+];
 
 function loadStoredTheme(): WikiThemeId | null {
   try {
     const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw === 'editorial' || raw === 'archival' || raw === 'slate' || raw === 'dark') {
-      return raw;
+    if (raw && (WIKI_THEME_IDS as readonly string[]).includes(raw)) {
+      return raw as WikiThemeId;
     }
   } catch {
     // Ignore storage access errors in restricted frames
@@ -819,13 +838,11 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('theme-archival', 'theme-slate', 'dark');
-    if (activeTheme === 'archival') {
-      root.classList.add('theme-archival');
-    } else if (activeTheme === 'slate') {
-      root.classList.add('theme-slate');
-    } else if (activeTheme === 'dark') {
+    root.classList.remove(...THEME_CLASSES);
+    if (activeTheme === 'dark') {
       root.classList.add('dark');
+    } else if (activeTheme !== 'editorial') {
+      root.classList.add(`theme-${activeTheme}`);
     }
     root.style.colorScheme = activeTheme === 'dark' ? 'dark' : 'light';
 
@@ -1655,10 +1672,20 @@ export default function App() {
                   }
                   className="hidden sm:block border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] px-2.5 py-2 text-xs focus:outline-none focus:border-[var(--wiki-accent)]"
                 >
-                  <option value="editorial">{msg.themeEditorial}</option>
-                  <option value="archival">{msg.themeArchival}</option>
-                  <option value="slate">{msg.themeSlate}</option>
-                  <option value="dark">{msg.themeDark}</option>
+                  <optgroup label={msg.themeGroupEditorial}>
+                    <option value="editorial">{msg.themeEditorial}</option>
+                    <option value="archival">{msg.themeArchival}</option>
+                    <option value="slate">{msg.themeSlate}</option>
+                    <option value="dark">{msg.themeDark}</option>
+                  </optgroup>
+                  <optgroup label={msg.themeGroupWindows}>
+                    <option value="win1">{msg.themeWin1}</option>
+                    <option value="win31">{msg.themeWin31}</option>
+                    <option value="win95">{msg.themeWin95}</option>
+                    <option value="win98">{msg.themeWin98}</option>
+                    <option value="winme">{msg.themeWinMe}</option>
+                    <option value="win2k">{msg.themeWin2000}</option>
+                  </optgroup>
                 </select>
               )}
               <button
@@ -2097,10 +2124,20 @@ export default function App() {
                 }
                 className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
               >
-                <option value="editorial">{msg.themeEditorial}</option>
-                <option value="archival">{msg.themeArchival}</option>
-                <option value="slate">{msg.themeSlate}</option>
-                <option value="dark">{msg.themeDark}</option>
+                <optgroup label={msg.themeGroupEditorial}>
+                  <option value="editorial">{msg.themeEditorial}</option>
+                  <option value="archival">{msg.themeArchival}</option>
+                  <option value="slate">{msg.themeSlate}</option>
+                  <option value="dark">{msg.themeDark}</option>
+                </optgroup>
+                <optgroup label={msg.themeGroupWindows}>
+                  <option value="win1">{msg.themeWin1}</option>
+                  <option value="win31">{msg.themeWin31}</option>
+                  <option value="win95">{msg.themeWin95}</option>
+                  <option value="win98">{msg.themeWin98}</option>
+                  <option value="winme">{msg.themeWinMe}</option>
+                  <option value="win2k">{msg.themeWin2000}</option>
+                </optgroup>
               </select>
             </div>
           )}

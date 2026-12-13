@@ -130,7 +130,17 @@ export interface SockpuppetCaseRecord {
   updatedAt: Timestamp | null;
 }
 
-export type WikiThemeId = 'editorial' | 'archival' | 'slate' | 'dark';
+export type WikiThemeId =
+  | 'editorial'
+  | 'archival'
+  | 'slate'
+  | 'dark'
+  | 'win1'
+  | 'win31'
+  | 'win95'
+  | 'win98'
+  | 'winme'
+  | 'win2k';
 
 export type WikiExtensionKey =
   | 'categories'

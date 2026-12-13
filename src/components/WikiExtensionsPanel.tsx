@@ -1,7 +1,7 @@
 import type { User } from 'firebase/auth';
 import { Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { saveWikiExtensions } from '../lib/wikiService';
+import { normalizeWikiThemeId, saveWikiExtensions } from '../lib/wikiService';
 import type {
   WikiExtensionKey,
   WikiExtensionsConfig,
@@ -29,6 +29,12 @@ const THEME_OPTIONS: { id: WikiThemeId; label: string }[] = [
   { id: 'archival', label: 'Papel Arquivístico (creme)' },
   { id: 'slate', label: 'Ardósia Clássica (cinza frio)' },
   { id: 'dark', label: 'Noturno / Tinta (escuro)' },
+  { id: 'win1', label: 'Windows 1.0 (1985)' },
+  { id: 'win31', label: 'Windows 3.1 (1992)' },
+  { id: 'win95', label: 'Windows 95' },
+  { id: 'win98', label: 'Windows 98' },
+  { id: 'winme', label: 'Windows Me' },
+  { id: 'win2k', label: 'Windows 2000' },
 ];
 
 const EXTENSION_ITEMS: ExtensionItemMeta[] = [
@@ -112,7 +118,7 @@ const EXTENSION_ITEMS: ExtensionItemMeta[] = [
     key: 'themes',
     label: 'Temas visuais do Wiki-site',
     description:
-      'Ativa o seletor de temas na barra lateral (Branco Editorial, Papel Arquivístico, Ardósia Clássica e Noturno) e o tema padrão definido pela equipe.',
+      'Ativa o seletor de temas na barra lateral (Editoriais e Windows Clássico: 1.0, 3.1, 95, 98, Me e 2000) e o tema padrão definido pela equipe.',
     note: 'Quando desativada, todos os visitantes permanecem no tema Branco Editorial padrão.',
   },
 ];
@@ -145,13 +151,6 @@ const NON_DISABLEABLE_LGPD_ITEMS = [
   },
 ];
 
-function normalizeDraftTheme(val: unknown): WikiThemeId {
-  if (val === 'archival' || val === 'slate' || val === 'dark') {
-    return val;
-  }
-  return 'editorial';
-}
-
 export function WikiExtensionsPanel({
   user,
   userRole,
@@ -175,7 +174,7 @@ export function WikiExtensionsPanel({
     themes: extensionsConfig.themes,
   });
   const [defaultTheme, setDefaultTheme] = useState<WikiThemeId>(
-    normalizeDraftTheme(extensionsConfig.defaultTheme)
+    normalizeWikiThemeId(extensionsConfig.defaultTheme)
   );
   const [saving, setSaving] = useState(false);
 
@@ -195,7 +194,7 @@ export function WikiExtensionsPanel({
       botVerification: extensionsConfig.botVerification,
       themes: extensionsConfig.themes,
     });
-    setDefaultTheme(normalizeDraftTheme(extensionsConfig.defaultTheme));
+    setDefaultTheme(normalizeWikiThemeId(extensionsConfig.defaultTheme));
   }, [extensionsConfig]);
 
   const activeCount = EXTENSION_ITEMS.filter((item) => draft[item.key]).length;
@@ -346,7 +345,7 @@ export function WikiExtensionsPanel({
             id="ext-default-theme"
             value={defaultTheme}
             disabled={!draft.themes}
-            onChange={(e) => setDefaultTheme(normalizeDraftTheme(e.target.value))}
+            onChange={(e) => setDefaultTheme(normalizeWikiThemeId(e.target.value))}
             className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] px-3 py-1.5 text-sm disabled:opacity-50 focus:outline-none focus:border-[var(--wiki-accent)]"
           >
             {THEME_OPTIONS.map((opt) => (

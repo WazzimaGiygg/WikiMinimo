@@ -110,9 +110,22 @@ function assertValidDocId(id: string, label = 'identificador'): string {
   return clean;
 }
 
+export const WIKI_THEME_IDS: readonly WikiThemeId[] = [
+  'editorial',
+  'archival',
+  'slate',
+  'dark',
+  'win1',
+  'win31',
+  'win95',
+  'win98',
+  'winme',
+  'win2k',
+] as const;
+
 export function normalizeWikiThemeId(raw: unknown): WikiThemeId {
-  if (raw === 'archival' || raw === 'slate' || raw === 'dark') {
-    return raw;
+  if (typeof raw === 'string' && (WIKI_THEME_IDS as readonly string[]).includes(raw)) {
+    return raw as WikiThemeId;
   }
   return 'editorial';
 }

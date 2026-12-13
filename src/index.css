@@ -176,6 +176,264 @@ html.dark {
   --wiki-diff-del-text: #ffb4ae;
 }
 
+/* Windows 1.0 (1985) — Crisp EGA cyan-white tiled surface & stark black frames */
+html.theme-win1 {
+  --wiki-bg: #e3f2f2;
+  --wiki-surface: #ffffff;
+  --wiki-surface-alt: #cce6e6;
+  --wiki-surface-hover: #b4dada;
+  --wiki-text: #000000;
+  --wiki-text-muted: #1f2d2d;
+  --wiki-text-subtle: #2e4040;
+  --wiki-border: #6f8f8f;
+  --wiki-border-strong: #000000;
+  --wiki-accent: #0000aa;
+  --wiki-accent-hover: #0000dd;
+  --wiki-accent-btn: #0000aa;
+  --wiki-accent-btn-hover: #000077;
+  --wiki-red-link: #aa0000;
+  --wiki-red-link-hover: #cc0000;
+  --wiki-danger-btn: #aa0000;
+  --wiki-danger-btn-hover: #770000;
+  --wiki-alert-bg: #ffe5e5;
+  --wiki-alert-text: #770000;
+  --wiki-alert-border: #aa0000;
+  --wiki-success-bg: #e2f7e2;
+  --wiki-success-text: #004d00;
+  --wiki-warn-bg: #fff6d6;
+  --wiki-warn-border: #8a5300;
+  --wiki-warn-text: #6e4100;
+  --wiki-overlay: rgba(0, 0, 0, 0.55);
+  --wiki-info-neutral: #d5e8e8;
+  --wiki-info-nature: #d7efd7;
+  --wiki-info-bio: #f3ecd8;
+  --wiki-info-geo: #d9e6fa;
+  --wiki-info-science: #d7eef4;
+  --wiki-info-tech: #dce3ea;
+  --wiki-info-culture: #eadcf2;
+  --wiki-info-sport: #d6efe5;
+  --wiki-info-institution: #e4e8dc;
+  --wiki-diff-add-bg: #dff7df;
+  --wiki-diff-add-text: #004d00;
+  --wiki-diff-del-bg: #ffe5e5;
+  --wiki-diff-del-text: #770000;
+}
+
+/* Windows 3.1 (1992) — Program Manager silver-gray chrome & royal navy #000080 */
+html.theme-win31 {
+  --wiki-bg: #c0c0c0;
+  --wiki-surface: #ffffff;
+  --wiki-surface-alt: #dcdcdc;
+  --wiki-surface-hover: #cecece;
+  --wiki-text: #000000;
+  --wiki-text-muted: #262626;
+  --wiki-text-subtle: #383838;
+  --wiki-border: #808080;
+  --wiki-border-strong: #404040;
+  --wiki-accent: #000080;
+  --wiki-accent-hover: #0000b3;
+  --wiki-accent-btn: #000080;
+  --wiki-accent-btn-hover: #00005c;
+  --wiki-red-link: #990000;
+  --wiki-red-link-hover: #bb0000;
+  --wiki-danger-btn: #990000;
+  --wiki-danger-btn-hover: #700000;
+  --wiki-alert-bg: #fde4e4;
+  --wiki-alert-text: #700000;
+  --wiki-alert-border: #99000088;
+  --wiki-success-bg: #e3f5e8;
+  --wiki-success-text: #0d4b1e;
+  --wiki-warn-bg: #fcf3d6;
+  --wiki-warn-border: #8a550077;
+  --wiki-warn-text: #6e4200;
+  --wiki-overlay: rgba(0, 0, 0, 0.52);
+  --wiki-info-neutral: #d8d8d8;
+  --wiki-info-nature: #dbead9;
+  --wiki-info-bio: #ebe5d6;
+  --wiki-info-geo: #d9e4f2;
+  --wiki-info-science: #d7e7ed;
+  --wiki-info-tech: #dde1e8;
+  --wiki-info-culture: #e7dce8;
+  --wiki-info-sport: #d8eadf;
+  --wiki-info-institution: #e2e2da;
+  --wiki-diff-add-bg: #e3f5e8;
+  --wiki-diff-add-text: #0d4b1e;
+  --wiki-diff-del-bg: #fde4e4;
+  --wiki-diff-del-text: #700000;
+}
+
+/* Windows 95 (1995) — Classic teal-mist desktop, silver chrome & #000080 bevels */
+html.theme-win95 {
+  --wiki-bg: #d4e6e6;
+  --wiki-surface: #ffffff;
+  --wiki-surface-alt: #c0c0c0;
+  --wiki-surface-hover: #b4c7c7;
+  --wiki-text: #000000;
+  --wiki-text-muted: #222828;
+  --wiki-text-subtle: #333b3b;
+  --wiki-border: #808080;
+  --wiki-border-strong: #404040;
+  --wiki-accent: #000080;
+  --wiki-accent-hover: #004e98;
+  --wiki-accent-btn: #000080;
+  --wiki-accent-btn-hover: #00005a;
+  --wiki-red-link: #9b0000;
+  --wiki-red-link-hover: #bf0000;
+  --wiki-danger-btn: #9b0000;
+  --wiki-danger-btn-hover: #730000;
+  --wiki-alert-bg: #fde6e6;
+  --wiki-alert-text: #730000;
+  --wiki-alert-border: #9b000088;
+  --wiki-success-bg: #dff4ea;
+  --wiki-success-text: #0b4a2c;
+  --wiki-warn-bg: #fdf2d4;
+  --wiki-warn-border: #8a530077;
+  --wiki-warn-text: #6e4100;
+  --wiki-overlay: rgba(0, 32, 32, 0.5);
+  --wiki-info-neutral: #d4dfdf;
+  --wiki-info-nature: #d6ebe0;
+  --wiki-info-bio: #e9e4d5;
+  --wiki-info-geo: #d3e5ee;
+  --wiki-info-science: #d1e7ea;
+  --wiki-info-tech: #d7e0e5;
+  --wiki-info-culture: #e3dbe8;
+  --wiki-info-sport: #d2e9e2;
+  --wiki-info-institution: #dde2dc;
+  --wiki-diff-add-bg: #dff4ea;
+  --wiki-diff-add-text: #0b4a2c;
+  --wiki-diff-del-bg: #fde6e6;
+  --wiki-diff-del-text: #730000;
+}
+
+/* Windows 98 (1998) — Active Desktop cool steel-blue chrome & cobalt-sky accents */
+html.theme-win98 {
+  --wiki-bg: #dce4ef;
+  --wiki-surface: #ffffff;
+  --wiki-surface-alt: #d8dce3;
+  --wiki-surface-hover: #c9d1dd;
+  --wiki-text: #0b1320;
+  --wiki-text-muted: #263242;
+  --wiki-text-subtle: #384659;
+  --wiki-border: #8996a8;
+  --wiki-border-strong: #495668;
+  --wiki-accent: #0a4f99;
+  --wiki-accent-hover: #106ebe;
+  --wiki-accent-btn: #0a4f99;
+  --wiki-accent-btn-hover: #073b73;
+  --wiki-red-link: #a31212;
+  --wiki-red-link-hover: #c51c1c;
+  --wiki-danger-btn: #a31212;
+  --wiki-danger-btn-hover: #7c0d0d;
+  --wiki-alert-bg: #fde5e5;
+  --wiki-alert-text: #7c0d0d;
+  --wiki-alert-border: #a3121288;
+  --wiki-success-bg: #e2f4ec;
+  --wiki-success-text: #0e4c30;
+  --wiki-warn-bg: #fcf2d6;
+  --wiki-warn-border: #8a530077;
+  --wiki-warn-text: #6e4100;
+  --wiki-overlay: rgba(11, 19, 32, 0.5);
+  --wiki-info-neutral: #dce2ec;
+  --wiki-info-nature: #dcebe3;
+  --wiki-info-bio: #ebe6d8;
+  --wiki-info-geo: #d6e6f6;
+  --wiki-info-science: #d5e8f2;
+  --wiki-info-tech: #dbe2ec;
+  --wiki-info-culture: #e7def0;
+  --wiki-info-sport: #d8ece4;
+  --wiki-info-institution: #e2e5df;
+  --wiki-diff-add-bg: #e2f4ec;
+  --wiki-diff-add-text: #0e4c30;
+  --wiki-diff-del-bg: #fde5e5;
+  --wiki-diff-del-text: #7c0d0d;
+}
+
+/* Windows Me (2000) — Millennium Edition soft stone-putty & slate-navy */
+html.theme-winme {
+  --wiki-bg: #ebe7de;
+  --wiki-surface: #ffffff;
+  --wiki-surface-alt: #dfdacf;
+  --wiki-surface-hover: #d2ccc0;
+  --wiki-text: #161614;
+  --wiki-text-muted: #2f2f2b;
+  --wiki-text-subtle: #42423d;
+  --wiki-border: #9a968c;
+  --wiki-border-strong: #5c5952;
+  --wiki-accent: #184785;
+  --wiki-accent-hover: #2962a8;
+  --wiki-accent-btn: #0a246a;
+  --wiki-accent-btn-hover: #07194c;
+  --wiki-red-link: #9f1c1c;
+  --wiki-red-link-hover: #c22626;
+  --wiki-danger-btn: #9f1c1c;
+  --wiki-danger-btn-hover: #781313;
+  --wiki-alert-bg: #fce6e6;
+  --wiki-alert-text: #781313;
+  --wiki-alert-border: #9f1c1c88;
+  --wiki-success-bg: #e5f3ea;
+  --wiki-success-text: #124c28;
+  --wiki-warn-bg: #fbf2d9;
+  --wiki-warn-border: #8a530077;
+  --wiki-warn-text: #6e4100;
+  --wiki-overlay: rgba(22, 22, 20, 0.5);
+  --wiki-info-neutral: #e2ded3;
+  --wiki-info-nature: #e0ebdf;
+  --wiki-info-bio: #ede6d6;
+  --wiki-info-geo: #dce6f2;
+  --wiki-info-science: #dce7ed;
+  --wiki-info-tech: #e1e3e6;
+  --wiki-info-culture: #eae0ec;
+  --wiki-info-sport: #deeae3;
+  --wiki-info-institution: #e5e4dc;
+  --wiki-diff-add-bg: #e5f3ea;
+  --wiki-diff-add-text: #124c28;
+  --wiki-diff-del-bg: #fce6e6;
+  --wiki-diff-del-text: #781313;
+}
+
+/* Windows 2000 (2000) — Classic Workstation #d4d0c8 & deep midnight #0a246a */
+html.theme-win2k {
+  --wiki-bg: #d4d0c8;
+  --wiki-surface: #ffffff;
+  --wiki-surface-alt: #e6e3dc;
+  --wiki-surface-hover: #cbc6bc;
+  --wiki-text: #000000;
+  --wiki-text-muted: #292825;
+  --wiki-text-subtle: #3d3b37;
+  --wiki-border: #8c8982;
+  --wiki-border-strong: #4a4843;
+  --wiki-accent: #0a246a;
+  --wiki-accent-hover: #1d4a9e;
+  --wiki-accent-btn: #0a246a;
+  --wiki-accent-btn-hover: #06184a;
+  --wiki-red-link: #980f0f;
+  --wiki-red-link-hover: #bd1b1b;
+  --wiki-danger-btn: #980f0f;
+  --wiki-danger-btn-hover: #700a0a;
+  --wiki-alert-bg: #fce5e5;
+  --wiki-alert-text: #700a0a;
+  --wiki-alert-border: #980f0f88;
+  --wiki-success-bg: #e2f2e7;
+  --wiki-success-text: #0f4a24;
+  --wiki-warn-bg: #fbf0d3;
+  --wiki-warn-border: #8a530077;
+  --wiki-warn-text: #6e4100;
+  --wiki-overlay: rgba(0, 0, 0, 0.5);
+  --wiki-info-neutral: #dcd8cf;
+  --wiki-info-nature: #dae7dc;
+  --wiki-info-bio: #e9e3d4;
+  --wiki-info-geo: #d6e1ee;
+  --wiki-info-science: #d6e3ea;
+  --wiki-info-tech: #dcdfe5;
+  --wiki-info-culture: #e5dce8;
+  --wiki-info-sport: #d7e7df;
+  --wiki-info-institution: #e1dfd8;
+  --wiki-diff-add-bg: #e2f2e7;
+  --wiki-diff-add-text: #0f4a24;
+  --wiki-diff-del-bg: #fce5e5;
+  --wiki-diff-del-text: #700a0a;
+}
+
 @layer base {
   html {
     background-color: var(--wiki-bg);
@@ -190,5 +448,53 @@ html.dark {
     min-height: 100vh;
     background-color: var(--wiki-bg);
     color: var(--wiki-text);
+  }
+
+  html.theme-win1 header {
+    border-bottom: 2px solid #0000aa;
+  }
+
+  html.theme-win31 header,
+  html.theme-win95 header {
+    border-bottom: 2px solid #000080;
+  }
+
+  html.theme-win98 header {
+    border-bottom: 2px solid #0a4f99;
+  }
+
+  html.theme-winme header,
+  html.theme-win2k header {
+    border-bottom: 2px solid #0a246a;
+  }
+
+  html.theme-win31 button.border,
+  html.theme-win95 button.border,
+  html.theme-win98 button.border,
+  html.theme-winme button.border,
+  html.theme-win2k button.border {
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.9),
+      inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  html.theme-win31 select,
+  html.theme-win95 select,
+  html.theme-win98 select,
+  html.theme-winme select,
+  html.theme-win2k select,
+  html.theme-win31 input[type="text"],
+  html.theme-win95 input[type="text"],
+  html.theme-win98 input[type="text"],
+  html.theme-winme input[type="text"],
+  html.theme-win2k input[type="text"],
+  html.theme-win31 input[type="search"],
+  html.theme-win95 input[type="search"],
+  html.theme-win98 input[type="search"],
+  html.theme-winme input[type="search"],
+  html.theme-win2k input[type="search"] {
+    box-shadow:
+      inset 1px 1px 0 rgba(0, 0, 0, 0.35),
+      inset -1px -1px 0 rgba(255, 255, 255, 0.85);
   }
 }

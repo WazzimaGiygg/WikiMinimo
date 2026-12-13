@@ -229,10 +229,18 @@ export interface TranslationMessages {
   privacyDataLgpdLink: string;
   // Themes
   themeHeading: string;
+  themeGroupEditorial: string;
+  themeGroupWindows: string;
   themeEditorial: string;
   themeArchival: string;
   themeSlate: string;
   themeDark: string;
+  themeWin1: string;
+  themeWin31: string;
+  themeWin95: string;
+  themeWin98: string;
+  themeWinMe: string;
+  themeWin2000: string;
 }
 
 const PT: TranslationMessages = {
@@ -434,10 +442,18 @@ const PT: TranslationMessages = {
   extensionsRetryBtn: 'Tentar carregar novamente',
   privacyDataLgpdLink: 'Privacidade e Dados (LGPD)',
   themeHeading: 'Tema visual',
+  themeGroupEditorial: 'Editoriais',
+  themeGroupWindows: 'Windows Clássico',
   themeEditorial: 'Branco Editorial',
   themeArchival: 'Papel Arquivístico',
   themeSlate: 'Ardósia Clássica',
   themeDark: 'Noturno (Tinta)',
+  themeWin1: 'Windows 1.0 (1985)',
+  themeWin31: 'Windows 3.1 (1992)',
+  themeWin95: 'Windows 95',
+  themeWin98: 'Windows 98',
+  themeWinMe: 'Windows Me',
+  themeWin2000: 'Windows 2000',
 };
 
 const EN: TranslationMessages = {
@@ -639,10 +655,18 @@ const EN: TranslationMessages = {
   extensionsRetryBtn: 'Retry loading extensions',
   privacyDataLgpdLink: 'Privacy & Data (GDPR / LGPD)',
   themeHeading: 'Visual theme',
+  themeGroupEditorial: 'Editorial',
+  themeGroupWindows: 'Classic Windows',
   themeEditorial: 'Editorial White',
   themeArchival: 'Archival Cream',
   themeSlate: 'Classic Slate',
   themeDark: 'Night Ink (Dark)',
+  themeWin1: 'Windows 1.0 (1985)',
+  themeWin31: 'Windows 3.1 (1992)',
+  themeWin95: 'Windows 95',
+  themeWin98: 'Windows 98',
+  themeWinMe: 'Windows Me',
+  themeWin2000: 'Windows 2000',
 };
 
 const ES: TranslationMessages = {
@@ -771,10 +795,18 @@ const ES: TranslationMessages = {
   extensionsRetryBtn: 'Reintentar carga',
   privacyDataLgpdLink: 'Privacidad y Datos (RGPD / LGPD)',
   themeHeading: 'Tema visual',
+  themeGroupEditorial: 'Editoriales',
+  themeGroupWindows: 'Windows Clásico',
   themeEditorial: 'Blanco Editorial',
   themeArchival: 'Papel de Archivo',
   themeSlate: 'Pizarra Clásica',
   themeDark: 'Nocturno (Tinta)',
+  themeWin1: 'Windows 1.0 (1985)',
+  themeWin31: 'Windows 3.1 (1992)',
+  themeWin95: 'Windows 95',
+  themeWin98: 'Windows 98',
+  themeWinMe: 'Windows Me',
+  themeWin2000: 'Windows 2000',
 };
 
 const FR: TranslationMessages = {
@@ -852,10 +884,18 @@ const FR: TranslationMessages = {
   extensionsRetryBtn: 'Réessayer',
   privacyDataLgpdLink: 'Confidentialité et Données (RGPD)',
   themeHeading: 'Thème visuel',
+  themeGroupEditorial: 'Éditoriaux',
+  themeGroupWindows: 'Windows Classique',
   themeEditorial: 'Blanc Éditorial',
   themeArchival: 'Papier d’Archive',
   themeSlate: 'Ardoise Classique',
   themeDark: 'Encre Nocturne (Sombre)',
+  themeWin1: 'Windows 1.0 (1985)',
+  themeWin31: 'Windows 3.1 (1992)',
+  themeWin95: 'Windows 95',
+  themeWin98: 'Windows 98',
+  themeWinMe: 'Windows Me',
+  themeWin2000: 'Windows 2000',
 };
 
 const DE: TranslationMessages = {
@@ -899,10 +939,18 @@ const DE: TranslationMessages = {
   welcomeBody:
     'Dies ist Ihre erste Anmeldung. Sie können über „Neue Seite“ Artikel erstellen und Ihre Willkommensnachricht auf der Diskussionsseite Ihres Benutzerprofils ansehen.',
   themeHeading: 'Erscheinungsbild',
+  themeGroupEditorial: 'Redaktionell',
+  themeGroupWindows: 'Windows Klassisch',
   themeEditorial: 'Editorial Weiß',
   themeArchival: 'Archiv-Creme',
   themeSlate: 'Klassik Schiefer',
   themeDark: 'Nacht-Tinte (Dunkel)',
+  themeWin1: 'Windows 1.0 (1985)',
+  themeWin31: 'Windows 3.1 (1992)',
+  themeWin95: 'Windows 95',
+  themeWin98: 'Windows 98',
+  themeWinMe: 'Windows Me',
+  themeWin2000: 'Windows 2000',
 };
 
 const IT: TranslationMessages = {
@@ -947,10 +995,18 @@ const IT: TranslationMessages = {
   welcomeBody:
     'Questo è il tuo primo accesso. Puoi creare articoli tramite "Nuova Pagina" e leggere il tuo messaggio di benvenuto nella scheda Discussione della tua Pagina utente.',
   themeHeading: 'Tema visivo',
+  themeGroupEditorial: 'Editoriali',
+  themeGroupWindows: 'Windows Classico',
   themeEditorial: 'Bianco Editoriale',
   themeArchival: 'Carta d’Archivio',
   themeSlate: 'Ardesia Classica',
   themeDark: 'Inchiostro Notturno (Scuro)',
+  themeWin1: 'Windows 1.0 (1985)',
+  themeWin31: 'Windows 3.1 (1992)',
+  themeWin95: 'Windows 95',
+  themeWin98: 'Windows 98',
+  themeWinMe: 'Windows Me',
+  themeWin2000: 'Windows 2000',
 };
 
 const DICTIONARIES: Record<string, TranslationMessages> = {

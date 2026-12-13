@@ -316,7 +316,7 @@
         },
         "defaultTheme": {
           "type": "string",
-          "enum": ["editorial", "archival", "slate", "dark"],
+          "enum": ["editorial", "archival", "slate", "dark", "win1", "win31", "win95", "win98", "winme", "win2k"],
           "description": "Global default visual theme when themes extension is active."
         },
         "updatedBy": {
