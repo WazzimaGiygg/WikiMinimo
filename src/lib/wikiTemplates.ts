@@ -7423,6 +7423,1212 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
     snippetPt: '{{Bot-ortografia|bot=OrtoBot|correções=Ajustes tipográficos e pontuação|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
     snippetEn: '{{Bot spellcheck|bot=OrtoBot|fixes=Typographic and punctuation cleanup|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
   },
+  // === Novas pré-definições administrativas essenciais ===
+  {
+    id: 'revisao-por-pares',
+    category: 'admin',
+    name: '{{Revisão por pares}}',
+    syntax: '{{Revisão por pares|status=...|revisor=...|notas=...}}',
+    descriptionPt: 'Registra solicitação ou parecer de revisão por pares antes de candidaturas a destaque.',
+    descriptionEn: 'Tracks community peer review status and editorial feedback prior to featured nominations.',
+    snippetPt: '{{Revisão por pares|status=Em análise|revisor=Editoria|notas=Verificar cobertura bibliográfica e estilo enciclopédico}}',
+    snippetEn: '{{Peer review|status=In review|reviewer=Editorial Desk|notes=Verify bibliographic coverage and encyclopedic tone}}',
+  },
+  {
+    id: 'candidato-destaque',
+    category: 'admin',
+    name: '{{Candidato a destaque}}',
+    syntax: '{{Candidato a destaque|candidatura=...|prazo=...|status=...}}',
+    descriptionPt: 'Indica que o verbete está em votação aberta para artigo destacado ou bom.',
+    descriptionEn: 'Indicates that the article is an active Featured Article Candidate under community evaluation.',
+    snippetPt: '{{Candidato a destaque|candidatura=Artigo Destacado|prazo=30 dias|status=Votação aberta}}',
+    snippetEn: '{{Featured article candidate|nomination=Featured Article|deadline=30 days|status=Open review}}',
+  },
+  {
+    id: 'arquivo-eliminacao',
+    category: 'admin',
+    name: '{{Arquivo de eliminação}}',
+    syntax: '{{Arquivo de eliminação|resultado=...|data=...|processo=...}}',
+    descriptionPt: 'Registra resultado histórico de discussão de eliminação encerrada na página.',
+    descriptionEn: 'Documents the archived outcome of a past deletion discussion.',
+    snippetPt: '{{Arquivo de eliminação|resultado=Mantido por consenso|data=2026-12-01|processo=PE/2026/042}}',
+    snippetEn: '{{Old AfD|result=Kept by consensus|date=2026-12-01|link=AfD/2026/042}}',
+  },
+  {
+    id: 'aviso-bloqueio',
+    category: 'admin',
+    name: '{{Aviso-bloqueio}}',
+    syntax: '{{Aviso-bloqueio|duração=...|motivo=...|administrador=...}}',
+    descriptionPt: 'Notifica conta sobre restrição temporária ou definitiva aplicada pela moderação.',
+    descriptionEn: 'Notifies a user account of an active administrative block and its stated rationale.',
+    snippetPt: '{{Aviso-bloqueio|duração=72 horas|motivo=Guerra de edições recorrente|administrador=Administração}}',
+    snippetEn: '{{Uw-block|duration=72 hours|reason=Persistent edit warring|admin=Administration}}',
+  },
+  {
+    id: 'divisao-realizada',
+    category: 'admin',
+    name: '{{Divisão realizada}}',
+    syntax: '{{Divisão realizada|origem=...|data=...}}',
+    descriptionPt: 'Atribui histórico de autoria quando este artigo foi desmembrado de outra página.',
+    descriptionEn: 'Provides attribution history when content was split from an existing page.',
+    snippetPt: '{{Divisão realizada|origem=[[Artigo principal]]|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{Split from|source=[[Main article]]|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  {
+    id: 'aviso-plagio',
+    category: 'admin',
+    name: '{{Aviso-plágio}}',
+    syntax: '{{Aviso-plágio|página=...|fonte=...}}',
+    descriptionPt: 'Adverte colaborador sobre inserção de texto copiado sem autorização ou atribuição.',
+    descriptionEn: 'Warns a contributor against pasting copyrighted or unattributed external material.',
+    snippetPt: '{{Aviso-plágio|página=[[Exemplo]]|fonte=Portal externo}}',
+    snippetEn: '{{Uw-copyvio|page=[[Example]]|source=External website}}',
+  },
+  {
+    id: 'aviso-sem-fontes',
+    category: 'admin',
+    name: '{{Aviso-sem fontes}}',
+    syntax: '{{Aviso-sem fontes|página=...|orientação=...}}',
+    descriptionPt: 'Orienta editor a acrescentar referências fiáveis em novos verbetes ou seções.',
+    descriptionEn: 'Reminds contributors to provide verifiable citations in new articles or claims.',
+    snippetPt: '{{Aviso-sem fontes|página=[[Exemplo]]|orientação=Inclua referências independentes e publicadas}}',
+    snippetEn: '{{Uw-unsourced|page=[[Example]]|guidance=Please add independent published references}}',
+  },
+  {
+    id: 'dominio-publico',
+    category: 'admin',
+    name: '{{Domínio público}}',
+    syntax: '{{Domínio público|motivo=...|jurisdição=...}}',
+    descriptionPt: 'Declara que o texto ou arquivo encontra-se em domínio público e livre para reutilização.',
+    descriptionEn: 'Marks content or media as belonging to the public domain for unrestricted reuse.',
+    snippetPt: '{{Domínio público|motivo=Obra com direitos autorais expirados|jurisdição=Brasil / Internacional}}',
+    snippetEn: '{{Public domain|reason=Copyright term expired|jurisdiction=International}}',
+  },
+  {
+    id: 'licenca-cc',
+    category: 'admin',
+    name: '{{Licença CC}}',
+    syntax: '{{Licença CC|licença=...|autor=...|ano=...}}',
+    descriptionPt: 'Exibe selo de licenciamento Creative Commons com atribuição e compartilhamento.',
+    descriptionEn: 'Displays a Creative Commons Attribution-ShareAlike licensing notice.',
+    snippetPt: '{{Licença CC|licença=CC BY-SA 4.0|autor=Colaboradores da Wiki|ano={{CURRENTYEAR}}}}',
+    snippetEn: '{{CC-BY-SA|license=CC BY-SA 4.0|author=Wiki Contributors|year={{CURRENTYEAR}}}}',
+  },
+  {
+    id: 'documentacao-predef',
+    category: 'admin',
+    name: '{{Documentação}}',
+    syntax: '{{Documentação|predefinição=...|uso=...}}',
+    descriptionPt: 'Delimita a caixa padrão de documentação técnica e parâmetros de uma predefinição.',
+    descriptionEn: 'Frames standard technical usage and parameter documentation on template pages.',
+    snippetPt: '{{Documentação|predefinição={{PAGENAME}}|uso=Consulte os parâmetros aceitos e exemplos de sintaxe abaixo}}',
+    snippetEn: '{{Documentation|template={{PAGENAME}}|usage=See supported parameters and syntax examples below}}',
+  },
+  {
+    id: 'pagina-de-testes',
+    category: 'admin',
+    name: '{{Página de testes}}',
+    syntax: '{{Página de testes|escopo=...}}',
+    descriptionPt: 'Sinaliza ambiente seguro para experimentar formatação wiki e predefinições.',
+    descriptionEn: 'Marks a sandbox page intended for testing wiki markup and template layouts.',
+    snippetPt: '{{Página de testes|escopo=Área livre para ensaios de sintaxe e predefinições}}',
+    snippetEn: '{{Sandbox|scope=Open workspace for testing markup and templates}}',
+  },
+  {
+    id: 'er-pagina-usuario',
+    category: 'admin',
+    name: '{{ER-página de usuário}}',
+    syntax: '{{ER-página de usuário|motivo=...}}',
+    descriptionPt: 'Solicita eliminação rápida de página de usuário a pedido do próprio titular (critério U1).',
+    descriptionEn: 'Requests speedy deletion of a user page at the account owner request (CSD U1).',
+    snippetPt: '{{ER-página de usuário|motivo=Solicitação explícita do próprio usuário titular}}',
+    snippetEn: '{{Db-u1|reason=Requested by the account owner}}',
+  },
+  {
+    id: 'er-sem-contexto',
+    category: 'admin',
+    name: '{{ER-sem contexto}}',
+    syntax: '{{ER-sem contexto|observação=...}}',
+    descriptionPt: 'Marca verbete mínimo sem contexto suficiente para identificar o tema (critério A1).',
+    descriptionEn: 'Flags an article lacking sufficient context to identify its subject (CSD A1).',
+    snippetPt: '{{ER-sem contexto|observação=Texto insuficiente para identificar o assunto tratado}}',
+    snippetEn: '{{Db-a1|note=Insufficient context to identify the subject of the article}}',
+  },
+  {
+    id: 'er-sem-importancia',
+    category: 'admin',
+    name: '{{ER-sem importância}}',
+    syntax: '{{ER-sem importância|assunto=...|observação=...}}',
+    descriptionPt: 'Indica ausência de relevância enciclopédica demonstrada para pessoa, grupo ou entidade (critério A7).',
+    descriptionEn: 'Flags an article making no credible claim of encyclopedic significance (CSD A7).',
+    snippetPt: '{{ER-sem importância|assunto=Entidade ou biografia|observação=Sem indicação de relevância enciclopédica verificável}}',
+    snippetEn: '{{Db-a7|subject=Organization or biography|note=No credible assertion of encyclopedic significance}}',
+  },
+  // === Novas pré-definições não administrativas essenciais ===
+  {
+    id: 'fonte-unica',
+    category: 'notices',
+    name: '{{Fonte única}}',
+    syntax: '{{Fonte única|data=...}}',
+    descriptionPt: 'Alerta que o verbete depende quase exclusivamente de uma única fonte bibliográfica.',
+    descriptionEn: 'Flags an article that relies largely or entirely on a single source.',
+    snippetPt: '{{Fonte única|data={{CURRENTMONTHNAME}} de {{CURRENTYEAR}}}}',
+    snippetEn: '{{One source|date={{CURRENTMONTHNAME}} {{CURRENTYEAR}}}}',
+  },
+  {
+    id: 'faltam-coordenadas',
+    category: 'notices',
+    name: '{{Faltam coordenadas}}',
+    syntax: '{{Faltam coordenadas|região=...}}',
+    descriptionPt: 'Solicita adição de coordenadas geográficas precisas para localização ou lugar descrito.',
+    descriptionEn: 'Requests geographic latitude and longitude coordinates for a place or landmark.',
+    snippetPt: '{{Faltam coordenadas|região=Brasil}}',
+    snippetEn: '{{Coord missing|region=International}}',
+  },
+  {
+    id: 'secao-em-construcao',
+    category: 'notices',
+    name: '{{Seção em construção}}',
+    syntax: '{{Seção em construção|editor=...|assunto=...}}',
+    descriptionPt: 'Avisa que apenas uma seção específica do artigo passa por ampliação ativa.',
+    descriptionEn: 'Indicates that a specific article section is currently undergoing active expansion.',
+    snippetPt: '{{Seção em construção|assunto=Desenvolvimento histórico e análise}}',
+    snippetEn: '{{Under construction section|topic=Historical development and analysis}}',
+  },
+  {
+    id: 'aviso-juridico',
+    category: 'notices',
+    name: '{{Aviso jurídico}}',
+    syntax: '{{Aviso jurídico|tema=...}}',
+    descriptionPt: 'Esclarece que conteúdo legal ou normativo possui caráter informativo, não substituindo advogado.',
+    descriptionEn: 'States that legal content is informational and does not constitute professional legal counsel.',
+    snippetPt: '{{Aviso jurídico|tema=Informação jurídica de caráter geral}}',
+    snippetEn: '{{Legal disclaimer|topic=General legal reference}}',
+  },
+  {
+    id: 'verificar-dados',
+    category: 'notices',
+    name: '{{Verificar dados}}',
+    syntax: '{{Verificar dados|motivo=...|data=...}}',
+    descriptionPt: 'Marca afirmação numérica ou estatística em linha que requer confirmação por fonte.',
+    descriptionEn: 'Inline tag marking a figure or factual claim that needs independent verification.',
+    snippetPt: '{{Verificar dados|motivo=Confirmar série histórica|data={{CURRENTYEAR}}}}',
+    snippetEn: '{{Verify data|reason=Confirm statistical series|date={{CURRENTYEAR}}}}',
+  },
+  {
+    id: 'neologismo',
+    category: 'notices',
+    name: '{{Neologismo}}',
+    syntax: '{{Neologismo|termo=...}}',
+    descriptionPt: 'Adverte que o termo pode ser neologismo recente sem uso consolidado em fontes secundárias.',
+    descriptionEn: 'Warns that a topic may be a recent neologism lacking established secondary-source coverage.',
+    snippetPt: '{{Neologismo|termo={{PAGENAME}}}}',
+    snippetEn: '{{Neologism|term={{PAGENAME}}}}',
+  },
+  {
+    id: 'porcentagem',
+    category: 'boxes',
+    name: '{{Porcentagem}}',
+    syntax: '{{Porcentagem|parte|total|casas}}',
+    descriptionPt: 'Calcula e formata porcentagem em linha a partir de parte, total e casas decimais.',
+    descriptionEn: 'Computes and formats an inline percentage from numerator, denominator, and precision.',
+    snippetPt: '{{Porcentagem|45|120|1}}',
+    snippetEn: '{{Percentage|45|120|1}}',
+  },
+  {
+    id: 'moeda',
+    category: 'boxes',
+    name: '{{Moeda}}',
+    syntax: '{{Moeda|valor|código}}',
+    descriptionPt: 'Padroniza apresentação de quantia financeira com símbolo ou código monetário internacional.',
+    descriptionEn: 'Formats a monetary amount with standardized currency code or symbol.',
+    snippetPt: '{{Moeda|1500|BRL}}',
+    snippetEn: '{{Currency|1500|USD}}',
+  },
+  {
+    id: 'teorema',
+    category: 'boxes',
+    name: '{{Teorema}}',
+    syntax: '{{Teorema|título=...|enunciado=...|demonstração=...}}',
+    descriptionPt: 'Apresenta caixa destacada para enunciado formal de teorema, lema ou proposição matemática.',
+    descriptionEn: 'Displays a structured box for formal mathematical theorems, lemmas, and proofs.',
+    snippetPt: '{{Teorema|título=Teorema de Pitágoras|enunciado=Em todo triângulo retângulo, $a^2 + b^2 = c^2$.|demonstração=Válido no plano euclidiano.}}',
+    snippetEn: '{{Theorem|title=Pythagorean theorem|statement=In any right triangle, $a^2 + b^2 = c^2$.|proof=Holds in Euclidean geometry.}}',
+  },
+  {
+    id: 'etimologia',
+    category: 'boxes',
+    name: '{{Etimologia}}',
+    syntax: '{{Etimologia|termo=...|origem=...|significado=...}}',
+    descriptionPt: 'Resume origem linguística, raízes históricas e evolução semântica de um vocábulo.',
+    descriptionEn: 'Presents linguistic origin, historical roots, and semantic evolution of a term.',
+    snippetPt: '{{Etimologia|termo=Enciclopédia|origem=Do grego antigo enkyklios paideia|significado=Instrução abrangente em círculo completo}}',
+    snippetEn: '{{Etymology|term=Encyclopedia|origin=From Ancient Greek enkyklios paideia|meaning=All-around general education}}',
+  },
+  {
+    id: 'poema',
+    category: 'boxes',
+    name: '{{Poema}}',
+    syntax: '{{Poema|versos=...|autor=...|obra=...}}',
+    descriptionPt: 'Exibe estrofe ou fragmento poético preservando quebras de verso, autor e obra.',
+    descriptionEn: 'Formats poetic verse while preserving line breaks, author, and work attribution.',
+    snippetPt: '{{Poema|versos=No meio do caminho tinha uma pedra / tinha uma pedra no meio do caminho|autor=Carlos Drummond de Andrade|obra=Alguma Poesia (1930)}}',
+    snippetEn: '{{Poem|lines=Two roads diverged in a yellow wood, / And sorry I could not travel both|author=Robert Frost|work=Mountain Interval (1916)}}',
+  },
+  {
+    id: 'periodo',
+    category: 'boxes',
+    name: '{{Período}}',
+    syntax: '{{Período|início|fim}}',
+    descriptionPt: 'Exibe intervalo cronológico entre dois anos com cálculo automático da duração.',
+    descriptionEn: 'Formats a chronological span between two years along with elapsed duration.',
+    snippetPt: '{{Período|1989|2026}}',
+    snippetEn: '{{Time span|1989|2026}}',
+  },
+  {
+    id: 'secao-principal',
+    category: 'hatnotes',
+    name: '{{Seção principal}}',
+    syntax: '{{Seção principal|Artigo|Seção}}',
+    descriptionPt: 'Aponta diretamente para uma seção específica de outro verbete relacionado.',
+    descriptionEn: 'Directs readers to a specific section within another encyclopedic article.',
+    snippetPt: '{{Seção principal|História da ciência|Revolução científica}}',
+    snippetEn: '{{Section link|History of science|Scientific Revolution}}',
+  },
+  {
+    id: 'erro-ortografico',
+    category: 'hatnotes',
+    name: '{{Erro tipográfico}}',
+    syntax: '{{Erro tipográfico|forma incorreta|forma correta}}',
+    descriptionPt: 'Explica redirecionamento oriundo de grafia alternativa, arcaica ou erro tipográfico comum.',
+    descriptionEn: 'Explains a redirect arriving from a common spelling variant or typographical error.',
+    snippetPt: '{{Erro tipográfico|Grafia antiga|Grafia oficial}}',
+    snippetEn: '{{Redirect-typo|Common misspelling|Standard title}}',
+  },
+  {
+    id: 'citar-norma',
+    category: 'citations',
+    name: '{{Citar norma}}',
+    syntax: '{{Citar norma|organização=...|código=...|título=...|ano=...|url=...}}',
+    descriptionPt: 'Formata referência bibliográfica para normas técnicas ISO, ABNT, IEEE, IETF ou W3C.',
+    descriptionEn: 'Formats a bibliographic citation for technical standards (ISO, IEEE, IETF, W3C).',
+    snippetPt: '{{Citar norma|organização=ABNT|código=NBR 6023|título=Informação e documentação — Referências|ano=2018|url=https://exemplo.org/norma}}',
+    snippetEn: '{{Cite standard|organization=ISO|code=ISO 8601|title=Date and time format|year=2019|url=https://example.org/standard}}',
+  },
+  {
+    id: 'citar-dicionario',
+    category: 'citations',
+    name: '{{Citar dicionário}}',
+    syntax: '{{Citar dicionário|verbete=...|dicionário=...|editora=...|ano=...|url=...}}',
+    descriptionPt: 'Referencia entrada lexical em dicionário ou vocabulário ortográfico oficial.',
+    descriptionEn: 'Formats a reference to an entry in a dictionary or lexicographical work.',
+    snippetPt: '{{Citar dicionário|verbete=Enciclopédia|dicionário=Dicionário Houaiss|editora=Objetiva|ano=2009}}',
+    snippetEn: '{{Cite dictionary|entry=Encyclopedia|dictionary=Oxford English Dictionary|publisher=Oxford University Press|year=2023}}',
+  },
+  {
+    id: 'citar-banco-dados',
+    category: 'citations',
+    name: '{{Citar banco de dados}}',
+    syntax: '{{Citar banco de dados|título=...|publicador=...|id=...|data=...|url=...}}',
+    descriptionPt: 'Cita registro estruturado em repositório científico, catálogo ou base de dados pública.',
+    descriptionEn: 'Cites a structured record in a scientific archive, catalog, or public dataset.',
+    snippetPt: '{{Citar banco de dados|título=Catálogo de Séries Históricas|publicador=IBGE|id=SIDRA-2026|data=2026-10-01|url=https://exemplo.org/dados}}',
+    snippetEn: '{{Cite database|title=Historical Series Catalog|publisher=Data Archive|id=REC-2026|date=2026-10-01|url=https://example.org/data}}',
+  },
+  {
+    id: 'info-periodico',
+    category: 'infoboxes',
+    name: '{{Info/Periódico}}',
+    syntax: '{{Info/Periódico|título=...|área=...|editora=...|issn=...|frequência=...}}',
+    descriptionPt: 'Infobox para revistas científicas, periódicos acadêmicos e boletins revisados por pares.',
+    descriptionEn: 'Infobox for peer-reviewed academic journals and scientific periodicals.',
+    snippetPt: '{{Info/Periódico|título=Revista Brasileira de Ciência|área=Multidisciplinar|editora=Editora Acadêmica|frequência=Trimestral|issn=0000-0000}}',
+    snippetEn: '{{Infobox journal|title=Journal of Modern Science|discipline=Multidisciplinary|publisher=Academic Press|frequency=Quarterly|issn=0000-0000}}',
+  },
+  {
+    id: 'info-movimento-artistico',
+    category: 'infoboxes',
+    name: '{{Info/Movimento artístico}}',
+    syntax: '{{Info/Movimento artístico|nome=...|período=...|origem=...|principais_nomes=...}}',
+    descriptionPt: 'Infobox para correntes artísticas, escolas literárias e vanguardas estéticas.',
+    descriptionEn: 'Infobox for artistic movements, literary schools, and cultural avant-gardes.',
+    snippetPt: '{{Info/Movimento artístico|nome=Modernismo brasileiro|período=1922–1945|origem=São Paulo, Brasil|principais_nomes=Tarsila do Amaral, Mário de Andrade}}',
+    snippetEn: '{{Infobox art movement|name=Impressionism|years=1860s–1880s|country=France|major_figures=Claude Monet, Edgar Degas}}',
+  },
+  {
+    id: 'bot-referencias',
+    category: 'bots',
+    name: '{{Bot-referências}}',
+    syntax: '{{Bot-referências|bot=...|preenchidas=...|data=...}}',
+    descriptionPt: 'Registra preenchimento automático de títulos e metadados de citações por robô bibliográfico.',
+    descriptionEn: 'Logs automated expansion of bare URLs and citation metadata by a reference bot.',
+    snippetPt: '{{Bot-referências|bot=RefFillBot|preenchidas=6 citações completadas|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{Bot-refs|bot=RefFillBot|filled=6 bare citations expanded|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  {
+    id: 'bot-desambiguacao',
+    category: 'bots',
+    name: '{{Bot-desambiguação}}',
+    syntax: '{{Bot-desambiguação|bot=...|ligações=...|alvo=...}}',
+    descriptionPt: 'Sinaliza revisão automática de ligações internas que apontavam para páginas de desambiguação.',
+    descriptionEn: 'Flags automated resolution or reporting of internal links targeting disambiguation pages.',
+    snippetPt: '{{Bot-desambiguação|bot=DabBot|ligações=3 ligações ajustadas|alvo=[[Artigo específico]]}}',
+    snippetEn: '{{Bot-dab|bot=DabBot|links=3 links resolved|target=[[Specific article]]}}',
+  },
+  // === Novas pré-definições administrativas (governança, moderação e transwiki) ===
+  {
+    id: 'aviso-teste',
+    category: 'admin',
+    name: '{{Aviso-teste}}',
+    syntax: '{{Aviso-teste|página=...|orientação=...}}',
+    descriptionPt: 'Orienta novos editores após edição experimental em artigo, indicando a página de testes.',
+    descriptionEn: 'Gently informs newcomers about test edits in articles and points them to the sandbox.',
+    snippetPt: '{{Aviso-teste|página=[[Exemplo]]|orientação=Utilize a [[Ajuda:Página de testes]] para ensaios de formatação}}',
+    snippetEn: '{{Uw-test1|page=[[Example]]|guidance=Please use the [[Help:Sandbox]] for test edits}}',
+  },
+  {
+    id: 'protegida-criacao',
+    category: 'admin',
+    name: '{{Página protegida por criação}}',
+    syntax: '{{Página protegida por criação|motivo=...|administrador=...}}',
+    descriptionPt: 'Indica que o título está bloqueado contra recriação após eliminações sucessivas (Salt).',
+    descriptionEn: 'Indicates that a page title has been creation-protected (salted) following repeated deletions.',
+    snippetPt: '{{Página protegida por criação|motivo=Recriações sucessivas após consenso de eliminação|administrador=Administração}}',
+    snippetEn: '{{Salt|reason=Repeated recreation after deletion consensus|admin=Administration}}',
+  },
+  {
+    id: 'er-repetido',
+    category: 'admin',
+    name: '{{ER-repetido}}',
+    syntax: '{{ER-repetido|processo=...|observação=...}}',
+    descriptionPt: 'Solicita eliminação rápida de conteúdo idêntico já eliminado por decisão anterior (critério G4).',
+    descriptionEn: 'Requests speedy deletion of substantially identical reposted material previously deleted (CSD G4).',
+    snippetPt: '{{ER-repetido|processo=PE/2026/018|observação=Recriação idêntica sem novos argumentos ou fontes}}',
+    snippetEn: '{{Db-g4|process=AfD/2026/018|note=Substantially identical repost of previously deleted content}}',
+  },
+  {
+    id: 'er-sem-sentido',
+    category: 'admin',
+    name: '{{ER-conteúdo não enciclopédico}}',
+    syntax: '{{ER-conteúdo não enciclopédico|observação=...}}',
+    descriptionPt: 'Marca texto incoerente ou sem sentido lógico para eliminação imediata (critério G1).',
+    descriptionEn: 'Flags patent nonsense or incoherent text for speedy deletion (CSD G1).',
+    snippetPt: '{{ER-conteúdo não enciclopédico|observação=Sequência aleatória ou texto inteiramente incoerente}}',
+    snippetEn: '{{Db-g1|note=Patent nonsense lacking coherent meaning}}',
+  },
+  {
+    id: 'er-pagina-vazia',
+    category: 'admin',
+    name: '{{ER-página vazia}}',
+    syntax: '{{ER-página vazia|observação=...}}',
+    descriptionPt: 'Solicita remoção rápida de artigo sem corpo textual ou composto apenas de ligações soltas (critério A3).',
+    descriptionEn: 'Requests speedy deletion of an article with no meaningful text content (CSD A3).',
+    snippetPt: '{{ER-página vazia|observação=Artigo sem texto informativo além do título ou categorias}}',
+    snippetEn: '{{Db-a3|note=Article contains no body text beyond headings or external links}}',
+  },
+  {
+    id: 'er-mudanca-dominio',
+    category: 'admin',
+    name: '{{ER-mudança de domínio}}',
+    syntax: '{{ER-mudança de domínio|alvo=...|observação=...}}',
+    descriptionPt: 'Marca página dependente de outra inexistente ou eliminada para limpeza técnica (critério G8).',
+    descriptionEn: 'Flags orphaned subpage or talk page dependent on a nonexistent/deleted target (CSD G8).',
+    snippetPt: '{{ER-mudança de domínio|alvo=[[Página removida]]|observação=Subpágina ou discussão órfã sem página principal}}',
+    snippetEn: '{{Db-g8|target=[[Deleted page]]|note=Dependent subpage or talk page whose parent no longer exists}}',
+  },
+  {
+    id: 'mover-wikcionario',
+    category: 'admin',
+    name: '{{Mover para Wikcionário}}',
+    syntax: '{{Mover para Wikcionário|termo=...|motivo=...}}',
+    descriptionPt: 'Propõe transferência de verbete puramente lexical para o Wikcionário.',
+    descriptionEn: 'Proposes transwiki transfer of a purely lexical entry to Wiktionary.',
+    snippetPt: '{{Mover para Wikcionário|termo={{PAGENAME}}|motivo=Conteúdo restrito à definição dicionarística}}',
+    snippetEn: '{{Move to Wiktionary|term={{PAGENAME}}|reason=Entry covers only dictionary definitions}}',
+  },
+  {
+    id: 'mover-wikilivros',
+    category: 'admin',
+    name: '{{Mover para Wikilivros}}',
+    syntax: '{{Mover para Wikilivros|título=...|motivo=...}}',
+    descriptionPt: 'Recomenda transwiki de guia passo a passo ou apostila didática para o Wikilivros.',
+    descriptionEn: 'Recommends moving a how-to manual or textbook module to Wikibooks.',
+    snippetPt: '{{Mover para Wikilivros|título={{PAGENAME}}|motivo=Formato de manual prático e tutorial}}',
+    snippetEn: '{{Move to Wikibooks|title={{PAGENAME}}|reason=Instructional textbook or step-by-step guide}}',
+  },
+  {
+    id: 'mover-wikinoticias',
+    category: 'admin',
+    name: '{{Mover para Wikinotícias}}',
+    syntax: '{{Mover para Wikinotícias|título=...|motivo=...}}',
+    descriptionPt: 'Indica transferência de relato jornalístico pontual para o Wikinotícias.',
+    descriptionEn: 'Proposes moving time-bound breaking news reporting to Wikinews.',
+    snippetPt: '{{Mover para Wikinotícias|título={{PAGENAME}}|motivo=Cobertura noticiosa factual sem síntese enciclopédica}}',
+    snippetEn: '{{Move to Wikinews|title={{PAGENAME}}|reason=News report better suited for a journalism sister project}}',
+  },
+  {
+    id: 'mover-wikiquote',
+    category: 'admin',
+    name: '{{Mover para Wikiquote}}',
+    syntax: '{{Mover para Wikiquote|título=...|motivo=...}}',
+    descriptionPt: 'Propõe deslocamento de coletânea extensa de citações e provérbios para o Wikiquote.',
+    descriptionEn: 'Proposes moving an extensive list of quotations or aphorisms to Wikiquote.',
+    snippetPt: '{{Mover para Wikiquote|título={{PAGENAME}}|motivo=Acervo composto predominantemente por citações}}',
+    snippetEn: '{{Move to Wikiquote|title={{PAGENAME}}|reason=Page consists primarily of collected quotations}}',
+  },
+  {
+    id: 'mover-wikisource',
+    category: 'admin',
+    name: '{{Mover para Wikisource}}',
+    syntax: '{{Mover para Wikisource|obra=...|motivo=...}}',
+    descriptionPt: 'Sugere transferência de documento histórico integral ou texto fonte em domínio público ao Wikisource.',
+    descriptionEn: 'Suggests moving full primary-source documents in the public domain to Wikisource.',
+    snippetPt: '{{Mover para Wikisource|obra={{PAGENAME}}|motivo=Texto integral de documento histórico em domínio público}}',
+    snippetEn: '{{Move to Wikisource|work={{PAGENAME}}|reason=Full verbatim primary source in the public domain}}',
+  },
+  {
+    id: 'usuario-renomeado',
+    category: 'admin',
+    name: '{{Renomeado}}',
+    syntax: '{{Renomeado|antigo=...|novo=...|data=...}}',
+    descriptionPt: 'Registra mudança oficial de nome de usuário para preservar atribuição e rastreabilidade.',
+    descriptionEn: 'Documents an official account rename for attribution continuity.',
+    snippetPt: '{{Renomeado|antigo=EditorAntigo|novo=EditorAtual|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{User renamed|old=FormerHandle|new=CurrentHandle|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  {
+    id: 'usuario-ausente',
+    category: 'admin',
+    name: '{{Usuário ausente}}',
+    syntax: '{{Usuário ausente|retorno=...|motivo=...}}',
+    descriptionPt: 'Informa pausa temporária de colaborador ou administrador (wikiférias).',
+    descriptionEn: 'Signals a temporary contributor or administrator wikibreak.',
+    snippetPt: '{{Usuário ausente|retorno=Próximo mês|motivo=Pausa programada de edições}}',
+    snippetEn: '{{Wikibreak|return=Next month|reason=Scheduled editing break}}',
+  },
+  {
+    id: 'usuario-ativo',
+    category: 'admin',
+    name: '{{Usuário ativo}}',
+    syntax: '{{Usuário ativo|área=...|disponibilidade=...}}',
+    descriptionPt: 'Indica conta de editor ou moderador disponível para revisões e atendimento na comunidade.',
+    descriptionEn: 'Displays active status and editorial focus areas on a contributor user page.',
+    snippetPt: '{{Usuário ativo|área=Patrulha e revisão de fontes|disponibilidade=Diária}}',
+    snippetEn: '{{Active user|area=Recent changes patrol and source review|availability=Daily}}',
+  },
+  {
+    id: 'bot-autorizado',
+    category: 'admin',
+    name: '{{Bot autorizado}}',
+    syntax: '{{Bot autorizado|operador=...|função=...|aprovação=...}}',
+    descriptionPt: 'Identifica oficialmente uma conta automatizada com bandeira de robô aprovada.',
+    descriptionEn: 'Identifies an approved automated bot account, its maintainer, and authorized tasks.',
+    snippetPt: '{{Bot autorizado|operador=Equipe Técnica|função=Padronização de referências e arquivamento|aprovação=Aprovado pela burocracia}}',
+    snippetEn: '{{Bot flag|operator=Technical Team|task=Citation formatting and archival|approval=Approved by bureaucrats}}',
+  },
+  {
+    id: 'supressor-contas',
+    category: 'admin',
+    name: '{{Supressor}}',
+    syntax: '{{Supressor|escopo=...|contato=...}}',
+    descriptionPt: 'Identifica conta com privilégio de supressão (Oversight) para ocultação de dados sensíveis.',
+    descriptionEn: 'Identifies an oversighter authorized to suppress sensitive private information from logs.',
+    snippetPt: '{{Supressor|escopo=Remoção de dados pessoais expostos e difamação grave|contato=Canal confidencial}}',
+    snippetEn: '{{Oversighter|scope=Suppression of private data and severe privacy violations|contact=Confidential queue}}',
+  },
+  {
+    id: 'pendente-revisao',
+    category: 'admin',
+    name: '{{Pendente de revisão}}',
+    syntax: '{{Pendente de revisão|versão=...|motivo=...}}',
+    descriptionPt: 'Sinaliza alterações recentes aguardando validação editorial antes de publicação estável.',
+    descriptionEn: 'Indicates pending changes awaiting reviewer approval under FlaggedRevs/Pending Changes.',
+    snippetPt: '{{Pendente de revisão|versão=Última edição|motivo=Verificação de fontes e conformidade antes da aprovação}}',
+    snippetEn: '{{Pending review|revision=Latest edit|reason=Awaiting reviewer confirmation of sources}}',
+  },
+  {
+    id: 'bloqueio-global',
+    category: 'admin',
+    name: '{{Bloqueio global}}',
+    syntax: '{{Bloqueio global|motivo=...|validade=...}}',
+    descriptionPt: 'Registra bloqueio aplicado em toda a rede de projetos por stewards.',
+    descriptionEn: 'Documents a global account lock or block enforced across all network wikis.',
+    snippetPt: '{{Bloqueio global|motivo=Abuso coordenado entre projetos|validade=Indeterminada}}',
+    snippetEn: '{{Global block|reason=Cross-wiki coordinated abuse|expiry=Indefinite}}',
+  },
+  {
+    id: 'lista-discussao-cabecalho',
+    category: 'admin',
+    name: '{{Lista de discussão}}',
+    syntax: '{{Lista de discussão|página=...|regras=...}}',
+    descriptionPt: 'Exibe cabeçalho padrão de etiqueta, assinatura e arquivamento em páginas de discussão.',
+    descriptionEn: 'Displays standard talk page etiquette, signing instructions, and thread guidelines.',
+    snippetPt: '{{Lista de discussão|página={{PAGENAME}}|regras=Mantenha o foco no verbete, assine com ~~~~ e presuma boa-fé}}',
+    snippetEn: '{{Discussion header|page={{PAGENAME}}|rules=Stay focused on article improvements, sign with ~~~~, and assume good faith}}',
+  },
+  {
+    id: 'historico-fusao',
+    category: 'admin',
+    name: '{{Histórico de fusão}}',
+    syntax: '{{Histórico de fusão|origem=...|data=...}}',
+    descriptionPt: 'Registra atribuição histórica de conteúdo incorporado via fusão de outro artigo.',
+    descriptionEn: 'Provides required attribution history when content was merged from another article.',
+    snippetPt: '{{Histórico de fusão|origem=[[Verbete secundário]]|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{Merged-from|source=[[Secondary article]]|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  // === Novas pré-definições não administrativas ===
+  {
+    id: 'mapa-necessario',
+    category: 'notices',
+    name: '{{Mapa necessário}}',
+    syntax: '{{Mapa necessário|região=...|assunto=...}}',
+    descriptionPt: 'Solicita inclusão de mapa cartográfico ou de localização para ilustrar o tema.',
+    descriptionEn: 'Requests a geographic or locator map to illustrate the article.',
+    snippetPt: '{{Mapa necessário|região=América do Sul|assunto=Delimitação territorial e hidrografia}}',
+    snippetEn: '{{Map requested|region=International|subject=Territorial boundaries and locator map}}',
+  },
+  {
+    id: 'diagrama-necessario',
+    category: 'notices',
+    name: '{{Diagrama necessário}}',
+    syntax: '{{Diagrama necessário|tema=...}}',
+    descriptionPt: 'Solicita criação de esquema visual ou diagrama explicativo vetorial.',
+    descriptionEn: 'Requests an explanatory schematic diagram or vector illustration.',
+    snippetPt: '{{Diagrama necessário|tema=Esquema do funcionamento ou estrutura}}',
+    snippetEn: '{{Diagram requested|topic=Structural or process schematic}}',
+  },
+  {
+    id: 'audio-necessario',
+    category: 'notices',
+    name: '{{Áudio necessário}}',
+    syntax: '{{Áudio necessário|tipo=...|idioma=...}}',
+    descriptionPt: 'Solicita gravação de áudio de pronúncia, trecho sonoro ou artigo falado.',
+    descriptionEn: 'Requests a spoken audio recording or pronunciation sample for the page.',
+    snippetPt: '{{Áudio necessário|tipo=Pronúncia e leitura do verbete|idioma=Português}}',
+    snippetEn: '{{Audio requested|type=Pronunciation sample|language=English}}',
+  },
+  {
+    id: 'tom-jornalistico',
+    category: 'notices',
+    name: '{{Tom jornalístico}}',
+    syntax: '{{Tom jornalístico|data=...}}',
+    descriptionPt: 'Alerta que o texto foi redigido em estilo de comunicado à imprensa ou reportagem, exigindo tom enciclopédico.',
+    descriptionEn: 'Flags prose written like a press release or news bulletin requiring encyclopedic neutralization.',
+    snippetPt: '{{Tom jornalístico|data={{CURRENTMONTHNAME}} de {{CURRENTYEAR}}}}',
+    snippetEn: '{{News release|date={{CURRENTMONTHNAME}} {{CURRENTYEAR}}}}',
+  },
+  {
+    id: 'mais-citacoes-secao',
+    category: 'notices',
+    name: '{{Mais citações de seção}}',
+    syntax: '{{Mais citações de seção|seção=...|data=...}}',
+    descriptionPt: 'Solicita referências adicionais especificamente dentro da seção indicada.',
+    descriptionEn: 'Requests additional citations to reliable sources within a specific section.',
+    snippetPt: '{{Mais citações de seção|seção=Esta seção|data={{CURRENTMONTHNAME}} de {{CURRENTYEAR}}}}',
+    snippetEn: '{{More citations needed section|section=This section|date={{CURRENTMONTHNAME}} {{CURRENTYEAR}}}}',
+  },
+  {
+    id: 'secao-sem-fontes',
+    category: 'notices',
+    name: '{{Seção sem fontes}}',
+    syntax: '{{Seção sem fontes|data=...}}',
+    descriptionPt: 'Sinaliza que a seção atual não possui nenhuma referência bibliográfica.',
+    descriptionEn: 'Flags a section that contains no inline citations or bibliographic sources at all.',
+    snippetPt: '{{Seção sem fontes|data={{CURRENTMONTHNAME}} de {{CURRENTYEAR}}}}',
+    snippetEn: '{{Unreferenced section|date={{CURRENTMONTHNAME}} {{CURRENTYEAR}}}}',
+  },
+  {
+    id: 'excesso-citacoes',
+    category: 'notices',
+    name: '{{Excesso de citações}}',
+    syntax: '{{Excesso de citações|observação=...}}',
+    descriptionPt: 'Recomenda consolidar cadeias excessivas de notas em uma mesma frase (overcitation).',
+    descriptionEn: 'Flags excessive inline citation clutter where fewer consolidated references suffice.',
+    snippetPt: '{{Excesso de citações|observação=Consolide citações redundantes em notas sintéticas}}',
+    snippetEn: '{{Over-cited|note=Consolidate redundant stacked citations for readability}}',
+  },
+  {
+    id: 'exemplo-unico',
+    category: 'notices',
+    name: '{{Exemplo único}}',
+    syntax: '{{Exemplo único|observação=...}}',
+    descriptionPt: 'Adverte contra acúmulo indiscriminado de exemplos triviais em vez de síntese analítica.',
+    descriptionEn: 'Warns against indiscriminate lists of examples replacing encyclopedic summary.',
+    snippetPt: '{{Exemplo único|observação=Substitua listas extensas de exemplos por síntese em prosa}}',
+    snippetEn: '{{Example farm|note=Replace indiscriminate example lists with concise prose summary}}',
+  },
+  {
+    id: 'ver-tambem-secao',
+    category: 'hatnotes',
+    name: '{{Ver também seção}}',
+    syntax: '{{Ver também seção|Artigo|Seção}}',
+    descriptionPt: 'Indica seção específica de outro verbete como leitura complementar.',
+    descriptionEn: 'Points readers to a specific section of another article for further reading.',
+    snippetPt: '{{Ver também seção|Ciência|Método científico}}',
+    snippetEn: '{{See also section|Science|Scientific method}}',
+  },
+  {
+    id: 'distinguir2',
+    category: 'hatnotes',
+    name: '{{Distinguir2}}',
+    syntax: '{{Distinguir2|texto explicativo de diferenciação}}',
+    descriptionPt: 'Exibe nota de desambiguação com redação livre para distinguir termos homônimos.',
+    descriptionEn: 'Displays a custom free-text hatnote distinguishing similarly named topics.',
+    snippetPt: '{{Distinguir2|o conceito teórico descrito no artigo [[Modelo homônimo]]}}',
+    snippetEn: '{{Distinguish2|the related theoretical concept covered in [[Homonymous model]]}}',
+  },
+  {
+    id: 'redir-grafia',
+    category: 'hatnotes',
+    name: '{{Redirecionamento de grafia}}',
+    syntax: '{{Redirecionamento de grafia|variante|título padrão}}',
+    descriptionPt: 'Indica redirecionamento a partir de grafia regional, hífen alternativo ou norma ortográfica.',
+    descriptionEn: 'Documents a redirect from an alternative regional or historical spelling.',
+    snippetPt: '{{Redirecionamento de grafia|Grafia alternativa|Título padronizado}}',
+    snippetEn: '{{R from alternative spelling|Alternative spelling|Standardized title}}',
+  },
+  {
+    id: 'redir-sigla',
+    category: 'hatnotes',
+    name: '{{Redirecionamento de sigla}}',
+    syntax: '{{Redirecionamento de sigla|sigla|nome por extenso}}',
+    descriptionPt: 'Documenta que a entrada abreviada redireciona para o nome completo da entidade ou conceito.',
+    descriptionEn: 'Explains that an acronym or initialism redirects to the full title.',
+    snippetPt: '{{Redirecionamento de sigla|ONU|Organização das Nações Unidas}}',
+    snippetEn: '{{R from acronym|UN|United Nations}}',
+  },
+  {
+    id: 'quadro-medalhas',
+    category: 'boxes',
+    name: '{{Quadro de medalhas}}',
+    syntax: '{{Quadro de medalhas|título=...|1_país=...|1_ouro=...|1_prata=...|1_bronze=...}}',
+    descriptionPt: 'Exibe quadro estruturado de medalhas esportivas por delegação com totalização automática.',
+    descriptionEn: 'Displays a structured sports medal tally table with automatic medal totals per team.',
+    snippetPt: '{{Quadro de medalhas|título=Quadro de medalhas|1_país=Brasil|1_ouro=3|1_prata=7|1_bronze=10|2_país=Portugal|2_ouro=1|2_prata=2|2_bronze=1}}',
+    snippetEn: '{{Medals table|title=Medal table|1_country=Brazil|1_gold=3|1_silver=7|1_bronze=10|2_country=Portugal|2_gold=1|2_silver=2|2_bronze=1}}',
+  },
+  {
+    id: 'classificacao-etaria',
+    category: 'boxes',
+    name: '{{Classificação etária}}',
+    syntax: '{{Classificação etária|sistema|faixa}}',
+    descriptionPt: 'Exibe selo compacto em linha de classificação indicativa para jogos, filmes e séries.',
+    descriptionEn: 'Displays an inline content rating badge for films, games, or broadcasts.',
+    snippetPt: '{{Classificação etária|DJCTQ|12 anos}}',
+    snippetEn: '{{Rating|ESRB|T}}',
+  },
+  {
+    id: 'nota-pronuncia',
+    category: 'boxes',
+    name: '{{Nota de pronúncia}}',
+    syntax: '{{Nota de pronúncia|fonética|idioma}}',
+    descriptionPt: 'Apresenta guia acessível de pronúncia em linha ao lado de nomes próprios ou estrangeirismos.',
+    descriptionEn: 'Displays an accessible pronunciation respelling guide inline beside proper nouns.',
+    snippetPt: '{{Nota de pronúncia|vi-qui-pé-di-a|pt}}',
+    snippetEn: '{{Respell|WIK-ih-PEE-dee-ə|en}}',
+  },
+  {
+    id: 'linha-do-tempo-vertical',
+    category: 'boxes',
+    name: '{{Linha do tempo vertical}}',
+    syntax: '{{Linha do tempo vertical|título=...|1_ano=...|1_evento=...|2_ano=...|2_evento=...}}',
+    descriptionPt: 'Renderiza cronologia vertical estruturada com marcos e descrições breves.',
+    descriptionEn: 'Renders a structured vertical timeline of historical dates and events.',
+    snippetPt: '{{Linha do tempo vertical|título=Marcos principais|1_ano=1995|1_evento=Fundação inicial|2_ano=2001|2_evento=Expansão nacional|3_ano=2026|3_evento=Consolidação digital}}',
+    snippetEn: '{{Vertical timeline|title=Key milestones|1_year=1995|1_event=Initial founding|2_year=2001|2_event=National expansion|3_year=2026|3_event=Digital milestone}}',
+  },
+  {
+    id: 'coordenadas-em-linha',
+    category: 'boxes',
+    name: '{{Coordenadas em linha}}',
+    syntax: '{{Coordenadas em linha|lat|lon|rótulo}}',
+    descriptionPt: 'Insere marcador geográfico compacto diretamente no corpo do parágrafo ou tabela.',
+    descriptionEn: 'Renders compact inline geographic coordinates inside article prose or tables.',
+    snippetPt: '{{Coordenadas em linha|-23.5505|-46.6333|Centro histórico}}',
+    snippetEn: '{{Coord inline|51.5072|-0.1276|Historic center}}',
+  },
+  {
+    id: 'citar-arxiv',
+    category: 'citations',
+    name: '{{Citar arXiv}}',
+    syntax: '{{Citar arXiv|autor=...|título=...|arxiv=...|ano=...}}',
+    descriptionPt: 'Formata citação científica de pré-impressão indexada no repositório arXiv.',
+    descriptionEn: 'Formats a scientific citation for a preprint archived in arXiv.',
+    snippetPt: '{{Citar arXiv|autor=Silva, A. B.|título=Estruturas algébricas aplicadas|arxiv=2601.01234|ano=2026}}',
+    snippetEn: '{{Cite arXiv|author=Smith, J. R.|title=Applied algebraic structures|arxiv=2601.01234|year=2026}}',
+  },
+  {
+    id: 'citar-biorxiv',
+    category: 'citations',
+    name: '{{Citar bioRxiv}}',
+    syntax: '{{Citar bioRxiv|autor=...|título=...|biorxiv=...|ano=...}}',
+    descriptionPt: 'Referencia pré-publicação nas áreas de biologia e ciências da vida no repositório bioRxiv.',
+    descriptionEn: 'Cites a life-sciences preprint hosted on bioRxiv.',
+    snippetPt: '{{Citar bioRxiv|autor=Costa, M. L.|título=Genômica comparada em ecossistemas tropicais|biorxiv=2026.05.12.501234|ano=2026}}',
+    snippetEn: '{{Cite bioRxiv|author=Taylor, L. M.|title=Comparative genomics in tropical ecosystems|biorxiv=2026.05.12.501234|year=2026}}',
+  },
+  {
+    id: 'citar-relatorio-tecnico',
+    category: 'citations',
+    name: '{{Citar relatório técnico}}',
+    syntax: '{{Citar relatório técnico|autor=...|título=...|instituição=...|código=...|ano=...|url=...}}',
+    descriptionPt: 'Cita relatório técnico, boletim institucional ou documento de pesquisa oficial.',
+    descriptionEn: 'Formats a citation for a technical report, white paper, or institutional research bulletin.',
+    snippetPt: '{{Citar relatório técnico|autor=Equipe de Pesquisa|título=Diagnóstico Ambiental Anual|instituição=Instituto Técnico|código=RT-2026-09|ano=2026|url=https://exemplo.org/relatorio}}',
+    snippetEn: '{{Cite tech report|author=Research Group|title=Annual Technical Assessment|institution=Technical Institute|number=TR-2026-09|year=2026|url=https://example.org/report}}',
+  },
+  {
+    id: 'info-constelacao',
+    category: 'infoboxes',
+    name: '{{Info/Constelação}}',
+    syntax: '{{Info/Constelação|nome=...|abreviação=...|ascensão_reta=...|declinação=...|estrela_mais_brilhante=...}}',
+    descriptionPt: 'Infobox astronômica para constelações celestes, coordenadas e estrelas principais.',
+    descriptionEn: 'Astronomical infobox for celestial constellations, coordinates, and brightest stars.',
+    snippetPt: '{{Info/Constelação|nome=Cruzeiro do Sul|abreviação=Cru|ascensão_reta=12h|declinação=-60°|estrela_mais_brilhante=Acrux}}',
+    snippetEn: '{{Infobox constellation|name=Crux|abbreviation=Cru|ra=12h|dec=-60°|brightest_star=Acrux}}',
+  },
+  {
+    id: 'info-bairro',
+    category: 'infoboxes',
+    name: '{{Info/Bairro}}',
+    syntax: '{{Info/Bairro|nome=...|cidade=...|estado=...|população=...|área=...}}',
+    descriptionPt: 'Infobox geográfica para bairros, distritos urbanos e zonas administrativas locais.',
+    descriptionEn: 'Geographic infobox for urban neighborhoods, districts, and boroughs.',
+    snippetPt: '{{Info/Bairro|nome=Centro|cidade=São Paulo|estado=São Paulo|população=430.000 hab.|área=26,2 km²}}',
+    snippetEn: '{{Infobox neighborhood|name=Greenwich Village|city=New York City|state=New York|area=1.6 km²}}',
+  },
+  {
+    id: 'bot-arquivo',
+    category: 'bots',
+    name: '{{Bot-arquivo}}',
+    syntax: '{{Bot-arquivo|bot=...|links=...|data=...}}',
+    descriptionPt: 'Registra inserção automática de cópias arquivadas (Wayback Machine / Perma) em ligações externas.',
+    descriptionEn: 'Logs automated addition of web-archive fallback snapshots to external references.',
+    snippetPt: '{{Bot-arquivo|bot=InternetArchiveBot|links=5 ligações arquivadas|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{Bot-archive|bot=InternetArchiveBot|links=5 external URLs archived|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  {
+    id: 'bot-imagens',
+    category: 'bots',
+    name: '{{Bot-imagens}}',
+    syntax: '{{Bot-imagens|bot=...|arquivos=...|ação=...}}',
+    descriptionPt: 'Indica verificação automatizada de metadados, resolução ou licença de arquivos multimídia.',
+    descriptionEn: 'Flags automated bot auditing of media file metadata, resolution, or licensing tags.',
+    snippetPt: '{{Bot-imagens|bot=MediaBot|arquivos=2 arquivos verificados|ação=Metadados e licença conferidos}}',
+    snippetEn: '{{Bot-images|bot=MediaBot|files=2 files checked|action=Metadata and license verified}}',
+  },
+  {
+    id: 'bot-interwiki',
+    category: 'bots',
+    name: '{{Bot-interwiki}}',
+    syntax: '{{Bot-interwiki|bot=...|idiomas=...|item=...}}',
+    descriptionPt: 'Registra sincronização automática de ligações interlinguísticas com base de conhecimento central.',
+    descriptionEn: 'Records automated synchronization of interlanguage sitelinks with a central knowledge graph.',
+    snippetPt: '{{Bot-interwiki|bot=InterwikiBot|idiomas=14 idiomas sincronizados|item=Q42}}',
+    snippetEn: '{{Bot-interwiki|bot=InterwikiBot|languages=14 language links synced|item=Q42}}',
+  },
+  // === Novas pré-definições administrativas (eliminação, permissões e avisos) ===
+  {
+    id: 'er-recriacao-banido',
+    category: 'admin',
+    name: '{{ER-usuário banido}}',
+    syntax: '{{ER-usuário banido|conta=...|observação=...}}',
+    descriptionPt: 'Solicita eliminação rápida de página criada por conta banida ou bloqueada contornando sanção (critério G5).',
+    descriptionEn: 'Requests speedy deletion of creations made by banned or blocked users in evasion of sanctions (CSD G5).',
+    snippetPt: '{{ER-usuário banido|conta=Conta Sancionada|observação=Página criada em contorno a bloqueio vigente}}',
+    snippetEn: '{{Db-g5|account=SanctionedUser|note=Page created in evasion of an active block or ban}}',
+  },
+  {
+    id: 'er-redir-quebrado',
+    category: 'admin',
+    name: '{{ER-redirecionamento quebrado}}',
+    syntax: '{{ER-redirecionamento quebrado|alvo=...|observação=...}}',
+    descriptionPt: 'Marca redirecionamento que aponta para página inexistente ou eliminada (critério R1).',
+    descriptionEn: 'Flags a broken redirect pointing to a nonexistent or deleted target page (CSD R1).',
+    snippetPt: '{{ER-redirecionamento quebrado|alvo=[[Página removida]]|observação=Redirecionamento sem destino válido}}',
+    snippetEn: '{{Db-r1|target=[[Deleted page]]|note=Redirect points to a nonexistent page}}',
+  },
+  {
+    id: 'er-categoria-vazia',
+    category: 'admin',
+    name: '{{ER-categoria vazia}}',
+    syntax: '{{ER-categoria vazia|observação=...}}',
+    descriptionPt: 'Indica categoria vazia sem páginas ou subcategorias associadas há vários dias (critério C1).',
+    descriptionEn: 'Flags an unpopulated empty category containing no pages or subcategories (CSD C1).',
+    snippetPt: '{{ER-categoria vazia|observação=Categoria deserta sem verbetes ou subcategorias associadas}}',
+    snippetEn: '{{Db-c1|note=Unpopulated empty category with no listed articles}}',
+  },
+  {
+    id: 'er-arquivo-duplicado',
+    category: 'admin',
+    name: '{{ER-arquivo duplicado}}',
+    syntax: '{{ER-arquivo duplicado|original=...|observação=...}}',
+    descriptionPt: 'Solicita remoção rápida de mídia redundante idêntica a outro arquivo existente (critério F1).',
+    descriptionEn: 'Requests speedy deletion of a redundant media file identical to an existing copy (CSD F1).',
+    snippetPt: '{{ER-arquivo duplicado|original=[[Ficheiro:Original.png]]|observação=Cópia exata com menor ou igual resolução}}',
+    snippetEn: '{{Db-f1|original=[[File:Original.png]]|note=Exact duplicate of an existing file}}',
+  },
+  {
+    id: 'er-arquivo-sem-licenca',
+    category: 'admin',
+    name: '{{ER-sem licença}}',
+    syntax: '{{ER-sem licença|prazo=...|observação=...}}',
+    descriptionPt: 'Marca arquivo multimídia enviado sem indicação verificável de autoria ou licença livre (critério F4).',
+    descriptionEn: 'Flags an uploaded file lacking verifiable licensing or copyright information (CSD F4).',
+    snippetPt: '{{ER-sem licença|prazo=7 dias|observação=Ausência de declaração de licença livre ou domínio público}}',
+    snippetEn: '{{Db-f4|deadline=7 days|note=Missing verifiable free license or public domain status}}',
+  },
+  {
+    id: 'aviso-vandalismo-final',
+    category: 'admin',
+    name: '{{Aviso-vandalismo4}}',
+    syntax: '{{Aviso-vandalismo4|página=...|observação=...}}',
+    descriptionPt: 'Último aviso formal antes de bloqueio de conta por edições destrutivas reiteradas.',
+    descriptionEn: 'Final formal warning prior to account block for repeated unconstructive edits.',
+    snippetPt: '{{Aviso-vandalismo4|página=[[Exemplo]]|observação=Nova alteração destrutiva resultará em suspensão imediata}}',
+    snippetEn: '{{Uw-vandalism4|page=[[Example]]|note=Further unconstructive edits will result in an immediate block}}',
+  },
+  {
+    id: 'aviso-remocao-conteudo',
+    category: 'admin',
+    name: '{{Aviso-remoção}}',
+    syntax: '{{Aviso-remoção|página=...|orientação=...}}',
+    descriptionPt: 'Adverte usuário que removeu trechos relevantes ou referências sem justificativa no sumário.',
+    descriptionEn: 'Reminds a contributor not to blank valid encyclopedic sections without explanation.',
+    snippetPt: '{{Aviso-remoção|página=[[Exemplo]]|orientação=Justifique remoções de conteúdo no sumário ou página de discussão}}',
+    snippetEn: '{{Uw-delete1|page=[[Example]]|guidance=Please explain content removals in the edit summary or talk page}}',
+  },
+  {
+    id: 'aviso-guerra-edicoes',
+    category: 'admin',
+    name: '{{Aviso-guerra de edições}}',
+    syntax: '{{Aviso-guerra de edições|página=...|observação=...}}',
+    descriptionPt: 'Notifica editores envolvidos em reversões sucessivas sobre a regra das três reversões (3RR).',
+    descriptionEn: 'Cautions editors engaged in repeated reverts about edit warring and the 3RR policy.',
+    snippetPt: '{{Aviso-guerra de edições|página=[[Exemplo]]|observação=Interrompa as reversões e busque consenso na discussão}}',
+    snippetEn: '{{Uw-ew|page=[[Example]]|note=Stop reverting and seek consensus on the talk page}}',
+  },
+  {
+    id: 'revisor-edicoes',
+    category: 'admin',
+    name: '{{Revisor}}',
+    syntax: '{{Revisor|escopo=...|desde=...}}',
+    descriptionPt: 'Identifica colaborador com permissão de revisor de páginas novas e edições pendentes.',
+    descriptionEn: 'Identifies an editor granted Reviewer permissions for pending changes and new pages.',
+    snippetPt: '{{Revisor|escopo=Validação de edições pendentes e páginas novas|desde=2026}}',
+    snippetEn: '{{Reviewer|scope=Pending changes validation and new-page patrol|since=2026}}',
+  },
+  {
+    id: 'patrulhador-paginas',
+    category: 'admin',
+    name: '{{Patrulhador}}',
+    syntax: '{{Patrulhador|fila=...|desde=...}}',
+    descriptionPt: 'Sinaliza conta credenciada na patrulha de mudanças recentes e combate a vandalismo.',
+    descriptionEn: 'Identifies an accredited Recent Changes Patroller monitoring edits and vandalism.',
+    snippetPt: '{{Patrulhador|fila=Mudanças recentes e páginas novas|desde=2026}}',
+    snippetEn: '{{Patroller|queue=Recent changes and new page triage|since=2026}}',
+  },
+  {
+    id: 'isento-bloqueio-ip',
+    category: 'admin',
+    name: '{{Isento de bloqueio de IP}}',
+    syntax: '{{Isento de bloqueio de IP|motivo=...|validade=...}}',
+    descriptionPt: 'Registra concessão administrativa de isenção de bloqueio de IP (IPBE) para conta legítima.',
+    descriptionEn: 'Documents administrative IP Block Exemption (IPBE) granted to a verified account.',
+    snippetPt: '{{Isento de bloqueio de IP|motivo=Faixa de IP compartilhada sob restrição de intervalo|validade=Ativa}}',
+    snippetEn: '{{IP block exempt|reason=Shared range affected by collateral range block|status=Active}}',
+  },
+  {
+    id: 'protegida-movimentacao',
+    category: 'admin',
+    name: '{{Proteção de movimentação}}',
+    syntax: '{{Proteção de movimentação|nível=...|motivo=...}}',
+    descriptionPt: 'Indica que a página pode ser editada normalmente, mas teve a renomeação bloqueada.',
+    descriptionEn: 'Indicates that moving/renaming the page title is restricted while editing remains open.',
+    snippetPt: '{{Proteção de movimentação|nível=Administradores|motivo=Estabilidade de título após consenso}}',
+    snippetEn: '{{Move protected|level=Administrators|reason=Title stability established by consensus}}',
+  },
+  {
+    id: 'conflito-edicao',
+    category: 'admin',
+    name: '{{Conflito de edição}}',
+    syntax: '{{Conflito de edição|observação=...}}',
+    descriptionPt: 'Etiqueta em discussões para sinalizar que a resposta foi enviada após conflito simultâneo.',
+    descriptionEn: 'Talk-page marker noting a reply was posted after encountering an edit conflict.',
+    snippetPt: '{{Conflito de edição|observação=Respondido simultaneamente ao comentário anterior}}',
+    snippetEn: '{{Edit conflict|note=Posted concurrently with the preceding comment}}',
+  },
+  // === Novas pré-definições não administrativas ===
+  {
+    id: 'idioma-estrangeiro',
+    category: 'notices',
+    name: '{{Não está em português}}',
+    syntax: '{{Não está em português|idioma=...|data=...}}',
+    descriptionPt: 'Sinaliza página ou seção ainda redigida em outro idioma aguardando tradução.',
+    descriptionEn: 'Flags an article or section written in another language that still requires translation.',
+    snippetPt: '{{Não está em português|idioma=Inglês|data={{CURRENTMONTHNAME}} de {{CURRENTYEAR}}}}',
+    snippetEn: '{{Not English|language=Portuguese|date={{CURRENTMONTHNAME}} {{CURRENTYEAR}}}}',
+  },
+  {
+    id: 'fusao-secao',
+    category: 'notices',
+    name: '{{Fundir seção}}',
+    syntax: '{{Fundir seção|alvo=...|motivo=...}}',
+    descriptionPt: 'Propõe incorporar apenas uma seção específica deste artigo em outra página.',
+    descriptionEn: 'Proposes merging a specific section of this page into another article.',
+    snippetPt: '{{Fundir seção|alvo=[[Artigo de destino]]|motivo=Sobreposição temática entre seções}}',
+    snippetEn: '{{Merge section|target=[[Target article]]|reason=Overlapping section scope}}',
+  },
+  {
+    id: 'dividir-secao',
+    category: 'notices',
+    name: '{{Dividir seção}}',
+    syntax: '{{Dividir seção|novo_artigo=...|motivo=...}}',
+    descriptionPt: 'Sugere desmembrar uma seção extensa em um verbete próprio independente.',
+    descriptionEn: 'Suggests spinning off an overgrown section into its own standalone article.',
+    snippetPt: '{{Dividir seção|novo_artigo=[[Subtema derivado]]|motivo=Seção extensa com relevância autônoma}}',
+    snippetEn: '{{Split section|target=[[Derived subtopic]]|reason=Detailed section merits standalone coverage}}',
+  },
+  {
+    id: 'lista-cronologica',
+    category: 'notices',
+    name: '{{Ordem cronológica}}',
+    syntax: '{{Ordem cronológica|observação=...}}',
+    descriptionPt: 'Solicita reorganização temporal dos itens ou parágrafos em sequência cronológica clara.',
+    descriptionEn: 'Requests chronological reordering of events, releases, or historical sections.',
+    snippetPt: '{{Ordem cronológica|observação=Ordene os acontecimentos do mais antigo para o mais recente}}',
+    snippetEn: '{{Chronological|note=Reorder entries sequentially from earliest to latest}}',
+  },
+  {
+    id: 'conteudo-oculto',
+    category: 'notices',
+    name: '{{Alerta de enredo}}',
+    syntax: '{{Alerta de enredo|obra=...}}',
+    descriptionPt: 'Adverte leitores de que a seção a seguir descreve revelações cruciais da trama.',
+    descriptionEn: 'Notifies readers that the following section details key plot developments or endings.',
+    snippetPt: '{{Alerta de enredo|obra=Obra literária ou audiovisual}}',
+    snippetEn: '{{Spoiler warning|work=Literary or film narrative}}',
+  },
+  {
+    id: 'autopublicado',
+    category: 'notices',
+    name: '{{Fontes autopublicadas}}',
+    syntax: '{{Fontes autopublicadas|data=...}}',
+    descriptionPt: 'Alerta para dependência excessiva de blogs, redes sociais ou publicações sem revisão editorial.',
+    descriptionEn: 'Flags over-reliance on self-published blogs or non-peer-reviewed outlets.',
+    snippetPt: '{{Fontes autopublicadas|data={{CURRENTMONTHNAME}} de {{CURRENTYEAR}}}}',
+    snippetEn: '{{Self-published|date={{CURRENTMONTHNAME}} {{CURRENTYEAR}}}}',
+  },
+  {
+    id: 'referencia-circular',
+    category: 'notices',
+    name: '{{Referência circular}}',
+    syntax: '{{Referência circular|fonte=...}}',
+    descriptionPt: 'Adverte que o texto cita espelhos ou fontes derivadas da própria enciclopédia.',
+    descriptionEn: 'Warns that cited material mirrors or originates from this wiki itself (citogenesis).',
+    snippetPt: '{{Referência circular|fonte=Substituir espelho por fonte primária ou acadêmica independente}}',
+    snippetEn: '{{Circular|source=Replace wiki mirror with an independent published source}}',
+  },
+  {
+    id: 'sobre-distinguir',
+    category: 'hatnotes',
+    name: '{{Sobre-distinguir}}',
+    syntax: '{{Sobre-distinguir|este tema|termo semelhante|Artigo homônimo}}',
+    descriptionPt: 'Combina explicação do escopo atual com desambiguação para termo parecido.',
+    descriptionEn: 'Combines an About scope note with a Distinguish hatnote in one line.',
+    snippetPt: '{{Sobre-distinguir|o conceito físico|a unidade homônima|Artigo homônimo}}',
+    snippetEn: '{{About-distinguish|the physical concept|the similar unit|Homonymous article}}',
+  },
+  {
+    id: 'ver-portal',
+    category: 'hatnotes',
+    name: '{{Ver portal}}',
+    syntax: '{{Ver portal|Nome do Portal}}',
+    descriptionPt: 'Nota no topo do artigo ou seção indicando o portal temático correspondente.',
+    descriptionEn: 'Top-of-section hatnote directing readers to a related thematic Portal.',
+    snippetPt: '{{Ver portal|Ciência e Tecnologia}}',
+    snippetEn: '{{Portal hatnote|Science and Technology}}',
+  },
+  {
+    id: 'redir-plural',
+    category: 'hatnotes',
+    name: '{{Redirecionamento de plural}}',
+    syntax: '{{Redirecionamento de plural|plural|singular}}',
+    descriptionPt: 'Documenta redirecionamento da forma no plural para o verbete no singular.',
+    descriptionEn: 'Explains a redirect from a plural noun form to its singular main article.',
+    snippetPt: '{{Redirecionamento de plural|Planetas|Planeta}}',
+    snippetEn: '{{R from plural|Planets|Planet}}',
+  },
+  {
+    id: 'redir-sinonimo',
+    category: 'hatnotes',
+    name: '{{Redirecionamento de sinônimo}}',
+    syntax: '{{Redirecionamento de sinônimo|sinônimo|título principal}}',
+    descriptionPt: 'Explica redirecionamento oriundo de termo sinônimo ou denominação equivalente.',
+    descriptionEn: 'Documents a redirect from a synonymous title or equivalent term.',
+    snippetPt: '{{Redirecionamento de sinônimo|Termo equivalente|Título principal}}',
+    snippetEn: '{{R from synonym|Equivalent term|Main title}}',
+  },
+  {
+    id: 'cifra-musical',
+    category: 'boxes',
+    name: '{{Notação musical}}',
+    syntax: '{{Notação musical|nota|alteração}}',
+    descriptionPt: 'Formata nomes de notas e acidentes musicais em linha com símbolos Unicode nítidos (♯, ♭, ♮).',
+    descriptionEn: 'Formats musical pitch names and accidentals inline using clean sharps, flats, and naturals.',
+    snippetPt: '{{Notação musical|Fá|#}}',
+    snippetEn: '{{Music notation|F|#}}',
+  },
+  {
+    id: 'formula-quimica',
+    category: 'boxes',
+    name: '{{Fórmula química}}',
+    syntax: '{{Fórmula química|expressão}}',
+    descriptionPt: 'Converte dígitos em subscritos químicos padronizados em linha (ex.: H₂SO₄, CO₂).',
+    descriptionEn: 'Renders chemical formulas with clean Unicode subscripts inline (e.g., H₂SO₄, CO₂).',
+    snippetPt: '{{Fórmula química|H2SO4}}',
+    snippetEn: '{{Chem2|H2SO4}}',
+  },
+  {
+    id: 'notacao-bra-ket',
+    category: 'boxes',
+    name: '{{Bra-ket}}',
+    syntax: '{{Bra-ket|tipo|esquerda|direita}}',
+    descriptionPt: 'Formata notação de Dirac em mecânica quântica (⟨ψ|φ⟩, |ψ⟩, ⟨φ|).',
+    descriptionEn: 'Formats Dirac bra-ket quantum notation cleanly inline (⟨ψ|φ⟩, |ψ⟩, ⟨φ|).',
+    snippetPt: '{{Bra-ket|braket|ψ|φ}}',
+    snippetEn: '{{Bra-ket|braket|ψ|φ}}',
+  },
+  {
+    id: 'tabela-periodica-mini',
+    category: 'boxes',
+    name: '{{Elemento químico}}',
+    syntax: '{{Elemento químico|símbolo|número_atômico|nome}}',
+    descriptionPt: 'Exibe etiqueta compacta com símbolo, número atômico e nome do elemento químico.',
+    descriptionEn: 'Displays a compact inline chemical element badge with atomic number and symbol.',
+    snippetPt: '{{Elemento químico|C|6|Carbono}}',
+    snippetEn: '{{Element symbol|C|6|Carbon}}',
+  },
+  {
+    id: 'coordenadas-dms',
+    category: 'boxes',
+    name: '{{Coord DMS}}',
+    syntax: '{{Coord DMS|latG|latM|latS|N/S|lonG|lonM|lonS|E/W|rótulo}}',
+    descriptionPt: 'Converte graus, minutos e segundos (DMS) em coordenadas geográficas clicáveis.',
+    descriptionEn: 'Converts degrees, minutes, and seconds (DMS) into standardized geographic coordinates.',
+    snippetPt: '{{Coord DMS|23|33|02|S|46|38|00|W|São Paulo}}',
+    snippetEn: '{{Coord dms|51|30|26|N|0|7|39|W|London}}',
+  },
+  {
+    id: 'pmc-ligacao',
+    category: 'boxes',
+    name: '{{PMC}}',
+    syntax: '{{PMC|código}}',
+    descriptionPt: 'Formata identificador bibliográfico em linha para artigos gratuitos no PubMed Central.',
+    descriptionEn: 'Formats an inline PubMed Central (PMC) open-access article identifier.',
+    snippetPt: '{{PMC|PMC7654321}}',
+    snippetEn: '{{PMC|PMC7654321}}',
+  },
+  {
+    id: 'citar-programa-tv',
+    category: 'citations',
+    name: '{{Citar programa de TV}}',
+    syntax: '{{Citar programa de TV|título=...|emissora=...|episódio=...|data=...|url=...}}',
+    descriptionPt: 'Cita programa televisivo, série documental ou transmissão jornalística exibida.',
+    descriptionEn: 'Cites a television broadcast, serial episode, or documentary program.',
+    snippetPt: '{{Citar programa de TV|título=Jornal da Ciência|emissora=TV Cultura|episódio=Energia Solar|data=2026-08-14|url=https://exemplo.org/tv}}',
+    snippetEn: '{{Cite serial|title=Science Chronicles|network=Public Broadcasting|episode=Solar Future|date=2026-08-14|url=https://example.org/tv}}',
+  },
+  {
+    id: 'citar-anais',
+    category: 'citations',
+    name: '{{Citar anais}}',
+    syntax: '{{Citar anais|autor=...|título=...|evento=...|editora=...|ano=...|páginas=...}}',
+    descriptionPt: 'Referencia artigo publicado em anais de congresso, simpósio ou conferência acadêmica.',
+    descriptionEn: 'Formats a bibliographic citation for a paper published in academic conference proceedings.',
+    snippetPt: '{{Citar anais|autor=Mendes, R.|título=Redes distribuídas resilientes|evento=Anais do Simpósio Brasileiro de Computação|ano=2026|páginas=112–125}}',
+    snippetEn: '{{Cite proceedings|author=Miller, R.|title=Resilient distributed networks|booktitle=Proceedings of the Computing Symposium|year=2026|pages=112–125}}',
+  },
+  {
+    id: 'info-cratera',
+    category: 'infoboxes',
+    name: '{{Info/Cratera}}',
+    syntax: '{{Info/Cratera|nome=...|corpo_celeste=...|diâmetro=...|profundidade=...|descoberta=...}}',
+    descriptionPt: 'Infobox para crateras de impacto terrestres, lunares ou planetárias.',
+    descriptionEn: 'Infobox for terrestrial, lunar, or planetary impact craters.',
+    snippetPt: '{{Info/Cratera|nome=Cratera de Chicxulub|corpo_celeste=Terra|diâmetro=180 km|localização=Península de Iucatã|idade=66 milhões de anos}}',
+    snippetEn: '{{Infobox crater|name=Tycho|body=Moon|diameter=85 km|depth=4.8 km|coordinates=43.31°S 11.36°W}}',
+  },
+  {
+    id: 'info-estacao-espacial',
+    category: 'infoboxes',
+    name: '{{Info/Estação espacial}}',
+    syntax: '{{Info/Estação espacial|nome=...|agências=...|lançamento=...|órbita=...|massa=...}}',
+    descriptionPt: 'Infobox aeroespacial para estações orbitais, módulos habitáveis e laboratórios espaciais.',
+    descriptionEn: 'Aerospace infobox for orbital space stations, habitable modules, and space laboratories.',
+    snippetPt: '{{Info/Estação espacial|nome=Estação Espacial Internacional|agências=NASA, Roscosmos, ESA, JAXA, CSA|lançamento=1998|órbita=Órbita terrestre baixa}}',
+    snippetEn: '{{Infobox space station|name=International Space Station|agencies=NASA, Roscosmos, ESA, JAXA, CSA|launch=1998|orbit=Low Earth orbit}}',
+  },
+  {
+    id: 'info-cometa',
+    category: 'infoboxes',
+    name: '{{Info/Cometa}}',
+    syntax: '{{Info/Cometa|nome=...|designação=...|descoberta=...|período_orbital=...|periélio=...}}',
+    descriptionPt: 'Infobox astronômica para cometas periódicos, não periódicos e objetos cometários.',
+    descriptionEn: 'Astronomical infobox for periodic and long-period comets.',
+    snippetPt: '{{Info/Cometa|nome=Cometa Halley|designação=1P/Halley|período_orbital=75,3 anos|periélio=0,586 UA|descoberta=Antiguidade}}',
+    snippetEn: '{{Infobox comet|name=Halley Comet|designation=1P/Halley|orbital_period=75.3 years|perihelion=0.586 AU}}',
+  },
+  {
+    id: 'info-viaduto',
+    category: 'infoboxes',
+    name: '{{Info/Viaduto}}',
+    syntax: '{{Info/Viaduto|nome=...|localização=...|comprimento=...|vão_principal=...|inauguração=...}}',
+    descriptionPt: 'Infobox de engenharia civil para viadutos rodoviários, ferroviários e elevados urbanos.',
+    descriptionEn: 'Civil engineering infobox for viaducts, aqueduct bridges, and elevated crossings.',
+    snippetPt: '{{Info/Viaduto|nome=Viaduto do Chá|localização=São Paulo, Brasil|comprimento=240 m|inauguração=1892}}',
+    snippetEn: '{{Infobox viaduct|name=Millau Viaduct|location=Aveyron, France|length=2,460 m|opened=2004}}',
+  },
+  {
+    id: 'info-museu-virtual',
+    category: 'infoboxes',
+    name: '{{Info/Museu virtual}}',
+    syntax: '{{Info/Museu virtual|nome=...|fundação=...|acervo=...|idioma=...|sítio=...}}',
+    descriptionPt: 'Infobox cultural para museus digitais, repositórios patrimoniais e acervos online.',
+    descriptionEn: 'Cultural infobox for digital museums, online collections, and virtual archives.',
+    snippetPt: '{{Info/Museu virtual|nome=Acervo Histórico Digital|fundação=2018|acervo=120.000 itens digitalizados|sítio=https://exemplo.org/acervo}}',
+    snippetEn: '{{Infobox digital museum|name=Digital Heritage Archive|founded=2018|collection=120,000 digitized items|website=https://example.org/archive}}',
+  },
+  {
+    id: 'bot-assinatura',
+    category: 'bots',
+    name: '{{Bot-assinatura}}',
+    syntax: '{{Bot-assinatura|bot=...|usuário=...|data=...}}',
+    descriptionPt: 'Identifica acréscimo automático de assinatura em comentários sem assinatura em discussões.',
+    descriptionEn: 'Marks an automated signature attribution appended to an unsigned talk page comment.',
+    snippetPt: '{{Bot-assinatura|bot=SineBot|usuário=Colaborador|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{SineBot|bot=SineBot|user=Contributor|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  {
+    id: 'bot-vandalismo',
+    category: 'bots',
+    name: '{{Bot-antivandalismo}}',
+    syntax: '{{Bot-antivandalismo|bot=...|ação=...|confiança=...}}',
+    descriptionPt: 'Registra reversão automática de vandalismo detectado por heurística ou modelo de revisão.',
+    descriptionEn: 'Logs automated vandalism reversion performed by real-time heuristic review bots.',
+    snippetPt: '{{Bot-antivandalismo|bot=ClueBot NG|ação=Reversão automática aplicada|confiança=98%}}',
+    snippetEn: '{{ClueBot NG|bot=ClueBot NG|action=Automated revert applied|confidence=98%}}',
+  },
+  {
+    id: 'bot-boas-vindas',
+    category: 'bots',
+    name: '{{Bot-boas-vindas}}',
+    syntax: '{{Bot-boas-vindas|bot=...|usuário=...|guia=...}}',
+    descriptionPt: 'Registra envio automático de mensagem inicial de boas-vindas e guia de edição a novos usuários.',
+    descriptionEn: 'Logs an automated welcome message and editing starter guide sent to new contributors.',
+    snippetPt: '{{Bot-boas-vindas|bot=BemVindoBot|usuário=NovoEditor|guia=[[Ajuda:Guia de edição]]}}',
+    snippetEn: '{{Welcome bot|bot=WelcomeBot|user=NewEditor|guide=[[Help:Editing guide]]}}',
+  },
 ];
 
 export function normalizeTemplateKey(raw: string): string {
@@ -8028,7 +9234,11 @@ export function resolveBuiltInTemplate(
         rawName.includes('ocean') ||
         rawName.includes('peninsula') ||
         rawName.includes('patrimonio mundial') ||
-        rawName.includes('world heritage')
+        rawName.includes('world heritage') ||
+        rawName.includes('bairro') ||
+        rawName.includes('neighborhood') ||
+        rawName.includes('cratera') ||
+        rawName.includes('crater')
       ) {
         return {
           defaultTitle: isEn ? 'Geography' : 'Localidade',
@@ -8068,7 +9278,15 @@ export function resolveBuiltInTemplate(
         rawName.includes('unidade') ||
         rawName === 'infobox unit' ||
         rawName.includes('constante fisica') ||
-        rawName.includes('physical quantity')
+        rawName.includes('physical quantity') ||
+        rawName.includes('periodico') ||
+        rawName.includes('journal') ||
+        rawName.includes('constelacao') ||
+        rawName.includes('constellation') ||
+        rawName.includes('estacao espacial') ||
+        rawName.includes('space station') ||
+        rawName.includes('cometa') ||
+        rawName.includes('comet')
       ) {
         return {
           defaultTitle: isEn ? 'Scientific record' : 'Ficha científica',
@@ -8120,7 +9338,9 @@ export function resolveBuiltInTemplate(
         rawName.includes('rodovia') ||
         rawName === 'infobox road' ||
         rawName.includes('ponte') ||
-        rawName.includes('bridge')
+        rawName.includes('bridge') ||
+        rawName.includes('viaduto') ||
+        rawName.includes('viaduct')
       ) {
         return {
           defaultTitle: isEn ? 'Technical specs' : 'Ficha técnica',
@@ -8187,7 +9407,11 @@ export function resolveBuiltInTemplate(
         rawName.includes('music genre') ||
         rawName.includes('festival') ||
         rawName.includes('sistema de escrita') ||
-        rawName.includes('writing system')
+        rawName.includes('writing system') ||
+        rawName.includes('movimento artistico') ||
+        rawName.includes('art movement') ||
+        rawName.includes('museu virtual') ||
+        rawName.includes('digital museum')
       ) {
         return {
           defaultTitle: isEn ? 'Creative work' : 'Obra e cultura',
@@ -14465,6 +15689,1949 @@ export function resolveBuiltInTemplate(
         fixes || '',
         date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '',
       ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  // === Novas pré-definições administrativas ===
+
+  if (name === 'revisao por pares' || name === 'peer review') {
+    const status = pickNamed(parsed, ['status', 'estado']) || (isEn ? 'In review' : 'Em análise');
+    const reviewer = pickNamed(parsed, ['revisor', 'reviewer']);
+    const notes = pickNamed(parsed, ['notas', 'notes']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Peer review' : 'Revisão por pares',
+      title: `${isEn ? 'Editorial peer review' : 'Revisão por pares'}: ${status}`,
+      body: [
+        reviewer ? `${isEn ? 'Reviewer' : 'Revisor'}: ${reviewer}` : '',
+        notes,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (
+    name === 'candidato a destaque' ||
+    name === 'featured article candidate' ||
+    name === 'fac'
+  ) {
+    const nomination =
+      pickNamed(parsed, ['candidatura', 'nomination']) ||
+      (isEn ? 'Featured Article' : 'Artigo Destacado');
+    const deadline = pickNamed(parsed, ['prazo', 'deadline']);
+    const status = pickNamed(parsed, ['status', 'estado']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'FAC' : 'Candidato a destaque',
+      title: isEn
+        ? `This page is a candidate for ${nomination}`
+        : `Este verbete é candidato a ${nomination}`,
+      body: [
+        status ? `${isEn ? 'Status' : 'Situação'}: ${status}` : '',
+        deadline ? `${isEn ? 'Window' : 'Prazo'}: ${deadline}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'arquivo de eliminacao' || name === 'old afd') {
+    const result =
+      pickNamed(parsed, ['resultado', 'result']) ||
+      parsed.positional[0] ||
+      (isEn ? 'Kept' : 'Mantido');
+    const date = pickNamed(parsed, ['data', 'date']) || parsed.positional[1] || '';
+    const link = pickNamed(parsed, ['processo', 'link']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Archived deletion' : 'Arquivo de eliminação',
+      title: isEn
+        ? `Previous deletion discussion outcome: ${result}`
+        : `Resultado da discussão de eliminação anterior: ${result}`,
+      body: [
+        date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '',
+        link ? `${isEn ? 'Record' : 'Processo'}: ${link}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'aviso bloqueio' || name === 'uw block') {
+    const duration =
+      pickNamed(parsed, ['duração', 'duracao', 'duration']) ||
+      parsed.positional[0] ||
+      (isEn ? 'Temporary' : 'Temporário');
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[1] || '';
+    const admin = pickNamed(parsed, ['administrador', 'admin']);
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Block notice' : 'Aviso de bloqueio',
+      title: isEn
+        ? `Editing privileges restricted (${duration})`
+        : `Privilégios de edição suspensos (${duration})`,
+      body: [
+        reason ? `${isEn ? 'Reason' : 'Motivo'}: ${reason}` : '',
+        admin ? `${isEn ? 'Issued by' : 'Aplicado por'}: ${admin}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'divisao realizada' || name === 'split from') {
+    const source = pickNamed(parsed, ['origem', 'source']) || parsed.positional[0] || '';
+    const date = pickNamed(parsed, ['data', 'date']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Split history' : 'Divisão realizada',
+      title: isEn
+        ? 'Content in this article was split from another page'
+        : 'Conteúdo deste verbete foi desmembrado de outra página',
+      body: [
+        source ? `${isEn ? 'Source page' : 'Página de origem'}: ${source}` : '',
+        date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'aviso plagio' || name === 'copypaste' || name === 'uw copyvio') {
+    const page = pickNamed(parsed, ['página', 'pagina', 'page']) || parsed.positional[0] || '';
+    const source = pickNamed(parsed, ['fonte', 'source']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Copyright warning' : 'Aviso de plágio',
+      title: isEn
+        ? 'Do not copy copyrighted text from external sources'
+        : 'Não copie texto protegido por direitos autorais de fontes externas',
+      body: [
+        page ? `${isEn ? 'Page' : 'Página'}: ${page}` : '',
+        source ? `${isEn ? 'Detected source' : 'Fonte identificada'}: ${source}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'aviso sem fontes' || name === 'uw unsourced') {
+    const page = pickNamed(parsed, ['página', 'pagina', 'page']) || parsed.positional[0] || '';
+    const guidance =
+      pickNamed(parsed, ['orientação', 'orientacao', 'guidance']) ||
+      (isEn
+        ? 'Please cite reliable, published sources when creating or expanding articles.'
+        : 'Cite fontes fiáveis e publicadas ao criar ou ampliar verbetes.');
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Citation reminder' : 'Aviso sobre fontes',
+      title: isEn
+        ? `Missing references${page ? ` on ${page}` : ''}`
+        : `Ausência de fontes verificáveis${page ? ` em ${page}` : ''}`,
+      body: guidance,
+    };
+  }
+
+  if (name === 'dominio publico' || name === 'public domain' || name === 'pd') {
+    const reason =
+      pickNamed(parsed, ['motivo', 'reason']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Copyright restrictions have expired or do not apply.'
+        : 'Direitos patrimoniais expirados ou inaplicáveis.');
+    const jurisdiction = pickNamed(parsed, ['jurisdição', 'jurisdicao', 'jurisdiction']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Public domain' : 'Domínio público',
+      title: isEn
+        ? 'This material is in the public domain'
+        : 'Este conteúdo encontra-se em domínio público',
+      body: [
+        reason,
+        jurisdiction ? `${isEn ? 'Jurisdiction' : 'Jurisdição'}: ${jurisdiction}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'licenca cc' || name === 'cc by sa') {
+    const license = pickNamed(parsed, ['licença', 'licenca', 'license']) || 'CC BY-SA 4.0';
+    const author = pickNamed(parsed, ['autor', 'author']);
+    const year = pickNamed(parsed, ['ano', 'year']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: license,
+      title: isEn
+        ? `Licensed under Creative Commons (${license})`
+        : `Disponibilizado sob licença Creative Commons (${license})`,
+      body: [
+        author ? `${isEn ? 'Attribution' : 'Atribuição'}: ${author}` : '',
+        year ? `${isEn ? 'Year' : 'Ano'}: ${year}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'documentacao' || name === 'documentation') {
+    const tplName = pickNamed(parsed, ['predefinição', 'predefinicao', 'template']) || '';
+    const usage =
+      pickNamed(parsed, ['uso', 'usage']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Template parameters and usage examples are documented below.'
+        : 'Os parâmetros suportados e exemplos de uso estão descritos abaixo.');
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Template docs' : 'Documentação',
+      title: isEn
+        ? `Template documentation${tplName ? `: ${tplName}` : ''}`
+        : `Documentação da predefinição${tplName ? `: ${tplName}` : ''}`,
+      body: usage,
+    };
+  }
+
+  if (name === 'pagina de testes' || name === 'sandbox') {
+    const scope =
+      pickNamed(parsed, ['escopo', 'scope']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Workspace for experimenting with wiki markup and templates.'
+        : 'Espaço seguro para experimentar formatação wiki e predefinições.');
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Sandbox' : 'Página de testes',
+      title: isEn ? 'Sandbox testing environment' : 'Ambiente de testes e ensaios',
+      body: scope,
+    };
+  }
+
+  if (name === 'er pagina de usuario' || name === 'db u1') {
+    const reason =
+      pickNamed(parsed, ['motivo', 'reason']) ||
+      parsed.positional[0] ||
+      (isEn ? 'User request (CSD U1)' : 'Pedido do próprio titular (critério U1)');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD U1' : 'ER · U1',
+      title: isEn
+        ? 'Speedy deletion requested for user page'
+        : 'Eliminação rápida solicitada para página de usuário',
+      body: reason,
+    };
+  }
+
+  if (name === 'er sem contexto' || name === 'db a1') {
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Insufficient context to identify the subject (CSD A1).'
+        : 'Conteúdo insuficiente para contextualizar o tema do verbete (critério A1).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD A1' : 'ER · A1',
+      title: isEn
+        ? 'Candidate for speedy deletion: lack of context'
+        : 'Proposta de eliminação rápida: artigo sem contexto',
+      body: note,
+    };
+  }
+
+  if (name === 'er sem importancia' || name === 'db a7') {
+    const subject = pickNamed(parsed, ['assunto', 'subject']);
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'No credible assertion of encyclopedic importance or significance (CSD A7).'
+        : 'Sem indicação verificável de relevância enciclopédica (critério A7).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD A7' : 'ER · A7',
+      title: isEn
+        ? 'Candidate for speedy deletion: no indication of significance'
+        : 'Proposta de eliminação rápida: ausência de relevância enciclopédica',
+      body: [subject ? `${isEn ? 'Subject' : 'Assunto'}: ${subject}` : '', note]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  // === Novas pré-definições não administrativas ===
+
+  if (name === 'fonte unica' || name === 'one source') {
+    const date = pickNamed(parsed, ['data', 'date']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Single source' : 'Fonte única',
+      title: isEn
+        ? 'This article relies largely or entirely on a single source'
+        : 'Este artigo baseia-se quase exclusivamente em uma única fonte',
+      body: [
+        isEn
+          ? 'Please help improve this article by introducing citations to additional independent sources.'
+          : 'Ajude a melhorar o verbete acrescentando referências a fontes secundárias independentes.',
+        date ? `(${date})` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    };
+  }
+
+  if (name === 'faltam coordenadas' || name === 'coord missing') {
+    const region = pickNamed(parsed, ['região', 'regiao', 'region']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Coordinates missing' : 'Faltam coordenadas',
+      title: isEn
+        ? 'Geographic coordinates are missing for this location'
+        : 'Faltam coordenadas geográficas para esta localidade',
+      body: region
+        ? `${isEn ? 'Region' : 'Região'}: ${region}`
+        : isEn
+          ? 'Add latitude and longitude using {{Coord}}.'
+          : 'Insira latitude e longitude utilizando {{Coord}}.',
+    };
+  }
+
+  if (name === 'secao em construcao' || name === 'under construction section') {
+    const topic = pickNamed(parsed, ['assunto', 'topic']) || parsed.positional[0] || '';
+    const editor = pickNamed(parsed, ['editor']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Section expansion' : 'Seção em construção',
+      title: isEn
+        ? 'This section is currently under active construction'
+        : 'Esta seção encontra-se em ampliação ativa',
+      body: [
+        topic ? `${isEn ? 'Focus' : 'Escopo'}: ${topic}` : '',
+        editor ? `${isEn ? 'Editor' : 'Responsável'}: ${editor}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'aviso juridico' || name === 'legal disclaimer') {
+    const topic = pickNamed(parsed, ['tema', 'topic']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Legal notice' : 'Aviso jurídico',
+      title: isEn
+        ? 'Encyclopedic legal information is not formal legal advice'
+        : 'O conteúdo jurídico tem fins exclusivamente informativos',
+      body: [
+        topic,
+        isEn
+          ? 'Consult a qualified legal professional for specific legal counsel.'
+          : 'Este texto não substitui orientação jurídica profissional.',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'verificar dados' || name === 'verify data') {
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[0] || '';
+    const date = pickNamed(parsed, ['data', 'date']);
+    const details = [reason, date].filter(Boolean).join(' · ');
+    return {
+      kind: 'inline-tag',
+      label: isEn ? 'verify data' : 'verificar dados',
+      title: details || (isEn ? 'Statistical or factual claim needs confirmation' : 'Dado numérico necessita confirmação por fonte'),
+    };
+  }
+
+  if (name === 'neologismo' || name === 'neologism') {
+    const term = pickNamed(parsed, ['termo', 'term']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Neologism' : 'Neologismo',
+      title: isEn
+        ? `This article may document a recent neologism${term ? `: ${term}` : ''}`
+        : `Este verbete pode tratar de um neologismo recente${term ? `: ${term}` : ''}`,
+      body: isEn
+        ? 'Ensure usage and definition are supported by reliable secondary sources rather than original coinage.'
+        : 'Certifique-se de que o uso do termo esteja documentado em fontes secundárias independentes.',
+    };
+  }
+
+  if (name === 'porcentagem' || name === 'percentage') {
+    const part = Number(parsed.positional[0]);
+    const total = Number(parsed.positional[1]);
+    const rawDecimals = Number(parsed.positional[2] ?? 1);
+    const decimals = Number.isFinite(rawDecimals)
+      ? Math.min(4, Math.max(0, Math.round(rawDecimals)))
+      : 1;
+    if (!Number.isFinite(part) || !Number.isFinite(total) || total <= 0) {
+      return {
+        kind: 'inline-text',
+        text: '—%',
+        title: isEn ? 'Invalid percentage inputs' : 'Valores inválidos para porcentagem',
+      };
+    }
+    const pct = ((part / total) * 100).toFixed(decimals);
+    const formatted = isEn ? `${pct}%` : `${pct.replace('.', ',')}%`;
+    return {
+      kind: 'inline-text',
+      text: formatted,
+      title: `${part} / ${total}`,
+    };
+  }
+
+  if (name === 'moeda' || name === 'currency') {
+    const amountRaw = pickNamed(parsed, ['valor', 'amount']) || parsed.positional[0] || '0';
+    const codeRaw = (
+      pickNamed(parsed, ['código', 'codigo', 'code', 'moeda', 'currency']) ||
+      parsed.positional[1] ||
+      'BRL'
+    ).toUpperCase();
+    const numeric = Number(String(amountRaw).replace(',', '.'));
+    const formattedAmount = Number.isFinite(numeric)
+      ? numeric.toLocaleString(isEn ? 'en-US' : 'pt-BR', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      : amountRaw;
+    const prefixMap: Record<string, string> = {
+      BRL: 'R$',
+      USD: 'US$',
+      EUR: '€',
+      GBP: '£',
+      JPY: '¥',
+      AOA: 'Kz',
+      MZN: 'MT',
+    };
+    const symbol = prefixMap[codeRaw] || codeRaw;
+    return {
+      kind: 'inline-text',
+      text: `${symbol} ${formattedAmount}`,
+      title: codeRaw,
+    };
+  }
+
+  if (name === 'teorema' || name === 'theorem') {
+    const title =
+      pickNamed(parsed, ['título', 'titulo', 'title']) ||
+      parsed.positional[0] ||
+      (isEn ? 'Theorem' : 'Teorema');
+    const statement =
+      pickNamed(parsed, ['enunciado', 'statement']) || parsed.positional[1] || '';
+    const proof = pickNamed(parsed, ['demonstração', 'demonstracao', 'proof']) || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Theorem' : 'Teorema',
+      title,
+      body: [
+        statement,
+        proof ? `${isEn ? 'Note' : 'Demonstração'}: ${proof}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'etimologia' || name === 'etymology') {
+    const term =
+      pickNamed(parsed, ['termo', 'term']) ||
+      parsed.positional[0] ||
+      (isEn ? 'Term' : 'Vocábulo');
+    const origin = pickNamed(parsed, ['origem', 'origin']) || parsed.positional[1] || '';
+    const meaning =
+      pickNamed(parsed, ['significado', 'meaning']) || parsed.positional[2] || '';
+    return {
+      kind: 'glossary',
+      title: isEn ? 'Etymology' : 'Etimologia',
+      items: [
+        {
+          term,
+          definition: [origin, meaning].filter(Boolean).join(' — '),
+        },
+      ],
+    };
+  }
+
+  if (name === 'poema' || name === 'poem') {
+    const rawVerses =
+      pickNamed(parsed, ['versos', 'lines', 'texto', 'text']) ||
+      parsed.positional[0] ||
+      '';
+    const verses = rawVerses.replace(/\s*\/\s*/g, '\n');
+    const author = pickNamed(parsed, ['autor', 'author']) || parsed.positional[1] || '';
+    const work = pickNamed(parsed, ['obra', 'work', 'fonte', 'source']) || parsed.positional[2] || '';
+    return {
+      kind: 'quote',
+      text: verses,
+      author: author || undefined,
+      source: work || undefined,
+    };
+  }
+
+  if (name === 'periodo' || name === 'time span') {
+    const startRaw = pickNamed(parsed, ['início', 'inicio', 'start']) || parsed.positional[0] || '';
+    const endRaw = pickNamed(parsed, ['fim', 'end']) || parsed.positional[1] || '';
+    const startYear = Number(startRaw);
+    const endYear = Number(endRaw);
+    const validYears =
+      Number.isFinite(startYear) && Number.isFinite(endYear) && endYear >= startYear;
+    const durationText = validYears
+      ? ` (${endYear - startYear} ${isEn ? 'years' : 'anos'})`
+      : '';
+    return {
+      kind: 'inline-text',
+      text: `${startRaw}${endRaw ? `–${endRaw}` : ''}${durationText}`,
+    };
+  }
+
+  if (name === 'secao principal' || name === 'section link') {
+    const article = pickNamed(parsed, ['artigo', 'article']) || parsed.positional[0] || '';
+    const section = pickNamed(parsed, ['seção', 'secao', 'section']) || parsed.positional[1] || '';
+    const target = section ? `${article} § ${section}` : article;
+    return {
+      kind: 'hatnote',
+      variant: 'main',
+      targets: target ? [target] : [],
+    };
+  }
+
+  if (
+    name === 'erro tipografico' ||
+    name === 'variante ortografica' ||
+    name === 'redirect typo'
+  ) {
+    const typo = pickNamed(parsed, ['forma incorreta', 'typo']) || parsed.positional[0] || '';
+    const correct = pickNamed(parsed, ['forma correta', 'target']) || parsed.positional[1] || '';
+    const text = isEn
+      ? `Redirected from spelling variant "${typo || 'variant'}"${correct ? ` to ${correct}` : ''}.`
+      : `Redirecionamento a partir de grafia alternativa ou erro tipográfico "${typo || 'variante'}"${correct ? ` para ${correct}` : ''}.`;
+    return {
+      kind: 'hatnote',
+      variant: 'redirect',
+      targets: correct ? [correct] : [],
+      text,
+    };
+  }
+
+  if (name === 'citar norma' || name === 'cite standard') {
+    const org = pickNamed(parsed, ['organização', 'organizacao', 'organization', 'org']);
+    const code = pickNamed(parsed, ['código', 'codigo', 'code', 'id']);
+    const title =
+      pickNamed(parsed, ['título', 'titulo', 'title']) ||
+      code ||
+      (isEn ? 'Technical standard' : 'Norma técnica');
+    const year = pickNamed(parsed, ['ano', 'year', 'data', 'date']);
+    const url = pickNamed(parsed, ['url']);
+    return {
+      kind: 'citation',
+      title: code && title !== code ? `${code}: ${title}` : title,
+      publisher: org || undefined,
+      date: year || undefined,
+      url: url || undefined,
+      extra: isEn ? 'Technical standard' : 'Norma técnica',
+    };
+  }
+
+  if (name === 'citar dicionario' || name === 'cite dictionary') {
+    const entry = pickNamed(parsed, ['verbete', 'entry', 'título', 'titulo', 'title']);
+    const dictionary = pickNamed(parsed, ['dicionário', 'dicionario', 'dictionary']);
+    const publisher = pickNamed(parsed, ['editora', 'publisher']);
+    const year = pickNamed(parsed, ['ano', 'year', 'data', 'date']);
+    const url = pickNamed(parsed, ['url']);
+    const fullTitle =
+      entry && dictionary
+        ? `"${entry}" — ${dictionary}`
+        : entry || dictionary || (isEn ? 'Dictionary entry' : 'Verbete de dicionário');
+    return {
+      kind: 'citation',
+      title: fullTitle,
+      publisher: publisher || undefined,
+      date: year || undefined,
+      url: url || undefined,
+      extra: isEn ? 'Dictionary' : 'Dicionário',
+    };
+  }
+
+  if (name === 'citar banco de dados' || name === 'cite database') {
+    const title =
+      pickNamed(parsed, ['título', 'titulo', 'title']) ||
+      (isEn ? 'Database record' : 'Registro em banco de dados');
+    const publisher = pickNamed(parsed, ['publicador', 'publisher']);
+    const recordId = pickNamed(parsed, ['id', 'código', 'codigo']);
+    const date = pickNamed(parsed, ['data', 'date', 'ano', 'year']);
+    const url = pickNamed(parsed, ['url']);
+    return {
+      kind: 'citation',
+      title,
+      publisher: publisher || undefined,
+      date: date || undefined,
+      url: url || undefined,
+      extra: recordId ? `ID: ${recordId}` : undefined,
+    };
+  }
+
+  if (name === 'bot referencias' || name === 'bot refs') {
+    const bot = pickNamed(parsed, ['bot']) || 'RefFillBot';
+    const filled = pickNamed(parsed, ['preenchidas', 'filled']);
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Reference bot' : 'Bot de referências',
+      title: isEn
+        ? `Automated citation formatting executed by ${bot}`
+        : `Complementação automática de referências executada por ${bot}`,
+      body: [
+        filled || '',
+        date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'bot desambiguacao' || name === 'bot dab') {
+    const bot = pickNamed(parsed, ['bot']) || 'DabBot';
+    const links = pickNamed(parsed, ['ligações', 'ligacoes', 'links']);
+    const target = pickNamed(parsed, ['alvo', 'target']);
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Disambiguation bot' : 'Bot de desambiguação',
+      title: isEn
+        ? `Disambiguation link audit handled by ${bot}`
+        : `Verificação de ligações para desambiguação por ${bot}`,
+      body: [
+        links || '',
+        target ? `${isEn ? 'Target' : 'Alvo'}: ${target}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  // === Novas pré-definições administrativas (governança, moderação e transwiki) ===
+
+  if (name === 'aviso teste' || name === 'uw test1') {
+    const page = pickNamed(parsed, ['página', 'pagina', 'page']) || parsed.positional[0] || '';
+    const guidance =
+      pickNamed(parsed, ['orientação', 'orientacao', 'guidance']) ||
+      (isEn
+        ? 'Your test edit worked, and has now been reverted or removed. Please use the Sandbox for further experiments.'
+        : 'Sua edição de teste funcionou e foi revertida. Utilize a Página de testes para novas experiências.');
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Test edit notice' : 'Aviso de teste',
+      title: isEn
+        ? `Experimental edit note${page ? ` on ${page}` : ''}`
+        : `Orientação sobre edição experimental${page ? ` em ${page}` : ''}`,
+      body: guidance,
+    };
+  }
+
+  if (name === 'pagina protegida por criacao' || name === 'salt') {
+    const reason =
+      pickNamed(parsed, ['motivo', 'reason']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Repeated recreation of previously deleted material.'
+        : 'Recriação recorrente após eliminação consensual.');
+    const admin = pickNamed(parsed, ['administrador', 'admin']);
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Create-protected' : 'Criação protegida',
+      title: isEn
+        ? 'This title is protected against recreation (salted)'
+        : 'Este título está protegido contra criação pela administração',
+      body: [reason, admin ? `${isEn ? 'Admin' : 'Administrador'}: ${admin}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'er repetido' || name === 'db g4') {
+    const processRef = pickNamed(parsed, ['processo', 'process']) || parsed.positional[0] || '';
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Substantially identical recreation of content deleted via prior community consensus (CSD G4).'
+        : 'Recriação substancialmente idêntica de conteúdo já eliminado por consenso anterior (critério G4).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD G4' : 'ER · G4',
+      title: isEn
+        ? 'Speedy deletion requested: repost of deleted content'
+        : 'Eliminação rápida: recriação de conteúdo já eliminado',
+      body: [processRef ? `${isEn ? 'Discussion' : 'Processo'}: ${processRef}` : '', note]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'er conteudo nao enciclopedico' || name === 'db g1') {
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Text lacks coherent encyclopedic meaning or constitutes patent nonsense (CSD G1).'
+        : 'Texto sem coerência semântica ou inteiramente alheio a formato enciclopédico (critério G1).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD G1' : 'ER · G1',
+      title: isEn
+        ? 'Speedy deletion requested: patent nonsense'
+        : 'Eliminação rápida: texto sem sentido lógico',
+      body: note,
+    };
+  }
+
+  if (name === 'er pagina vazia' || name === 'db a3') {
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Article contains no body text beyond headings, links, or categories (CSD A3).'
+        : 'Verbete sem corpo textual informativo além de título ou categorias (critério A3).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD A3' : 'ER · A3',
+      title: isEn
+        ? 'Speedy deletion requested: no content'
+        : 'Eliminação rápida: página vazia',
+      body: note,
+    };
+  }
+
+  if (name === 'er mudanca de dominio' || name === 'db g8') {
+    const target = pickNamed(parsed, ['alvo', 'target']) || parsed.positional[0] || '';
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Dependent subpage or talk page whose parent page no longer exists (CSD G8).'
+        : 'Página auxiliar ou discussão dependente de uma página principal inexistente (critério G8).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD G8' : 'ER · G8',
+      title: isEn
+        ? 'Speedy deletion requested: orphaned dependent page'
+        : 'Eliminação rápida: dependência técnica inexistente',
+      body: [target ? `${isEn ? 'Target' : 'Alvo'}: ${target}` : '', note]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (
+    name === 'mover para wikcionario' ||
+    name === 'move to wiktionary' ||
+    name === 'mover para wikilivros' ||
+    name === 'move to wikibooks' ||
+    name === 'mover para wikinoticias' ||
+    name === 'move to wikinews' ||
+    name === 'mover para wikiquote' ||
+    name === 'move to wikiquote' ||
+    name === 'mover para wikisource' ||
+    name === 'move to wikisource'
+  ) {
+    const projectMap: Array<[string, string, string]> = [
+      ['wikcionario', 'Wikcionário', 'Wiktionary'],
+      ['wiktionary', 'Wikcionário', 'Wiktionary'],
+      ['wikilivros', 'Wikilivros', 'Wikibooks'],
+      ['wikibooks', 'Wikilivros', 'Wikibooks'],
+      ['wikinoticias', 'Wikinotícias', 'Wikinews'],
+      ['wikinews', 'Wikinotícias', 'Wikinews'],
+      ['wikiquote', 'Wikiquote', 'Wikiquote'],
+      ['wikisource', 'Wikisource', 'Wikisource'],
+    ];
+    const match = projectMap.find(([k]) => name.includes(k));
+    const dest = match ? (isEn ? match[2] : match[1]) : 'Sister Project';
+    const subject =
+      pickNamed(parsed, ['termo', 'term', 'título', 'titulo', 'title', 'obra', 'work']) ||
+      parsed.positional[0] ||
+      '';
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? `Transwiki · ${dest}` : `Mover · ${dest}`,
+      title: isEn
+        ? `Proposed for transfer to ${dest}`
+        : `Proposta de transferência para o ${dest}`,
+      body: [subject, reason].filter(Boolean).join(' · '),
+    };
+  }
+
+  if (name === 'renomeado' || name === 'user renamed') {
+    const oldName = pickNamed(parsed, ['antigo', 'old']) || parsed.positional[0] || '';
+    const newName = pickNamed(parsed, ['novo', 'new']) || parsed.positional[1] || '';
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Account renamed' : 'Conta renomeada',
+      title: isEn
+        ? `User account renamed${oldName && newName ? `: ${oldName} → ${newName}` : ''}`
+        : `Conta de colaborador renomeada${oldName && newName ? `: ${oldName} → ${newName}` : ''}`,
+      body: date ? `${isEn ? 'Effective date' : 'Data'}: ${date}` : '',
+    };
+  }
+
+  if (name === 'usuario ausente' || name === 'wikibreak') {
+    const ret = pickNamed(parsed, ['retorno', 'return']) || parsed.positional[0] || '';
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Wikibreak' : 'Ausente',
+      title: isEn
+        ? 'This contributor is temporarily on a wikibreak'
+        : 'Este colaborador encontra-se temporariamente ausente',
+      body: [
+        ret ? `${isEn ? 'Expected return' : 'Previsão de retorno'}: ${ret}` : '',
+        reason,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'usuario ativo' || name === 'active user') {
+    const area = pickNamed(parsed, ['área', 'area']) || parsed.positional[0] || '';
+    const availability = pickNamed(parsed, ['disponibilidade', 'availability']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Active editor' : 'Editor ativo',
+      title: isEn
+        ? 'Active community contributor'
+        : 'Colaborador ativo na manutenção da wiki',
+      body: [
+        area ? `${isEn ? 'Focus' : 'Atuação'}: ${area}` : '',
+        availability ? `${isEn ? 'Availability' : 'Disponibilidade'}: ${availability}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'bot autorizado' || name === 'bot flag') {
+    const operator = pickNamed(parsed, ['operador', 'operator']) || parsed.positional[0] || '';
+    const task = pickNamed(parsed, ['função', 'funcao', 'task']) || parsed.positional[1] || '';
+    const approval = pickNamed(parsed, ['aprovação', 'aprovacao', 'approval']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Authorized bot' : 'Robô autorizado',
+      title: isEn
+        ? 'Official automated bot account with active bot flag'
+        : 'Conta automatizada oficial com bandeira de robô aprovada',
+      body: [
+        operator ? `${isEn ? 'Operator' : 'Operador'}: ${operator}` : '',
+        task,
+        approval || '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'supressor' || name === 'oversighter') {
+    const scope = pickNamed(parsed, ['escopo', 'scope']) || parsed.positional[0] || '';
+    const contact = pickNamed(parsed, ['contato', 'contact']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Oversight' : 'Supressor',
+      title: isEn
+        ? 'Authorized Oversight / revision suppression account'
+        : 'Conta com privilégio de supressão (Oversight)',
+      body: [scope, contact ? `${isEn ? 'Contact' : 'Contato'}: ${contact}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'pendente de revisao' || name === 'pending review') {
+    const rev = pickNamed(parsed, ['versão', 'versao', 'revision']) || parsed.positional[0] || '';
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Pending review' : 'Pendente de revisão',
+      title: isEn
+        ? `Edits awaiting editorial review${rev ? ` (${rev})` : ''}`
+        : `Alterações aguardando revisão editorial${rev ? ` (${rev})` : ''}`,
+      body: reason,
+    };
+  }
+
+  if (name === 'bloqueio global' || name === 'global block') {
+    const reason =
+      pickNamed(parsed, ['motivo', 'reason']) ||
+      parsed.positional[0] ||
+      (isEn ? 'Cross-wiki policy violation' : 'Violação global entre projetos');
+    const expiry = pickNamed(parsed, ['validade', 'expiry']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Global lock' : 'Bloqueio global',
+      title: isEn
+        ? 'This account is globally locked across the wiki network'
+        : 'Esta conta possui bloqueio global ativo em toda a rede',
+      body: [reason, expiry ? `${isEn ? 'Expiry' : 'Duração'}: ${expiry}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'lista de discussao' || name === 'discussion header') {
+    const page = pickNamed(parsed, ['página', 'pagina', 'page']) || '';
+    const rules =
+      pickNamed(parsed, ['regras', 'rules']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Discuss improvements constructively, sign comments with ~~~~, and presume good faith.'
+        : 'Debata melhorias de forma construtiva, assine seus comentários com ~~~~ e presuma boa-fé.');
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Talk guidelines' : 'Página de discussão',
+      title: isEn
+        ? `Discussion page${page ? ` for ${page}` : ''}`
+        : `Espaço de discussão${page ? ` — ${page}` : ''}`,
+      body: rules,
+    };
+  }
+
+  if (name === 'historico de fusao' || name === 'merged from') {
+    const source = pickNamed(parsed, ['origem', 'source']) || parsed.positional[0] || '';
+    const date = pickNamed(parsed, ['data', 'date']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Merge history' : 'Histórico de fusão',
+      title: isEn
+        ? 'Material from another article was merged into this page'
+        : 'Conteúdo de outro verbete foi fundido nesta página',
+      body: [
+        source ? `${isEn ? 'Merged from' : 'Origem'}: ${source}` : '',
+        date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  // === Novas pré-definições não administrativas ===
+
+  if (name === 'mapa necessario' || name === 'map requested') {
+    const region = pickNamed(parsed, ['região', 'regiao', 'region']) || parsed.positional[0] || '';
+    const subject = pickNamed(parsed, ['assunto', 'subject']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Map requested' : 'Mapa necessário',
+      title: isEn
+        ? 'A cartographic or locator map is requested for this article'
+        : 'Solicita-se um mapa cartográfico ou de localização para este verbete',
+      body: [
+        region ? `${isEn ? 'Region' : 'Região'}: ${region}` : '',
+        subject,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'diagrama necessario' || name === 'diagram requested') {
+    const topic = pickNamed(parsed, ['tema', 'topic']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Diagram requested' : 'Diagrama necessário',
+      title: isEn
+        ? 'An explanatory diagram or schematic would improve this article'
+        : 'Um diagrama explicativo ajudaria a ilustrar este artigo',
+      body: topic,
+    };
+  }
+
+  if (name === 'audio necessario' || name === 'audio requested') {
+    const kindLabel = pickNamed(parsed, ['tipo', 'type']) || parsed.positional[0] || '';
+    const lang = pickNamed(parsed, ['idioma', 'language']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Audio requested' : 'Áudio necessário',
+      title: isEn
+        ? 'Spoken audio or pronunciation recording requested'
+        : 'Solicita-se gravação de áudio ou pronúncia',
+      body: [kindLabel, lang ? `${isEn ? 'Language' : 'Idioma'}: ${lang}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'tom jornalistico' || name === 'news release') {
+    const date = pickNamed(parsed, ['data', 'date']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Press-release tone' : 'Tom jornalístico',
+      title: isEn
+        ? 'This article reads like a press release or news announcement'
+        : 'Este texto apresenta tom jornalístico ou de comunicado de imprensa',
+      body: [
+        isEn
+          ? 'Please rewrite in neutral, retrospective encyclopedic prose.'
+          : 'Reescreva em linguagem enciclopédica neutra, impessoal e atemporal.',
+        date ? `(${date})` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    };
+  }
+
+  if (name === 'mais citacoes de secao' || name === 'more citations needed section') {
+    const section = pickNamed(parsed, ['seção', 'secao', 'section']) || parsed.positional[0] || '';
+    const date = pickNamed(parsed, ['data', 'date']) || '';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Section citations' : 'Mais citações (seção)',
+      title: isEn
+        ? `${section || 'This section'} needs additional citations for verification`
+        : `${section || 'Esta seção'} precisa de mais referências verificáveis`,
+      body: date ? `(${date})` : '',
+    };
+  }
+
+  if (name === 'secao sem fontes' || name === 'unreferenced section') {
+    const date = pickNamed(parsed, ['data', 'date']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Unsourced section' : 'Seção sem fontes',
+      title: isEn
+        ? 'This section does not cite any reliable sources'
+        : 'Esta seção não apresenta nenhuma fonte bibliográfica',
+      body: [
+        isEn
+          ? 'Unsourced material may be challenged and removed.'
+          : 'Afirmações sem referências podem ser questionadas ou removidas.',
+        date ? `(${date})` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    };
+  }
+
+  if (name === 'excesso de citacoes' || name === 'over cited') {
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Consider bundling or trimming redundant inline citations.'
+        : 'Considere agrupar ou reduzir citações redundantes em sequência.');
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Over-cited' : 'Excesso de citações',
+      title: isEn
+        ? 'This page contains excessive stacked inline citations'
+        : 'Este verbete possui acúmulo excessivo de notas em sequência',
+      body: note,
+    };
+  }
+
+  if (name === 'exemplo unico' || name === 'example farm') {
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Avoid indiscriminate examples; retain only representative cases supported by secondary sources.'
+        : 'Evite listas extensas de exemplos triviais; priorize síntese analítica baseada em fontes.');
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Example clutter' : 'Excesso de exemplos',
+      title: isEn
+        ? 'This article may contain excessive or indiscriminate examples'
+        : 'Esta página concentra exemplos em excesso ou pouco representativos',
+      body: note,
+    };
+  }
+
+  if (name === 'ver tambem secao' || name === 'see also section') {
+    const article = pickNamed(parsed, ['artigo', 'article']) || parsed.positional[0] || '';
+    const section = pickNamed(parsed, ['seção', 'secao', 'section']) || parsed.positional[1] || '';
+    const target = section ? `${article} § ${section}` : article;
+    return {
+      kind: 'hatnote',
+      variant: 'seealso',
+      targets: target ? [target] : [],
+    };
+  }
+
+  if (name === 'distinguir2' || name === 'distinguish2') {
+    const text = parsed.positional.filter(Boolean).join(' ') || pickNamed(parsed, ['texto', 'text']) || '';
+    return {
+      kind: 'hatnote',
+      variant: 'distinguish',
+      targets: [],
+      text: text
+        ? isEn
+          ? `Not to be confused with ${text}.`
+          : `Não confundir com ${text}.`
+        : undefined,
+    };
+  }
+
+  if (name === 'redirecionamento de grafia' || name === 'r from alternative spelling') {
+    const variant = pickNamed(parsed, ['variante']) || parsed.positional[0] || '';
+    const standard = pickNamed(parsed, ['título padrão', 'titulo padrao', 'target']) || parsed.positional[1] || '';
+    return {
+      kind: 'hatnote',
+      variant: 'redirect',
+      targets: standard ? [standard] : [],
+      text: isEn
+        ? `Redirected from alternative spelling "${variant || 'variant'}"${standard ? ` to ${standard}` : ''}.`
+        : `Redirecionamento da grafia alternativa "${variant || 'variante'}"${standard ? ` para ${standard}` : ''}.`,
+    };
+  }
+
+  if (name === 'redirecionamento de sigla' || name === 'r from acronym') {
+    const acronym = pickNamed(parsed, ['sigla']) || parsed.positional[0] || '';
+    const full = pickNamed(parsed, ['nome por extenso', 'target']) || parsed.positional[1] || '';
+    return {
+      kind: 'hatnote',
+      variant: 'redirect',
+      targets: full ? [full] : [],
+      text: isEn
+        ? `Redirected from acronym ${acronym || 'abbreviation'}${full ? ` to ${full}` : ''}.`
+        : `Redirecionamento da sigla ${acronym || 'abreviação'}${full ? ` para ${full}` : ''}.`,
+    };
+  }
+
+  if (name === 'quadro de medalhas' || name === 'medals table') {
+    const title =
+      pickNamed(parsed, ['título', 'titulo', 'title']) ||
+      (isEn ? 'Medal table' : 'Quadro de medalhas');
+    const rows: Array<{ group: string; items: string }> = [];
+    for (let i = 1; i <= 12; i++) {
+      const country = pickNamed(parsed, [
+        `${i}_país`,
+        `${i}_pais`,
+        `${i}_country`,
+        `pais${i}`,
+        `country${i}`,
+      ]);
+      if (!country) continue;
+      const g = Number(pickNamed(parsed, [`${i}_ouro`, `${i}_gold`, `ouro${i}`, `gold${i}`]) || 0);
+      const s = Number(pickNamed(parsed, [`${i}_prata`, `${i}_silver`, `prata${i}`, `silver${i}`]) || 0);
+      const b = Number(pickNamed(parsed, [`${i}_bronze`, `bronze${i}`]) || 0);
+      const total = (Number.isFinite(g) ? g : 0) + (Number.isFinite(s) ? s : 0) + (Number.isFinite(b) ? b : 0);
+      rows.push({
+        group: `${i}. ${country}`,
+        items: isEn
+          ? `Gold: ${g} · Silver: ${s} · Bronze: ${b} · Total: ${total}`
+          : `Ouro: ${g} · Prata: ${s} · Bronze: ${b} · Total: ${total}`,
+      });
+    }
+    return {
+      kind: 'navbox',
+      title,
+      rows,
+    };
+  }
+
+  if (name === 'classificacao etaria' || name === 'rating') {
+    const system = parsed.positional[0] || pickNamed(parsed, ['sistema', 'system']) || '';
+    const rating = parsed.positional[1] || pickNamed(parsed, ['faixa', 'rating']) || '';
+    const label = [system, rating].filter(Boolean).join(': ') || (isEn ? 'Rated' : 'Classificação');
+    return {
+      kind: 'inline-tag',
+      label,
+      title: isEn ? 'Content age classification' : 'Classificação indicativa',
+    };
+  }
+
+  if (name === 'nota de pronuncia' || name === 'respell') {
+    const phonetic = pickNamed(parsed, ['fonética', 'fonetica', 'phonetic']) || parsed.positional[0] || '';
+    const lang = pickNamed(parsed, ['idioma', 'lang']) || parsed.positional[1] || '';
+    return {
+      kind: 'inline-text',
+      text: lang ? `[${lang}: ${phonetic}]` : `[${phonetic}]`,
+      title: isEn ? 'Pronunciation guide' : 'Guia de pronúncia',
+    };
+  }
+
+  if (name === 'linha do tempo vertical' || name === 'vertical timeline') {
+    const title = pickNamed(parsed, ['título', 'titulo', 'title']) || (isEn ? 'Timeline' : 'Linha do tempo');
+    const items: Array<{ date: string; title: string; description?: string }> = [];
+    for (let i = 1; i <= 10; i++) {
+      const date = pickNamed(parsed, [`${i}_ano`, `${i}_year`, `ano${i}`, `year${i}`]);
+      const evt = pickNamed(parsed, [`${i}_evento`, `${i}_event`, `evento${i}`, `event${i}`]);
+      if (date || evt) {
+        items.push({
+          date: date || String(i),
+          title: evt || '',
+        });
+      }
+    }
+    return {
+      kind: 'timeline',
+      title,
+      items,
+    };
+  }
+
+  if (name === 'coordenadas em linha' || name === 'coord inline') {
+    const lat = pickNamed(parsed, ['lat']) || parsed.positional[0] || '0';
+    const lon = pickNamed(parsed, ['lon']) || parsed.positional[1] || '0';
+    const label = pickNamed(parsed, ['rótulo', 'rotulo', 'label']) || parsed.positional[2] || '';
+    return {
+      kind: 'coord',
+      lat,
+      lon,
+      label,
+    };
+  }
+
+  if (name === 'citar arxiv' || name === 'cite arxiv') {
+    const author = pickNamed(parsed, ['autor', 'author']);
+    const title = pickNamed(parsed, ['título', 'titulo', 'title']) || 'arXiv preprint';
+    const arxivId = pickNamed(parsed, ['arxiv', 'id', 'eprint']) || parsed.positional[0] || '';
+    const year = pickNamed(parsed, ['ano', 'year', 'data', 'date']);
+    const url = arxivId ? `https://arxiv.org/abs/${arxivId}` : pickNamed(parsed, ['url']);
+    return {
+      kind: 'citation',
+      title,
+      author: author || undefined,
+      publisher: 'arXiv',
+      date: year || undefined,
+      url: url || undefined,
+      extra: arxivId ? `arXiv:${arxivId}` : undefined,
+    };
+  }
+
+  if (name === 'citar biorxiv' || name === 'cite biorxiv') {
+    const author = pickNamed(parsed, ['autor', 'author']);
+    const title = pickNamed(parsed, ['título', 'titulo', 'title']) || 'bioRxiv preprint';
+    const bioId = pickNamed(parsed, ['biorxiv', 'id']) || parsed.positional[0] || '';
+    const year = pickNamed(parsed, ['ano', 'year', 'data', 'date']);
+    const url = bioId ? `https://www.biorxiv.org/content/10.1101/${bioId}` : pickNamed(parsed, ['url']);
+    return {
+      kind: 'citation',
+      title,
+      author: author || undefined,
+      publisher: 'bioRxiv',
+      date: year || undefined,
+      url: url || undefined,
+      extra: bioId ? `bioRxiv:${bioId}` : undefined,
+    };
+  }
+
+  if (name === 'citar relatorio tecnico' || name === 'cite tech report') {
+    const author = pickNamed(parsed, ['autor', 'author']);
+    const title =
+      pickNamed(parsed, ['título', 'titulo', 'title']) ||
+      (isEn ? 'Technical report' : 'Relatório técnico');
+    const institution = pickNamed(parsed, ['instituição', 'instituicao', 'institution', 'publisher']);
+    const number = pickNamed(parsed, ['código', 'codigo', 'number', 'id']);
+    const year = pickNamed(parsed, ['ano', 'year', 'data', 'date']);
+    const url = pickNamed(parsed, ['url']);
+    return {
+      kind: 'citation',
+      title,
+      author: author || undefined,
+      publisher: institution || undefined,
+      date: year || undefined,
+      url: url || undefined,
+      extra: number || (isEn ? 'Technical report' : 'Relatório técnico'),
+    };
+  }
+
+  if (name === 'bot arquivo' || name === 'bot archive') {
+    const bot = pickNamed(parsed, ['bot']) || 'InternetArchiveBot';
+    const links = pickNamed(parsed, ['links', 'ligações', 'ligacoes']);
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Archive bot' : 'Bot de arquivamento',
+      title: isEn
+        ? `Web archive fallback snapshots maintained by ${bot}`
+        : `Cópias arquivadas de segurança mantidas por ${bot}`,
+      body: [links || '', date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'bot imagens' || name === 'bot images') {
+    const bot = pickNamed(parsed, ['bot']) || 'MediaBot';
+    const files = pickNamed(parsed, ['arquivos', 'files']);
+    const action = pickNamed(parsed, ['ação', 'acao', 'action']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Media bot' : 'Bot de imagens',
+      title: isEn
+        ? `Automated media license and metadata audit by ${bot}`
+        : `Verificação automatizada de arquivos multimídia por ${bot}`,
+      body: [files || '', action || ''].filter(Boolean).join(' · '),
+    };
+  }
+
+  if (name === 'bot interwiki') {
+    const bot = pickNamed(parsed, ['bot']) || 'InterwikiBot';
+    const langs = pickNamed(parsed, ['idiomas', 'languages']);
+    const item = pickNamed(parsed, ['item']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Interwiki bot' : 'Bot de interwiki',
+      title: isEn
+        ? `Interlanguage links synchronized automatically by ${bot}`
+        : `Ligações interlinguísticas sincronizadas por ${bot}`,
+      body: [langs || '', item ? `ID: ${item}` : ''].filter(Boolean).join(' · '),
+    };
+  }
+
+  // === Novas pré-definições administrativas (eliminação, permissões e avisos) ===
+
+  if (name === 'er usuario banido' || name === 'db g5') {
+    const account = pickNamed(parsed, ['conta', 'account']) || parsed.positional[0] || '';
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Created by a banned or blocked user in violation of sanctions (CSD G5).'
+        : 'Página criada por conta banida ou bloqueada em contorno à sanção vigente (critério G5).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD G5' : 'ER · G5',
+      title: isEn
+        ? 'Speedy deletion requested: evasion of ban or block'
+        : 'Eliminação rápida: criação por usuário banido',
+      body: [account ? `${isEn ? 'Account' : 'Conta'}: ${account}` : '', note]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'er redirecionamento quebrado' || name === 'db r1') {
+    const target = pickNamed(parsed, ['alvo', 'target']) || parsed.positional[0] || '';
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Redirect points to a nonexistent or deleted target page (CSD R1).'
+        : 'Redirecionamento aponta para página inexistente ou já eliminada (critério R1).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD R1' : 'ER · R1',
+      title: isEn
+        ? 'Speedy deletion requested: broken redirect'
+        : 'Eliminação rápida: redirecionamento quebrado',
+      body: [target ? `${isEn ? 'Target' : 'Alvo'}: ${target}` : '', note]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'er categoria vazia' || name === 'db c1') {
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Category contains no pages or subcategories (CSD C1).'
+        : 'Categoria vazia sem páginas ou subcategorias associadas (critério C1).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD C1' : 'ER · C1',
+      title: isEn
+        ? 'Speedy deletion requested: empty category'
+        : 'Eliminação rápida: categoria vazia',
+      body: note,
+    };
+  }
+
+  if (name === 'er arquivo duplicado' || name === 'db f1') {
+    const original = pickNamed(parsed, ['original', 'file']) || parsed.positional[0] || '';
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Redundant media file identical to an existing file (CSD F1).'
+        : 'Arquivo redundante idêntico a mídia já existente na wiki (critério F1).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD F1' : 'ER · F1',
+      title: isEn
+        ? 'Speedy deletion requested: duplicate file'
+        : 'Eliminação rápida: arquivo duplicado',
+      body: [original ? `${isEn ? 'Original' : 'Original'}: ${original}` : '', note]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'er sem licenca' || name === 'db f4') {
+    const deadline = pickNamed(parsed, ['prazo', 'deadline']) || parsed.positional[0] || '';
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Media file lacks verifiable licensing or copyright status (CSD F4).'
+        : 'Mídia sem informação verificável de licença livre ou domínio público (critério F4).');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'CSD F4' : 'ER · F4',
+      title: isEn
+        ? 'Speedy deletion notice: missing file license'
+        : 'Eliminação rápida: arquivo sem licença verificável',
+      body: [deadline ? `${isEn ? 'Window' : 'Prazo'}: ${deadline}` : '', note]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'aviso vandalismo4' || name === 'uw vandalism4') {
+    const page = pickNamed(parsed, ['página', 'pagina', 'page']) || parsed.positional[0] || '';
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Final warning: further disruptive edits will result in an immediate block.'
+        : 'Último aviso: novas edições destrutivas resultarão em bloqueio imediato.');
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Final warning' : 'Último aviso',
+      title: isEn
+        ? `Final vandalism notice${page ? ` regarding ${page}` : ''}`
+        : `Aviso final sobre vandalismo${page ? ` em ${page}` : ''}`,
+      body: note,
+    };
+  }
+
+  if (name === 'aviso remocao' || name === 'uw delete1') {
+    const page = pickNamed(parsed, ['página', 'pagina', 'page']) || parsed.positional[0] || '';
+    const guidance =
+      pickNamed(parsed, ['orientação', 'orientacao', 'guidance']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Please do not remove encyclopedic content or references without explaining in the edit summary.'
+        : 'Não remova conteúdo ou referências sem justificativa no sumário de edição ou discussão.');
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Content removal' : 'Aviso de remoção',
+      title: isEn
+        ? `Unexplained content removal${page ? ` on ${page}` : ''}`
+        : `Remoção injustificada de texto${page ? ` em ${page}` : ''}`,
+      body: guidance,
+    };
+  }
+
+  if (name === 'aviso guerra de edicoes' || name === 'uw ew') {
+    const page = pickNamed(parsed, ['página', 'pagina', 'page']) || parsed.positional[0] || '';
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[1] ||
+      (isEn
+        ? 'Repeated reverting (edit warring / 3RR) violates editorial policy. Discuss changes instead.'
+        : 'Reversões sucessivas configuram guerra de edições (regra 3RR). Busque consenso na discussão.');
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Edit warring notice' : 'Guerra de edições',
+      title: isEn
+        ? `Caution regarding edit warring${page ? ` on ${page}` : ''}`
+        : `Alerta sobre guerra de edições${page ? ` em ${page}` : ''}`,
+      body: note,
+    };
+  }
+
+  if (name === 'revisor' || name === 'reviewer') {
+    const scope = pickNamed(parsed, ['escopo', 'scope']) || parsed.positional[0] || '';
+    const since = pickNamed(parsed, ['desde', 'since']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Reviewer' : 'Revisor',
+      title: isEn
+        ? 'User holds editorial Reviewer permissions'
+        : 'Conta credenciada com estatuto de Revisor',
+      body: [scope, since ? `${isEn ? 'Since' : 'Desde'}: ${since}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'patrulhador' || name === 'patroller') {
+    const queue = pickNamed(parsed, ['fila', 'queue']) || parsed.positional[0] || '';
+    const since = pickNamed(parsed, ['desde', 'since']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Patroller' : 'Patrulhador',
+      title: isEn
+        ? 'Accredited Recent Changes & New Pages Patroller'
+        : 'Patrulhador credenciado de mudanças recentes e páginas novas',
+      body: [queue, since ? `${isEn ? 'Since' : 'Desde'}: ${since}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'isento de bloqueio de ip' || name === 'ip block exempt') {
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[0] || '';
+    const status = pickNamed(parsed, ['validade', 'status']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: 'IPBE',
+      title: isEn
+        ? 'IP Block Exemption granted to this account'
+        : 'Isenção de bloqueio de IP concedida pela administração',
+      body: [reason, status ? `${isEn ? 'Status' : 'Situação'}: ${status}` : '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'protecao de movimentacao' || name === 'move protected') {
+    const level = pickNamed(parsed, ['nível', 'nivel', 'level']) || parsed.positional[0] || '';
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Move-protected' : 'Movimentação protegida',
+      title: isEn
+        ? `Page renaming restricted${level ? ` (${level})` : ''}`
+        : `Título protegido contra movimentação${level ? ` (${level})` : ''}`,
+      body: reason,
+    };
+  }
+
+  if (name === 'conflito de edicao' || name === 'edit conflict') {
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn ? 'Posted following a concurrent edit conflict.' : 'Comentário publicado após conflito simultâneo de edição.');
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Edit conflict' : 'Conflito de edição',
+      title: isEn ? 'Concurrent edit notice' : 'Nota de conflito de edição',
+      body: note,
+    };
+  }
+
+  // === Novas pré-definições não administrativas ===
+
+  if (name === 'nao esta em portugues' || name === 'not english') {
+    const lang = pickNamed(parsed, ['idioma', 'language']) || parsed.positional[0] || '';
+    const date = pickNamed(parsed, ['data', 'date']) || '';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Translation needed' : 'Idioma estrangeiro',
+      title: isEn
+        ? `This text is written in ${lang || 'another language'} and needs translation`
+        : `Este conteúdo encontra-se em ${lang || 'outro idioma'} e aguarda tradução`,
+      body: [
+        isEn
+          ? 'Please help translate this article or section into standard prose.'
+          : 'Ajude a traduzir e adaptar o texto para o português enciclopédico.',
+        date ? `(${date})` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    };
+  }
+
+  if (name === 'fundir secao' || name === 'merge section') {
+    const target = pickNamed(parsed, ['alvo', 'target']) || parsed.positional[0] || '';
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Merge section' : 'Fundir seção',
+      title: isEn
+        ? `Proposed to merge this section into ${target || 'another article'}`
+        : `Propõe-se fundir esta seção com ${target || 'outro verbete'}`,
+      body: reason,
+    };
+  }
+
+  if (name === 'dividir secao' || name === 'split section') {
+    const target =
+      pickNamed(parsed, ['novo_artigo', 'alvo', 'target']) || parsed.positional[0] || '';
+    const reason = pickNamed(parsed, ['motivo', 'reason']) || parsed.positional[1] || '';
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Split section' : 'Dividir seção',
+      title: isEn
+        ? `Proposed to split this section into ${target || 'a standalone article'}`
+        : `Propõe-se desmembrar esta seção para ${target || 'um artigo próprio'}`,
+      body: reason,
+    };
+  }
+
+  if (name === 'ordem cronologica' || name === 'chronological') {
+    const note =
+      pickNamed(parsed, ['observação', 'observacao', 'note']) ||
+      parsed.positional[0] ||
+      (isEn
+        ? 'Reorganize events and entries in clear chronological sequence.'
+        : 'Reorganize os acontecimentos em sequência cronológica clara.');
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Chronology' : 'Ordem cronológica',
+      title: isEn
+        ? 'This section should follow chronological order'
+        : 'Esta seção requer ordenação cronológica',
+      body: note,
+    };
+  }
+
+  if (name === 'alerta de enredo' || name === 'spoiler warning') {
+    const work = pickNamed(parsed, ['obra', 'work']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Plot details' : 'Alerta de enredo',
+      title: isEn
+        ? `The following section reveals plot details${work ? ` for ${work}` : ''}`
+        : `O trecho abaixo contém revelações sobre o enredo${work ? ` de ${work}` : ''}`,
+      body: isEn
+        ? 'Encyclopedic plot summaries describe major narrative developments and endings.'
+        : 'Resumos enciclopédicos descrevem integralmente os acontecimentos e o desfecho da obra.',
+    };
+  }
+
+  if (name === 'fontes autopublicadas' || name === 'self published') {
+    const date = pickNamed(parsed, ['data', 'date']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Self-published' : 'Fontes autopublicadas',
+      title: isEn
+        ? 'This article relies excessively on self-published sources'
+        : 'Este artigo baseia-se excessivamente em fontes autopublicadas',
+      body: [
+        isEn
+          ? 'Replace personal blogs or self-published material with independent secondary sources.'
+          : 'Substitua blogs e autopublicações por fontes secundárias com revisão editorial independente.',
+        date ? `(${date})` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    };
+  }
+
+  if (name === 'referencia circular' || name === 'circular') {
+    const source = pickNamed(parsed, ['fonte', 'source']) || parsed.positional[0] || '';
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Circular reference' : 'Referência circular',
+      title: isEn
+        ? 'Warning: possible circular citation (citogenesis)'
+        : 'Atenção: risco de referência circular',
+      body:
+        source ||
+        (isEn
+          ? 'Avoid citing mirrors or publications derived from this wiki itself.'
+          : 'Não utilize espelhos ou obras que reproduzam conteúdo oriundo da própria wiki.'),
+    };
+  }
+
+  if (name === 'sobre distinguir' || name === 'about distinguish') {
+    const topic = parsed.positional[0] || '';
+    const other = parsed.positional[1] || '';
+    const target = parsed.positional[2] || other;
+    return {
+      kind: 'hatnote',
+      variant: 'distinguish',
+      aboutTopic: topic || undefined,
+      targets: target ? [target] : [],
+      text: isEn
+        ? `This article is about ${topic || 'this topic'}. Not to be confused with ${other || target || 'the related topic'}.`
+        : `Este artigo trata de ${topic || 'este tema'}. Não confundir com ${other || target || 'o termo semelhante'}.`,
+    };
+  }
+
+  if (name === 'ver portal' || name === 'portal hatnote') {
+    const portalName = parsed.positional.filter(Boolean).join(', ') || pickNamed(parsed, ['portal']) || '';
+    return {
+      kind: 'hatnote',
+      variant: 'seealso',
+      targets: portalName ? [`Portal:${portalName}`] : [],
+      text: isEn
+        ? `Related portal: ${portalName || 'Thematic Portal'}.`
+        : `Portal relacionado: ${portalName || 'Portal temático'}.`,
+    };
+  }
+
+  if (name === 'redirecionamento de plural' || name === 'r from plural') {
+    const plural = pickNamed(parsed, ['plural']) || parsed.positional[0] || '';
+    const singular = pickNamed(parsed, ['singular', 'target']) || parsed.positional[1] || '';
+    return {
+      kind: 'hatnote',
+      variant: 'redirect',
+      targets: singular ? [singular] : [],
+      text: isEn
+        ? `Redirected from plural "${plural || 'plural'}"${singular ? ` to ${singular}` : ''}.`
+        : `Redirecionamento da forma no plural "${plural || 'plural'}"${singular ? ` para ${singular}` : ''}.`,
+    };
+  }
+
+  if (name === 'redirecionamento de sinonimo' || name === 'r from synonym') {
+    const syn = pickNamed(parsed, ['sinônimo', 'sinonimo', 'synonym']) || parsed.positional[0] || '';
+    const main = pickNamed(parsed, ['título principal', 'titulo principal', 'target']) || parsed.positional[1] || '';
+    return {
+      kind: 'hatnote',
+      variant: 'redirect',
+      targets: main ? [main] : [],
+      text: isEn
+        ? `Redirected from synonym "${syn || 'synonym'}"${main ? ` to ${main}` : ''}.`
+        : `Redirecionamento do sinônimo "${syn || 'sinônimo'}"${main ? ` para ${main}` : ''}.`,
+    };
+  }
+
+  if (name === 'notacao musical' || name === 'music notation') {
+    const note = pickNamed(parsed, ['nota', 'note']) || parsed.positional[0] || '';
+    const accRaw = (pickNamed(parsed, ['alteração', 'alteracao', 'accidental']) || parsed.positional[1] || '').toLowerCase();
+    const accMap: Record<string, string> = {
+      '#': '♯',
+      sharp: '♯',
+      sustenido: '♯',
+      b: '♭',
+      flat: '♭',
+      bemol: '♭',
+      natural: '♮',
+      bequadro: '♮',
+      '##': '𝄪',
+      bb: '𝄫',
+    };
+    const acc = accMap[accRaw] || accRaw;
+    return {
+      kind: 'inline-text',
+      text: `${note}${acc}`,
+      title: isEn ? 'Musical pitch notation' : 'Notação musical',
+    };
+  }
+
+  if (name === 'formula quimica' || name === 'chem2') {
+    const rawExpr = pickNamed(parsed, ['expressão', 'expressao', 'formula']) || parsed.positional[0] || '';
+    const subDigits: Record<string, string> = {
+      '0': '₀',
+      '1': '₁',
+      '2': '₂',
+      '3': '₃',
+      '4': '₄',
+      '5': '₅',
+      '6': '₆',
+      '7': '₇',
+      '8': '₈',
+      '9': '₉',
+    };
+    const formatted = rawExpr.replace(/([A-Za-z\)])(\d+)/g, (_, prefix: string, digits: string) => {
+      const sub = digits.split('').map((d) => subDigits[d] || d).join('');
+      return `${prefix}${sub}`;
+    });
+    return {
+      kind: 'inline-text',
+      text: formatted || '—',
+      title: rawExpr,
+    };
+  }
+
+  if (name === 'bra ket') {
+    const mode = (pickNamed(parsed, ['tipo', 'type']) || parsed.positional[0] || 'ket').toLowerCase();
+    const left = pickNamed(parsed, ['esquerda', 'left']) || parsed.positional[1] || 'ψ';
+    const right = pickNamed(parsed, ['direita', 'right']) || parsed.positional[2] || 'φ';
+    let text = `|${left}⟩`;
+    if (mode === 'bra') text = `⟨${left}|`;
+    else if (mode === 'braket') text = `⟨${left}|${right}⟩`;
+    else if (mode === 'ketbra') text = `|${left}⟩⟨${right}|`;
+    return {
+      kind: 'inline-text',
+      text,
+      title: 'Dirac notation',
+    };
+  }
+
+  if (name === 'elemento quimico' || name === 'element symbol') {
+    const symbol = pickNamed(parsed, ['símbolo', 'simbolo', 'symbol']) || parsed.positional[0] || 'X';
+    const atomic = pickNamed(parsed, ['número_atômico', 'numero_atomico', 'z']) || parsed.positional[1] || '';
+    const elName = pickNamed(parsed, ['nome', 'name']) || parsed.positional[2] || '';
+    return {
+      kind: 'inline-tag',
+      label: [atomic ? `Z=${atomic}` : '', symbol, elName].filter(Boolean).join(' · '),
+      title: elName || symbol,
+    };
+  }
+
+  if (name === 'coord dms') {
+    const p = parsed.positional;
+    const latDeg = Number(p[0] ?? 0);
+    const latMin = Number(p[1] ?? 0);
+    const latSec = Number(p[2] ?? 0);
+    const latHem = (p[3] || 'N').toUpperCase();
+    const lonDeg = Number(p[4] ?? 0);
+    const lonMin = Number(p[5] ?? 0);
+    const lonSec = Number(p[6] ?? 0);
+    const lonHem = (p[7] || 'E').toUpperCase();
+    const label = p[8] || pickNamed(parsed, ['rótulo', 'rotulo', 'label']) || '';
+    const latDec = (latDeg + latMin / 60 + latSec / 3600) * (latHem === 'S' ? -1 : 1);
+    const lonDec = (lonDeg + lonMin / 60 + lonSec / 3600) * (lonHem === 'W' || lonHem === 'O' ? -1 : 1);
+    return {
+      kind: 'coord',
+      lat: Number.isFinite(latDec) ? latDec.toFixed(4) : '0',
+      lon: Number.isFinite(lonDec) ? lonDec.toFixed(4) : '0',
+      label,
+    };
+  }
+
+  if (name === 'pmc') {
+    const codeRaw = (pickNamed(parsed, ['código', 'codigo', 'id']) || parsed.positional[0] || '').trim();
+    const normalized = codeRaw.toUpperCase().startsWith('PMC') ? codeRaw.toUpperCase() : `PMC${codeRaw}`;
+    return {
+      kind: 'inline-tag',
+      label: normalized,
+      title: `PubMed Central: ${normalized}`,
+    };
+  }
+
+  if (name === 'citar programa de tv' || name === 'cite serial') {
+    const title = pickNamed(parsed, ['título', 'titulo', 'title']) || (isEn ? 'Broadcast' : 'Programa de TV');
+    const network = pickNamed(parsed, ['emissora', 'network']);
+    const episode = pickNamed(parsed, ['episódio', 'episodio', 'episode']);
+    const date = pickNamed(parsed, ['data', 'date', 'ano', 'year']);
+    const url = pickNamed(parsed, ['url']);
+    return {
+      kind: 'citation',
+      title: episode ? `${title} — "${episode}"` : title,
+      publisher: network || undefined,
+      date: date || undefined,
+      url: url || undefined,
+      extra: isEn ? 'Broadcast' : 'Transmissão',
+    };
+  }
+
+  if (name === 'citar anais' || name === 'cite proceedings') {
+    const author = pickNamed(parsed, ['autor', 'author']);
+    const title = pickNamed(parsed, ['título', 'titulo', 'title']) || (isEn ? 'Conference paper' : 'Trabalho em anais');
+    const event = pickNamed(parsed, ['evento', 'booktitle', 'conference']);
+    const publisher = pickNamed(parsed, ['editora', 'publisher']);
+    const year = pickNamed(parsed, ['ano', 'year', 'data', 'date']);
+    const pages = pickNamed(parsed, ['páginas', 'paginas', 'pages']);
+    const url = pickNamed(parsed, ['url']);
+    return {
+      kind: 'citation',
+      title,
+      author: author || undefined,
+      publisher: [event, publisher].filter(Boolean).join(' · ') || undefined,
+      date: year || undefined,
+      url: url || undefined,
+      extra: pages ? `${isEn ? 'pp.' : 'p.'} ${pages}` : undefined,
+    };
+  }
+
+  if (name === 'bot assinatura' || name === 'sinebot') {
+    const bot = pickNamed(parsed, ['bot']) || 'SineBot';
+    const user = pickNamed(parsed, ['usuário', 'usuario', 'user']);
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Signature bot' : 'Bot de assinatura',
+      title: isEn
+        ? `Unsigned comment attributed automatically by ${bot}`
+        : `Assinatura adicionada automaticamente por ${bot}`,
+      body: [user ? `${isEn ? 'Author' : 'Autor'}: ${user}` : '', date || '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'bot antivandalismo' || name === 'cluebot ng') {
+    const bot = pickNamed(parsed, ['bot']) || 'ClueBot NG';
+    const action = pickNamed(parsed, ['ação', 'acao', 'action']);
+    const confidence = pickNamed(parsed, ['confiança', 'confianca', 'confidence']);
+    return {
+      kind: 'ambox',
+      tone: 'alert',
+      badge: isEn ? 'Anti-vandalism bot' : 'Bot antivandalismo',
+      title: isEn
+        ? `Automated vandalism revert performed by ${bot}`
+        : `Reversão automática de vandalismo executada por ${bot}`,
+      body: [
+        action || '',
+        confidence ? `${isEn ? 'Confidence' : 'Confiança'}: ${confidence}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'bot boas vindas' || name === 'welcome bot') {
+    const bot = pickNamed(parsed, ['bot']) || 'WelcomeBot';
+    const user = pickNamed(parsed, ['usuário', 'usuario', 'user']);
+    const guide = pickNamed(parsed, ['guia', 'guide']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? 'Welcome bot' : 'Bot de boas-vindas',
+      title: isEn
+        ? `Automated newcomer welcome sent by ${bot}`
+        : `Mensagem inicial de boas-vindas enviada por ${bot}`,
+      body: [user ? `${isEn ? 'Account' : 'Conta'}: ${user}` : '', guide || '']
         .filter(Boolean)
         .join(' · '),
     };
