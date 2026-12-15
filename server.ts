@@ -805,6 +805,8 @@ async function startServer() {
         "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com wss://*.firebaseio.com" +
           (isProd ? '' : ' ws: wss:'),
         "frame-src 'self' https://accounts.google.com https://*.firebaseapp.com",
+        "worker-src 'self' blob:",
+        "manifest-src 'self'",
         "frame-ancestors *",
         "object-src 'none'",
         "base-uri 'self'",

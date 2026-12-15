@@ -8629,6 +8629,117 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
     snippetPt: '{{Bot-boas-vindas|bot=BemVindoBot|usuário=NovoEditor|guia=[[Ajuda:Guia de edição]]}}',
     snippetEn: '{{Welcome bot|bot=WelcomeBot|user=NewEditor|guide=[[Help:Editing guide]]}}',
   },
+  // === Lote complementar de pré-definições administrativas e editoriais ===
+  {
+    id: 'terceira-opiniao',
+    category: 'admin',
+    name: '{{Terceira opinião}}',
+    syntax: '{{Terceira opinião|status=...|questão=...|mediador=...}}',
+    descriptionPt: 'Registra solicitação ou parecer de terceira opinião neutra para resolver impasses editoriais entre dois editores.',
+    descriptionEn: 'Tracks a neutral Third Opinion (3O) request to resolve a two-editor content dispute.',
+    snippetPt: '{{Terceira opinião|status=Aberto|questão=Definição do título e fontes secundárias|mediador=Voluntariado}}',
+    snippetEn: '{{Third opinion|status=Open|issue=Article scope and secondary sources|mediator=Volunteer 3O}}',
+  },
+  {
+    id: 'arquivo-movimentacao',
+    category: 'admin',
+    name: '{{Arquivo de movimentação}}',
+    syntax: '{{Arquivo de movimentação|resultado=...|título_proposto=...|data=...}}',
+    descriptionPt: 'Registra o desfecho arquivado de uma discussão encerrada de renomeação ou movimentação de página.',
+    descriptionEn: 'Documents the archived consensus outcome of a past Requested Move discussion.',
+    snippetPt: '{{Arquivo de movimentação|resultado=Movido por consenso|título_proposto=[[Título padronizado]]|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{Requested move archive|result=Moved by consensus|target=[[Standardized title]]|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
+  {
+    id: 'aviso-edicao-paga',
+    category: 'admin',
+    name: '{{Aviso-edição paga}}',
+    syntax: '{{Aviso-edição paga|página=...|exigência=...}}',
+    descriptionPt: 'Notifica conta sobre obrigatoriedade de declaração explícita de edições remuneradas pelos termos de uso.',
+    descriptionEn: 'Notifies a contributor of mandatory paid-contribution disclosure requirements under site terms.',
+    snippetPt: '{{Aviso-edição paga|página=[[Exemplo]]|exigência=Declare qualquer vínculo remunerado na página de usuário e discussão}}',
+    snippetEn: '{{Uw-paid1|page=[[Example]]|requirement=Disclose any paid affiliation on your user and talk pages}}',
+  },
+  {
+    id: 'redirecionamento-sigla-inv',
+    category: 'hatnotes',
+    name: '{{R de abreviação}}',
+    syntax: '{{R de abreviação|forma abreviada|forma completa}}',
+    descriptionPt: 'Indica que o título abreviado ou truncado redireciona para a forma por extenso padronizada.',
+    descriptionEn: 'Documents a redirect from a shortened abbreviation to the full canonical article title.',
+    snippetPt: '{{R de abreviação|Prof.|Professor}}',
+    snippetEn: '{{R from abbreviation|Prof.|Professor}}',
+  },
+  {
+    id: 'traducao-literal',
+    category: 'boxes',
+    name: '{{Lit}}',
+    syntax: '{{Lit|tradução literal}}',
+    descriptionPt: 'Indica glosa ou tradução literal em linha de expressão estrangeira.',
+    descriptionEn: 'Displays an inline literal translation gloss for foreign phrases or idioms.',
+    snippetPt: '{{Lit|em direção às estrelas}}',
+    snippetEn: '{{Lit|to the stars}}',
+  },
+  {
+    id: 'citacao-biblica',
+    category: 'boxes',
+    name: '{{Bíblia}}',
+    syntax: '{{Bíblia|livro|capítulo:versículo|versão}}',
+    descriptionPt: 'Formata referência canônica a livro, capítulo e versículo em linha.',
+    descriptionEn: 'Formats an inline canonical Bible chapter-and-verse citation.',
+    snippetPt: '{{Bíblia|Gênesis|1:1|ARA}}',
+    snippetEn: '{{Bibleverse|Genesis|1:1|NRSV}}',
+  },
+  {
+    id: 'codigo-morse',
+    category: 'boxes',
+    name: '{{Morse}}',
+    syntax: '{{Morse|código}}',
+    descriptionPt: 'Apresenta sequência em código Morse formatada em linha com espaçamento monoespaçado.',
+    descriptionEn: 'Formats inline Morse code dot-and-dash signals in monospace typography.',
+    snippetPt: '{{Morse|... --- ...}}',
+    snippetEn: '{{Morse|... --- ...}}',
+  },
+  {
+    id: 'info-sitio-arqueologico',
+    category: 'infoboxes',
+    name: '{{Info/Sítio arqueológico}}',
+    syntax: '{{Info/Sítio arqueológico|nome=...|localização=...|cultura=...|período=...}}',
+    descriptionPt: 'Infobox para sítios arqueológicos, ruínas históricas e áreas de escavação.',
+    descriptionEn: 'Infobox for archaeological sites, ancient ruins, and excavation monuments.',
+    snippetPt: '{{Info/Sítio arqueológico|nome=Serra da Capivara|localização=Piauí, Brasil|período=Pré-histórico|patrimônio=UNESCO}}',
+    snippetEn: '{{Infobox ancient site|name=Pompeii|location=Campania, Italy|period=Roman antiquity|designation=UNESCO}}',
+  },
+  {
+    id: 'info-opera',
+    category: 'infoboxes',
+    name: '{{Info/Ópera}}',
+    syntax: '{{Info/Ópera|título=...|compositor=...|libretista=...|estreia=...|atos=...}}',
+    descriptionPt: 'Infobox cultural para óperas, libretos, compositores e estreias líricas.',
+    descriptionEn: 'Cultural infobox for operas, librettists, composers, and world premieres.',
+    snippetPt: '{{Info/Ópera|título=O Guarani|compositor=Carlos Gomes|libretista=Antonio Scalvini|estreia=1870|atos=4 atos}}',
+    snippetEn: '{{Infobox opera|title=La traviata|composer=Giuseppe Verdi|librettist=Francesco Maria Piave|premiere=1853|acts=3 acts}}',
+  },
+  {
+    id: 'info-foguete',
+    category: 'infoboxes',
+    name: '{{Info/Foguete}}',
+    syntax: '{{Info/Foguete|nome=...|fabricante=...|país=...|altura=...|primeiro_voo=...}}',
+    descriptionPt: 'Infobox aeroespacial para veículos lançadores, foguetes espaciais e estágios orbitais.',
+    descriptionEn: 'Aerospace infobox for orbital launch vehicles, rockets, and booster families.',
+    snippetPt: '{{Info/Foguete|nome=Ariane 5|fabricante=ArianeGroup|país=União Europeia|altura=52 m|primeiro_voo=1996}}',
+    snippetEn: '{{Infobox rocket|name=Saturn V|manufacturer=Boeing / North American|country=United States|height=110.6 m|maiden_flight=1967}}',
+  },
+  {
+    id: 'bot-redirects',
+    category: 'bots',
+    name: '{{Bot-redirecionamentos}}',
+    syntax: '{{Bot-redirecionamentos|bot=...|corrigidos=...|data=...}}',
+    descriptionPt: 'Registra correção automática de redirecionamentos duplos ou quebrados por robô.',
+    descriptionEn: 'Logs automated repair of double or broken redirects executed by a maintenance bot.',
+    snippetPt: '{{Bot-redirecionamentos|bot=RedirBot|corrigidos=4 redirecionamentos duplos corrigidos|data={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+    snippetEn: '{{Bot-redirect|bot=RedirectBot|fixed=4 double redirects repaired|date={{CURRENTYEAR}}-{{CURRENTMONTH}}-{{CURRENTDAY}}}}',
+  },
 ];
 
 export function normalizeTemplateKey(raw: string): string {
@@ -9238,7 +9349,9 @@ export function resolveBuiltInTemplate(
         rawName.includes('bairro') ||
         rawName.includes('neighborhood') ||
         rawName.includes('cratera') ||
-        rawName.includes('crater')
+        rawName.includes('crater') ||
+        rawName.includes('sitio arqueologico') ||
+        rawName.includes('ancient site')
       ) {
         return {
           defaultTitle: isEn ? 'Geography' : 'Localidade',
@@ -9340,7 +9453,9 @@ export function resolveBuiltInTemplate(
         rawName.includes('ponte') ||
         rawName.includes('bridge') ||
         rawName.includes('viaduto') ||
-        rawName.includes('viaduct')
+        rawName.includes('viaduct') ||
+        rawName.includes('foguete') ||
+        rawName.includes('rocket')
       ) {
         return {
           defaultTitle: isEn ? 'Technical specs' : 'Ficha técnica',
@@ -9411,7 +9526,8 @@ export function resolveBuiltInTemplate(
         rawName.includes('movimento artistico') ||
         rawName.includes('art movement') ||
         rawName.includes('museu virtual') ||
-        rawName.includes('digital museum')
+        rawName.includes('digital museum') ||
+        rawName.includes('opera')
       ) {
         return {
           defaultTitle: isEn ? 'Creative work' : 'Obra e cultura',
@@ -17632,6 +17748,126 @@ export function resolveBuiltInTemplate(
         ? `Automated newcomer welcome sent by ${bot}`
         : `Mensagem inicial de boas-vindas enviada por ${bot}`,
       body: [user ? `${isEn ? 'Account' : 'Conta'}: ${user}` : '', guide || '']
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  // === Lote complementar de pré-definições ===
+
+  if (name === 'terceira opiniao' || name === 'third opinion') {
+    const status = pickNamed(parsed, ['status', 'estado']) || (isEn ? 'Open' : 'Aberto');
+    const issue = pickNamed(parsed, ['questão', 'questao', 'issue']) || parsed.positional[0] || '';
+    const mediator = pickNamed(parsed, ['mediador', 'mediator']);
+    return {
+      kind: 'ambox',
+      tone: 'info',
+      badge: isEn ? '3O' : 'Terceira opinião',
+      title: `${isEn ? 'Third Opinion review' : 'Terceira opinião'}: ${status}`,
+      body: [
+        issue,
+        mediator ? `${isEn ? 'Reviewer' : 'Mediador'}: ${mediator}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'arquivo de movimentacao' || name === 'requested move archive') {
+    const result =
+      pickNamed(parsed, ['resultado', 'result']) ||
+      parsed.positional[0] ||
+      (isEn ? 'Moved' : 'Movido');
+    const target = pickNamed(parsed, ['título_proposto', 'titulo_proposto', 'target']);
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'RM archive' : 'Arquivo de movimentação',
+      title: isEn
+        ? `Archived move discussion outcome: ${result}`
+        : `Desfecho arquivado de movimentação: ${result}`,
+      body: [
+        target ? `${isEn ? 'Target' : 'Alvo'}: ${target}` : '',
+        date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    };
+  }
+
+  if (name === 'aviso edicao paga' || name === 'uw paid1') {
+    const page = pickNamed(parsed, ['página', 'pagina', 'page']) || parsed.positional[0] || '';
+    const reqText =
+      pickNamed(parsed, ['exigência', 'exigencia', 'requirement']) ||
+      (isEn
+        ? 'Disclose any paid or compensated affiliation before editing related articles.'
+        : 'Declare previamente qualquer edição remunerada ou conflito institucional.');
+    return {
+      kind: 'ambox',
+      tone: 'warning',
+      badge: isEn ? 'Paid editing' : 'Edição remunerada',
+      title: isEn
+        ? `Mandatory paid-editing disclosure${page ? ` for ${page}` : ''}`
+        : `Declaração obrigatória de edição paga${page ? ` em ${page}` : ''}`,
+      body: reqText,
+    };
+  }
+
+  if (name === 'r de abreviacao' || name === 'r from abbreviation') {
+    const abbr = parsed.positional[0] || pickNamed(parsed, ['forma abreviada', 'abbr']) || '';
+    const full = parsed.positional[1] || pickNamed(parsed, ['forma completa', 'target']) || '';
+    return {
+      kind: 'hatnote',
+      variant: 'redirect',
+      targets: full ? [full] : [],
+      text: isEn
+        ? `Redirected from abbreviation ${abbr || 'form'}${full ? ` to ${full}` : ''}.`
+        : `Redirecionamento da abreviação ${abbr || 'forma reduzida'}${full ? ` para ${full}` : ''}.`,
+    };
+  }
+
+  if (name === 'lit') {
+    const gloss = parsed.positional.filter(Boolean).join(' ') || pickNamed(parsed, ['texto', 'text']) || '';
+    return {
+      kind: 'inline-text',
+      text: `${isEn ? 'lit.' : 'lit.'} "${gloss}"`,
+      title: isEn ? 'Literal translation' : 'Tradução literal',
+    };
+  }
+
+  if (name === 'biblia' || name === 'bibleverse') {
+    const book = parsed.positional[0] || pickNamed(parsed, ['livro', 'book']) || '';
+    const passage = parsed.positional[1] || pickNamed(parsed, ['capítulo', 'capitulo', 'verse']) || '';
+    const translation = parsed.positional[2] || pickNamed(parsed, ['versão', 'versao', 'translation']) || '';
+    const label = [book, passage, translation ? `(${translation})` : ''].filter(Boolean).join(' ');
+    return {
+      kind: 'inline-text',
+      text: label || (isEn ? 'Bible reference' : 'Referência bíblica'),
+      title: isEn ? 'Canonical scripture reference' : 'Referência bíblica canônica',
+    };
+  }
+
+  if (name === 'morse') {
+    const code = parsed.positional.filter(Boolean).join(' ') || pickNamed(parsed, ['código', 'codigo', 'code']) || '';
+    return {
+      kind: 'inline-code',
+      text: code || '··· --- ···',
+    };
+  }
+
+  if (name === 'bot redirecionamentos' || name === 'bot redirect') {
+    const bot = pickNamed(parsed, ['bot']) || 'RedirBot';
+    const fixed = pickNamed(parsed, ['corrigidos', 'fixed']);
+    const date = pickNamed(parsed, ['data', 'date']);
+    return {
+      kind: 'ambox',
+      tone: 'notice',
+      badge: isEn ? 'Redirect bot' : 'Bot de redirecionamentos',
+      title: isEn
+        ? `Automated redirect maintenance performed by ${bot}`
+        : `Correção automática de redirecionamentos por ${bot}`,
+      body: [fixed || '', date ? `${isEn ? 'Date' : 'Data'}: ${date}` : '']
         .filter(Boolean)
         .join(' · '),
     };

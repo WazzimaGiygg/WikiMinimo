@@ -11,6 +11,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EmulatedSurfaceCanvas } from './components/EmulatedSurfaceCanvas';
+import {
+  OfflineIndicator,
+  PWAInstallButton,
+} from './components/PWAInstallControls';
 import { WikiAdminPage } from './components/WikiAdminPage';
 import { WikiEditor } from './components/WikiEditor';
 import { WikiEnglishImporter } from './components/WikiEnglishImporter';
@@ -1644,12 +1648,13 @@ export default function App() {
               </span>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <PWAInstallButton lang={urlLangState.lang} />
               <button
                 type="button"
                 onClick={() => void handleGoogleLogin()}
                 disabled={!authReady || signingIn}
-                className="inline-flex items-center gap-2.5 px-4 py-2 text-sm font-medium bg-[var(--wiki-surface)] text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] hover:bg-[var(--wiki-surface-alt)] active:bg-[var(--wiki-surface-hover)] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium bg-[var(--wiki-surface)] text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] hover:bg-[var(--wiki-surface-alt)] active:bg-[var(--wiki-surface-hover)] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <GoogleIcon />
                 <span>{signingIn ? msg.signingIn : msg.signInWithGoogle}</span>
@@ -1708,6 +1713,8 @@ export default function App() {
             onClose={() => setLegalModalTab(null)}
           />
         )}
+
+        <OfflineIndicator lang={urlLangState.lang} />
       </div>
     );
   }
@@ -1809,7 +1816,8 @@ export default function App() {
             </nav>
           )}
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <PWAInstallButton lang={urlLangState.lang} />
             {!navigationMenuEnabled && (
               <button
                 type="button"
@@ -1839,12 +1847,104 @@ export default function App() {
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {msg.signOut}
             </button>
           </div>
         </div>
+        {navigationMenuEnabled && (
+          <nav
+            aria-label={msg.navigationHeading}
+            className="md:hidden border-t border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-2 flex items-center gap-4 overflow-x-auto text-xs text-[var(--wiki-text-muted)]"
+          >
+            <button
+              type="button"
+              onClick={() => navigateToSlug(null)}
+              className={`whitespace-nowrap shrink-0 cursor-pointer ${
+                mode === 'read' && selectedPage === null
+                  ? 'font-semibold text-[var(--wiki-text)]'
+                  : 'text-[var(--wiki-accent)]'
+              }`}
+            >
+              {msg.homePage}
+            </button>
+            {canCreatePages && (
+              <button
+                type="button"
+                onClick={() => startCreatePage('')}
+                className={`whitespace-nowrap shrink-0 cursor-pointer ${
+                  mode === 'create'
+                    ? 'font-semibold text-[var(--wiki-text)]'
+                    : 'text-[var(--wiki-accent)]'
+                }`}
+              >
+                {msg.newPage}
+              </button>
+            )}
+            {canCreatePages && (
+              <button
+                type="button"
+                onClick={() => openView('import-en')}
+                className={`whitespace-nowrap shrink-0 cursor-pointer ${
+                  mode === 'import-en'
+                    ? 'font-semibold text-[var(--wiki-text)]'
+                    : 'text-[var(--wiki-accent)]'
+                }`}
+              >
+                {msg.importEnArticles}
+              </button>
+            )}
+            {randomArticleEnabled && (
+              <button
+                type="button"
+                onClick={handleRandomArticle}
+                className="text-[var(--wiki-accent)] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {msg.randomArticle}
+              </button>
+            )}
+            {recentArticlesEnabled && (
+              <button
+                type="button"
+                onClick={() => openView('recent')}
+                className={`whitespace-nowrap shrink-0 cursor-pointer ${
+                  mode === 'recent'
+                    ? 'font-semibold text-[var(--wiki-text)]'
+                    : 'text-[var(--wiki-accent)]'
+                }`}
+              >
+                {msg.recentArticles}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                openView('user', userPageFullEnabled ? 'profile' : 'privacy')
+              }
+              className={`whitespace-nowrap shrink-0 cursor-pointer ${
+                mode === 'user'
+                  ? 'font-semibold text-[var(--wiki-text)]'
+                  : 'text-[var(--wiki-accent)]'
+              }`}
+            >
+              {userPageFullEnabled ? msg.userPage : msg.privacyDataLgpdLink}
+            </button>
+            {isStaff && (
+              <button
+                type="button"
+                onClick={() => openView('admin')}
+                className={`whitespace-nowrap shrink-0 cursor-pointer ${
+                  mode === 'admin'
+                    ? 'font-semibold text-[var(--wiki-text)]'
+                    : 'text-[var(--wiki-accent)]'
+                }`}
+              >
+                {msg.wikiAdmin}
+              </button>
+            )}
+          </nav>
+        )}
       </header>
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-10 py-8 flex flex-col lg:flex-row gap-10">
@@ -2887,6 +2987,8 @@ export default function App() {
           onClose={() => setLegalModalTab(null)}
         />
       )}
+
+      <OfflineIndicator lang={urlLangState.lang} />
     </div>
   );
 }
