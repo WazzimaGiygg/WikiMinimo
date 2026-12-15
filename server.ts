@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
@@ -1069,10 +1070,39 @@ async function startServer() {
     }
   });
 
+  const httpServer = http.createServer(app);
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      plugins: hmrDisabled
+        ? [
+            {
+              name: 'disable-vite-client-ws-when-hmr-off',
+              enforce: 'post',
+              transform(code: string, id: string) {
+                const cleanId = id.split('?')[0].replace(/\\/g, '/');
+                if (
+                  cleanId.endsWith('/vite/dist/client/client.mjs') ||
+                  cleanId === '/@vite/client'
+                ) {
+                  return code.replace(
+                    'transport.connect(createHMRHandler(handleMessage));',
+                    '/* HMR disabled: WebSocket connection skipped */'
+                  );
+                }
+                return null;
+              },
+            },
+          ]
+        : [],
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: hmrDisabled ? false : true,
+        ws: hmrDisabled ? false : { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -1096,7 +1126,7 @@ async function startServer() {
     });
   }
 
-  app.listen(port, '0.0.0.0', () => {
+  httpServer.listen(port, '0.0.0.0', () => {
     console.log(`MinimoWiki server listening on port ${port}`);
   });
 }
