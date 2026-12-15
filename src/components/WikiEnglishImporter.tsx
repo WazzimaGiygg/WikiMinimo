@@ -32,7 +32,7 @@ import {
   CHRONUS_DENIED_MESSAGE,
   sanitizeRestrictedLinksInText,
 } from '../lib/wikimediaNetwork';
-import { createWikiPage } from '../lib/wikiService';
+import { createWikiPage, type BotPageExecutionResult } from '../lib/wikiService';
 import type { WikiPage } from '../types/wiki';
 import { WikiRenderer } from './WikiRenderer';
 
@@ -349,15 +349,27 @@ export function WikiEnglishImporter({
       }
 
       const payload = await resolveCandidateWikiPayload(candidate, chosenLang);
+      let botRes: BotPageExecutionResult | undefined;
       const createdSlug = await createWikiPage(
         user,
         payload.title,
         payload.content,
         payload.summary,
         chosenLang,
-        { skipAutoBotCheck: !botVerificationEnabled }
+        {
+          skipAutoBotCheck: !botVerificationEnabled,
+          onBotVerification: (res) => {
+            botRes = res;
+          },
+        }
       );
-      const text = `Artigo "${payload.title}" importado para o idioma ${chosenLang} e salvo no banco de dados com fontes.`;
+      const botNote =
+        botRes?.status === 'updated' && botRes.addedTemplates.length > 0
+          ? ` Bots inseriram: ${botRes.addedTemplates.join(', ')}.`
+          : botRes?.status === 'clean'
+            ? ' Aprovado na verificação automática dos bots.'
+            : '';
+      const text = `Artigo "${payload.title}" importado para o idioma ${chosenLang} e salvo no banco de dados com fontes.${botNote}`;
       setSuccessBanner({ message: text, slug: createdSlug });
       onNotify?.(text);
     } catch (err) {
@@ -541,6 +553,7 @@ export function WikiEnglishImporter({
     const chosenLang = normalizeTargetLang(draft.language);
     setPublishingDraft(true);
     try {
+      let botRes: BotPageExecutionResult | undefined;
       const createdSlug = await createWikiPage(
         user,
         titleCheck.sanitized.trim(),
@@ -550,9 +563,20 @@ export function WikiEnglishImporter({
         ),
         draft.summary.trim() || `Imported article (${chosenLang} · ${draft.publisher})`,
         chosenLang,
-        { skipAutoBotCheck: !botVerificationEnabled }
+        {
+          skipAutoBotCheck: !botVerificationEnabled,
+          onBotVerification: (res) => {
+            botRes = res;
+          },
+        }
       );
-      const notice = `Artigo "${titleCheck.sanitized.trim()}" publicado em versão Wiki (${chosenLang}) no banco de dados.`;
+      const botNote =
+        botRes?.status === 'updated' && botRes.addedTemplates.length > 0
+          ? ` Bots inseriram: ${botRes.addedTemplates.join(', ')}.`
+          : botRes?.status === 'clean'
+            ? ' Verificado pelos bots sem pendências.'
+            : '';
+      const notice = `Artigo "${titleCheck.sanitized.trim()}" publicado em versão Wiki (${chosenLang}) no banco de dados.${botNote}`;
       setSuccessBanner({ message: notice, slug: createdSlug });
       onNotify?.(notice);
       setDraft(null);

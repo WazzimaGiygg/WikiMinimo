@@ -2104,7 +2104,11 @@ export async function createWikiPage(
   rawContent: string,
   rawSummary: string,
   rawLanguage = 'PT',
-  options?: { skipAutoBotCheck?: boolean }
+  options?: {
+    skipAutoBotCheck?: boolean;
+    selectedBotIds?: WikiBotRuleId[];
+    onBotVerification?: (result: BotPageExecutionResult) => void;
+  }
 ): Promise<string> {
   const title = clampString(rawTitle, BLUEPRINT_LIMITS.TITLE_MAX);
   const content = sanitizeRestrictedLinksInText(rawContent)
@@ -2215,12 +2219,31 @@ export async function createWikiPage(
         createdAt: null,
         updatedAt: null,
       };
-      await runBotVerificationForPage({
+      const botRes = await runBotVerificationForPage({
         actor: user,
         page: createdPage,
+        selectedBotIds: options?.selectedBotIds,
       });
-    } catch {
+      options?.onBotVerification?.(botRes);
+    } catch (err) {
       // Non-blocking: article creation succeeds even if post-create bot tagging fails
+      console.warn('[MinimoBot] Falha na verificação automática de artigo recém-criado:', err);
+      options?.onBotVerification?.({
+        slug,
+        title,
+        authorId: user.uid,
+        authorName,
+        status: 'error',
+        findingsCount: 0,
+        addedTemplates: [],
+        skippedPageTemplates: [],
+        talkNotified: false,
+        skippedTalkDuplicate: false,
+        errorMessage:
+          err instanceof Error
+            ? err.message
+            : 'Erro ao verificar artigo recém-criado pelos bots.',
+      });
     }
   }
 

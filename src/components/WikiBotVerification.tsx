@@ -1,10 +1,25 @@
 import type { User } from 'firebase/auth';
-import { Bot, CheckCircle2, Play, RotateCw, ShieldCheck } from 'lucide-react';
+import {
+  Bot,
+  CheckCircle2,
+  Play,
+  RotateCw,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
+  ALL_BOT_RULE_IDS,
+  ARTICLE_QUEUE_PRESETS,
+  BOT_CATEGORY_LABELS,
+  BOT_PROFILE_PRESETS,
   inspectArticleWithBots,
+  isNewlyCreatedArticle,
+  matchesArticleQueuePreset,
   WIKI_BOTS,
   type ArticleBotInspection,
+  type ArticleQueuePresetId,
+  type BotSearchProfileId,
   type WikiBotRuleId,
 } from '../lib/wikiBots';
 import {
@@ -26,8 +41,6 @@ interface WikiBotVerificationProps {
   onError: (message: string) => void;
 }
 
-type InspectionFilter = 'all' | 'pending' | 'tagged' | 'clean';
-
 export function WikiBotVerification({
   user,
   pages,
@@ -38,69 +51,121 @@ export function WikiBotVerification({
   onNotify,
   onError,
 }: WikiBotVerificationProps) {
-  const [selectedBotIds, setSelectedBotIds] = useState<WikiBotRuleId[]>(() =>
-    WIKI_BOTS.map((b) => b.id)
+  const [selectedBotIds, setSelectedBotIds] = useState<WikiBotRuleId[]>(
+    () => [...ALL_BOT_RULE_IDS]
   );
-  const [filterMode, setFilterMode] = useState<InspectionFilter>('all');
+  const [queuePreset, setQueuePreset] = useState<ArticleQueuePresetId>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [runningBatch, setRunningBatch] = useState(false);
+  const [runningNewOnly, setRunningNewOnly] = useState(false);
   const [runningSlug, setRunningSlug] = useState<string | null>(null);
   const [batchReport, setBatchReport] =
     useState<BotBatchExecutionResult | null>(null);
+  const [batchScopeLabel, setBatchScopeLabel] = useState<string>(
+    'todos os artigos'
+  );
   const [rowReports, setRowReports] = useState<
     Record<string, BotPageExecutionResult>
   >({});
 
   const inspectedRows = useMemo(() => {
+    const now = Date.now();
     return pages.map((page) => ({
       page,
+      isNew: isNewlyCreatedArticle(page, now),
       inspection: inspectArticleWithBots(page, selectedBotIds),
     }));
   }, [pages, selectedBotIds]);
+
+  const activeProfileId = useMemo<BotSearchProfileId | null>(() => {
+    const selectedSet = new Set(selectedBotIds);
+    for (const preset of BOT_PROFILE_PRESETS) {
+      if (
+        preset.ruleIds.length === selectedSet.size &&
+        preset.ruleIds.every((id) => selectedSet.has(id))
+      ) {
+        return preset.id;
+      }
+    }
+    return null;
+  }, [selectedBotIds]);
+
+  const activeProfileDesc = useMemo(() => {
+    const matched = BOT_PROFILE_PRESETS.find((p) => p.id === activeProfileId);
+    return (
+      matched?.descriptionPt ??
+      `Seleção personalizada: ${selectedBotIds.length} de ${WIKI_BOTS.length} bots ativos.`
+    );
+  }, [activeProfileId, selectedBotIds.length]);
 
   const counts = useMemo(() => {
     let pending = 0;
     let tagged = 0;
     let clean = 0;
+    let newCreated = 0;
+    const presetCounts: Record<ArticleQueuePresetId, number> = {
+      all: inspectedRows.length,
+      'new-created': 0,
+      pending: 0,
+      sources: 0,
+      structure: 0,
+      style: 0,
+      conduct: 0,
+      tagged: 0,
+      clean: 0,
+    };
+    const now = Date.now();
+
     for (const row of inspectedRows) {
+      if (row.isNew) newCreated += 1;
       if (row.inspection.findings.length === 0) clean += 1;
       else if (row.inspection.missingTemplates.length > 0) pending += 1;
       else tagged += 1;
+
+      for (const preset of ARTICLE_QUEUE_PRESETS) {
+        if (preset.id === 'all') continue;
+        if (matchesArticleQueuePreset(row.page, row.inspection, preset.id, now)) {
+          presetCounts[preset.id] += 1;
+        }
+      }
     }
+
     return {
       total: inspectedRows.length,
+      newCreated,
       pending,
       tagged,
       clean,
+      presetCounts,
     };
   }, [inspectedRows]);
 
+  const newCreatedPages = useMemo(
+    () => inspectedRows.filter((r) => r.isNew).map((r) => r.page),
+    [inspectedRows]
+  );
+
   const filteredRows = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
+    const now = Date.now();
     return inspectedRows.filter(({ page, inspection }) => {
-      if (filterMode === 'pending' && inspection.missingTemplates.length === 0) {
-        return false;
-      }
-      if (
-        filterMode === 'tagged' &&
-        !(
-          inspection.findings.length > 0 &&
-          inspection.missingTemplates.length === 0
-        )
-      ) {
-        return false;
-      }
-      if (filterMode === 'clean' && inspection.findings.length > 0) {
+      if (!matchesArticleQueuePreset(page, inspection, queuePreset, now)) {
         return false;
       }
       if (!q) return true;
-      return (
+      const matchesMeta =
         page.title.toLowerCase().includes(q) ||
         page.authorName.toLowerCase().includes(q) ||
-        page.slug.toLowerCase().includes(q)
+        page.slug.toLowerCase().includes(q);
+      if (matchesMeta) return true;
+      return inspection.findings.some(
+        (f) =>
+          f.botName.toLowerCase().includes(q) ||
+          f.templateMarkup.toLowerCase().includes(q) ||
+          f.reasonPt.toLowerCase().includes(q)
       );
     });
-  }, [inspectedRows, filterMode, searchTerm]);
+  }, [inspectedRows, queuePreset, searchTerm]);
 
   const toggleBot = (ruleId: WikiBotRuleId) => {
     setSelectedBotIds((prev) =>
@@ -110,7 +175,15 @@ export function WikiBotVerification({
     );
   };
 
-  const handleRunAllBots = async () => {
+  const applyBotProfile = (ruleIds: WikiBotRuleId[]) => {
+    setSelectedBotIds([...ruleIds]);
+  };
+
+  const handleRunBatch = async (
+    targetPages: WikiPage[],
+    scopeLabel: string,
+    newOnlyFlag: boolean
+  ) => {
     if (!botVerificationEnabled) {
       onError(
         'A extensão "Bots de verificação automática" está desativada em Administração -> Extensões.'
@@ -125,27 +198,35 @@ export function WikiBotVerification({
       onError('Selecione ao menos um bot de verificação antes de executar.');
       return;
     }
-    if (pages.length === 0) {
-      onError('Não há artigos publicados para verificação.');
+    if (targetPages.length === 0) {
+      onError(
+        newOnlyFlag
+          ? 'Não há artigos novos recentes para verificação.'
+          : 'Não há artigos publicados para verificação.'
+      );
       return;
     }
 
     onError('');
     setRunningBatch(true);
+    setRunningNewOnly(newOnlyFlag);
     try {
       const report = await runBatchBotVerification({
         actor: user,
-        pages,
+        pages: targetPages,
         selectedBotIds,
       });
       setBatchReport(report);
-      const mapped: Record<string, BotPageExecutionResult> = {};
-      for (const item of report.results) {
-        mapped[item.slug] = item;
-      }
-      setRowReports(mapped);
+      setBatchScopeLabel(scopeLabel);
+      setRowReports((prev) => {
+        const next = { ...prev };
+        for (const item of report.results) {
+          next[item.slug] = item;
+        }
+        return next;
+      });
       onNotify(
-        `Verificação por bots concluída: ${report.updatedPagesCount} artigo(s) receberam predefinições, ${report.notifiedTalksCount} discussão(ões) notificada(s) e ${report.skippedDuplicatesCount} já estavam notificados.`
+        `Verificação (${scopeLabel}) concluída: ${report.updatedPagesCount} artigo(s) receberam predefinições, ${report.notifiedTalksCount} discussão(ões) notificada(s) e ${report.skippedDuplicatesCount} já estavam notificados.`
       );
     } catch (err) {
       onError(
@@ -155,6 +236,7 @@ export function WikiBotVerification({
       );
     } finally {
       setRunningBatch(false);
+      setRunningNewOnly(false);
     }
   };
 
@@ -214,7 +296,10 @@ export function WikiBotVerification({
   };
 
   const renderInspectionDetails = (inspection: ArticleBotInspection) => {
-    if (inspection.skippedNamespaceOrDisambig && inspection.findings.length === 0) {
+    if (
+      inspection.skippedNamespaceOrDisambig &&
+      inspection.findings.length === 0
+    ) {
       return (
         <span className="text-xs text-[var(--wiki-text-muted)]">
           Página auxiliar/desambiguação isenta de avisos editoriais
@@ -233,16 +318,23 @@ export function WikiBotVerification({
     return (
       <ul className="space-y-1 text-xs">
         {inspection.findings.map((finding) => (
-          <li key={finding.ruleId} className="leading-snug text-[var(--wiki-text)]">
+          <li
+            key={finding.ruleId}
+            className="leading-snug text-[var(--wiki-text)]"
+          >
             <span className="font-semibold">{finding.botName}:</span>{' '}
             <span>{finding.reasonPt}</span>{' '}
             <code className="px-1 py-0.5 bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] text-[11px]">
               {finding.templateMarkup}
             </code>{' '}
             {finding.alreadyOnPage ? (
-              <span className="text-[var(--wiki-text-muted)]">(já na página)</span>
+              <span className="text-[var(--wiki-text-muted)]">
+                (já na página)
+              </span>
             ) : (
-              <span className="text-[var(--wiki-warn-text)] font-medium">(pendente)</span>
+              <span className="text-[var(--wiki-warn-text)] font-medium">
+                (pendente)
+              </span>
             )}
           </li>
         ))}
@@ -253,7 +345,11 @@ export function WikiBotVerification({
   const renderExecutionStatus = (slug: string) => {
     const res = rowReports[slug];
     if (!res) {
-      return <span className="text-xs text-[var(--wiki-text-subtle)]">Não executado</span>;
+      return (
+        <span className="text-xs text-[var(--wiki-text-subtle)]">
+          Não executado
+        </span>
+      );
     }
     if (res.status === 'error') {
       return (
@@ -263,7 +359,9 @@ export function WikiBotVerification({
       );
     }
     if (res.status === 'clean') {
-      return <span className="text-xs text-[var(--wiki-success-text)]">Conforme</span>;
+      return (
+        <span className="text-xs text-[var(--wiki-success-text)]">Conforme</span>
+      );
     }
     if (res.status === 'skipped-duplicate') {
       return (
@@ -292,65 +390,133 @@ export function WikiBotVerification({
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--wiki-border)] pb-3">
           <div className="space-y-1">
             <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] flex items-center gap-2">
-              <Bot className="w-5 h-5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
+              <Bot
+                className="w-5 h-5 text-[var(--wiki-accent)] shrink-0"
+                aria-hidden="true"
+              />
               <span>Verificação Automática por Bots</span>
             </h2>
             <p className="text-sm text-[var(--wiki-text-muted)] max-w-2xl leading-relaxed">
-              Cada artigo criado é verificado automaticamente e o administrador pode executar uma varredura completa abaixo. Sempre que qualquer predefinição de bot for adicionada ao artigo, um aviso automático (<code>{'{{Aviso-bot}}'}</code>) é inserido na página de discussão do criador — sem duplicar avisos já existentes na página ou na discussão.
+              Cada novo artigo criado é verificado automaticamente no ato da
+              publicação com as {WIKI_BOTS.length} regras ativas. Sempre que uma
+              predefinição de manutenção for adicionada, um aviso automático (
+              <code>{'{{Aviso-bot}}'}</code>) é enviado à página de discussão do
+              criador sem duplicações.
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={
-              runningBatch ||
-              selectedBotIds.length === 0 ||
-              isBlocked ||
-              !botVerificationEnabled
-            }
-            onClick={() => void handleRunAllBots()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {runningBatch ? (
-              <RotateCw className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-            ) : (
-              <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>
-              {runningBatch
-                ? 'Executando bots...'
-                : 'Executar verificação automática em todos os artigos'}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={
+                runningBatch ||
+                selectedBotIds.length === 0 ||
+                newCreatedPages.length === 0 ||
+                isBlocked ||
+                !botVerificationEnabled
+              }
+              onClick={() =>
+                void handleRunBatch(
+                  newCreatedPages,
+                  'artigos novos criados',
+                  true
+                )
+              }
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-alt)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {runningBatch && runningNewOnly ? (
+                <RotateCw
+                  className="w-4 h-4 animate-spin shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Sparkles
+                  className="w-4 h-4 text-[var(--wiki-accent)] shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span>
+                {runningBatch && runningNewOnly
+                  ? 'Verificando novos...'
+                  : `Verificar artigos novos (${counts.newCreated})`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={
+                runningBatch ||
+                selectedBotIds.length === 0 ||
+                isBlocked ||
+                !botVerificationEnabled
+              }
+              onClick={() =>
+                void handleRunBatch(pages, 'todos os artigos', false)
+              }
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {runningBatch && !runningNewOnly ? (
+                <RotateCw
+                  className="w-4 h-4 animate-spin shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {runningBatch && !runningNewOnly
+                  ? 'Executando bots...'
+                  : 'Verificar todos os artigos'}
+              </span>
+            </button>
+          </div>
         </div>
 
         {!templatesEnabled && (
           <div className="border border-[var(--wiki-warn-border)] bg-[var(--wiki-warn-bg)] px-4 py-2.5 text-xs text-[var(--wiki-text)]">
-            A extensão <strong>Predefinições</strong> está desativada no momento. As marcações inseridas pelos bots aparecerão apenas como código simples até que a extensão seja reativada.
+            A extensão <strong>Predefinições</strong> está desativada no momento.
+            As marcações inseridas pelos bots aparecerão apenas como código
+            simples até que a extensão seja reativada.
           </div>
         )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
-            <div className="text-xs text-[var(--wiki-text-muted)]">Artigos analisados</div>
+            <div className="text-xs text-[var(--wiki-text-muted)]">
+              Artigos analisados
+            </div>
             <div className="font-serif text-xl text-[var(--wiki-text)] tabular-nums mt-0.5">
               {counts.total}
             </div>
           </div>
           <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
-            <div className="text-xs text-[var(--wiki-text-muted)]">Pendentes de marcação</div>
+            <div className="text-xs text-[var(--wiki-text-muted)]">
+              Artigos novos criados
+            </div>
+            <div className="font-serif text-xl text-[var(--wiki-accent)] tabular-nums mt-0.5">
+              {counts.newCreated}
+            </div>
+          </div>
+          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
+            <div className="text-xs text-[var(--wiki-text-muted)]">
+              Pendentes de marcação
+            </div>
             <div className="font-serif text-xl text-[var(--wiki-warn-text)] tabular-nums mt-0.5">
               {counts.pending}
             </div>
           </div>
           <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
-            <div className="text-xs text-[var(--wiki-text-muted)]">Já marcados na página</div>
+            <div className="text-xs text-[var(--wiki-text-muted)]">
+              Já marcados na página
+            </div>
             <div className="font-serif text-xl text-[var(--wiki-accent)] tabular-nums mt-0.5">
               {counts.tagged}
             </div>
           </div>
           <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-3">
-            <div className="text-xs text-[var(--wiki-text-muted)]">Sem irregularidades</div>
+            <div className="text-xs text-[var(--wiki-text-muted)]">
+              Sem irregularidades
+            </div>
             <div className="font-serif text-xl text-[var(--wiki-success-text)] tabular-nums mt-0.5">
               {counts.clean}
             </div>
@@ -359,9 +525,36 @@ export function WikiBotVerification({
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--wiki-text-muted)]">
-          Bots ativos nesta verificação
-        </h3>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--wiki-text-muted)]">
+            Pré-definições de busca e bots ativos ({selectedBotIds.length}/
+            {WIKI_BOTS.length})
+          </h3>
+          <span className="text-xs text-[var(--wiki-text-muted)]">
+            {activeProfileDesc}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2">
+          {BOT_PROFILE_PRESETS.map((preset) => {
+            const isActive = activeProfileId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyBotProfile(preset.ruleIds)}
+                className={`px-3 py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[var(--wiki-surface)] border border-[var(--wiki-border-strong)] text-[var(--wiki-text)] font-medium'
+                    : 'text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface)] border border-transparent'
+                }`}
+              >
+                {preset.labelPt}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {WIKI_BOTS.map((bot) => {
             const active = selectedBotIds.includes(bot.id);
@@ -380,8 +573,8 @@ export function WikiBotVerification({
                   onChange={() => toggleBot(bot.id)}
                   className="mt-1 accent-[var(--wiki-accent)] shrink-0"
                 />
-                <div className="space-y-1 text-sm">
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="space-y-1 text-sm min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-semibold text-[var(--wiki-text)]">
                       {bot.botName}
                     </span>
@@ -391,6 +584,9 @@ export function WikiBotVerification({
                     <code className="text-[11px] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1.5 py-0.5 text-[var(--wiki-text)]">
                       {bot.templateLabel}
                     </code>
+                  </div>
+                  <div className="text-[11px] text-[var(--wiki-text-subtle)]">
+                    {BOT_CATEGORY_LABELS[bot.category]}
                   </div>
                   <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
                     {bot.descriptionPt}
@@ -408,28 +604,41 @@ export function WikiBotVerification({
           className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-4 space-y-2"
         >
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--wiki-text)]">
-            <ShieldCheck className="w-4 h-4 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
-            <span>Resumo da última execução em lote</span>
+            <ShieldCheck
+              className="w-4 h-4 text-[var(--wiki-accent)] shrink-0"
+              aria-hidden="true"
+            />
+            <span>Resumo da última execução ({batchScopeLabel})</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs text-[var(--wiki-text)] tabular-nums pt-1">
             <div>
-              <span className="text-[var(--wiki-text-muted)] block">Verificados</span>
+              <span className="text-[var(--wiki-text-muted)] block">
+                Verificados
+              </span>
               <strong>{batchReport.scannedCount}</strong>
             </div>
             <div>
-              <span className="text-[var(--wiki-text-muted)] block">Páginas marcadas</span>
+              <span className="text-[var(--wiki-text-muted)] block">
+                Páginas marcadas
+              </span>
               <strong>{batchReport.updatedPagesCount}</strong>
             </div>
             <div>
-              <span className="text-[var(--wiki-text-muted)] block">Discussões notificadas</span>
+              <span className="text-[var(--wiki-text-muted)] block">
+                Discussões notificadas
+              </span>
               <strong>{batchReport.notifiedTalksCount}</strong>
             </div>
             <div>
-              <span className="text-[var(--wiki-text-muted)] block">Ignorados (já existentes)</span>
+              <span className="text-[var(--wiki-text-muted)] block">
+                Ignorados (já existentes)
+              </span>
               <strong>{batchReport.skippedDuplicatesCount}</strong>
             </div>
             <div>
-              <span className="text-[var(--wiki-text-muted)] block">Conformes</span>
+              <span className="text-[var(--wiki-text-muted)] block">
+                Conformes
+              </span>
               <strong>{batchReport.cleanCount}</strong>
             </div>
           </div>
@@ -437,43 +646,41 @@ export function WikiBotVerification({
       )}
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1 border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-1">
-            {(
-              [
-                ['all', `Todos (${counts.total})`],
-                ['pending', `Pendentes (${counts.pending})`],
-                ['tagged', `Já marcados (${counts.tagged})`],
-                ['clean', `Conformes (${counts.clean})`],
-              ] as Array<[InspectionFilter, string]>
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilterMode(key)}
-                className={`px-3 py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer ${
-                  filterMode === key
-                    ? 'bg-[var(--wiki-surface)] border border-[var(--wiki-border-strong)] text-[var(--wiki-text)] font-medium'
-                    : 'text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface)]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+        <div className="space-y-2">
+          <div className="text-xs font-semibold uppercase tracking-wide text-[var(--wiki-text-muted)]">
+            Pré-definições de busca na fila de artigos
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1 border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-1">
+              {ARTICLE_QUEUE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setQueuePreset(preset.id)}
+                  className={`px-3 py-1.5 text-xs whitespace-nowrap transition-colors cursor-pointer ${
+                    queuePreset === preset.id
+                      ? 'bg-[var(--wiki-surface)] border border-[var(--wiki-border-strong)] text-[var(--wiki-text)] font-medium'
+                      : 'text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface)] border border-transparent'
+                  }`}
+                >
+                  {preset.labelPt} ({counts.presetCounts[preset.id]})
+                </button>
+              ))}
+            </div>
 
-          <input
-            type="search"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Filtrar artigo ou criador..."
-            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-1.5 text-sm text-[var(--wiki-text)] w-full sm:w-64 focus:outline-none focus:border-[var(--wiki-accent)]"
-          />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Filtrar artigo, criador, bot ou predefinição..."
+              className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-1.5 text-sm text-[var(--wiki-text)] w-full sm:w-72 focus:outline-none focus:border-[var(--wiki-accent)]"
+            />
+          </div>
         </div>
 
         {filteredRows.length === 0 ? (
           <p className="text-sm text-[var(--wiki-text-muted)] border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-            Nenhum artigo corresponde ao filtro selecionado.
+            Nenhum artigo corresponde à pré-definição de busca selecionada.
           </p>
         ) : (
           <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
@@ -489,13 +696,16 @@ export function WikiBotVerification({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--wiki-border)]">
-                {filteredRows.map(({ page, inspection }) => {
+                {filteredRows.map(({ page, isNew, inspection }) => {
                   const isBusy =
                     runningBatch || runningSlug === page.slug || isBlocked;
                   return (
-                    <tr key={page.id} className="align-top hover:bg-[var(--wiki-surface-alt)]">
+                    <tr
+                      key={page.id}
+                      className="align-top hover:bg-[var(--wiki-surface-alt)]"
+                    >
                       <td className="py-3 px-4 space-y-1 min-w-[180px]">
-                        <div>
+                        <div className="flex flex-wrap items-baseline gap-2">
                           <button
                             type="button"
                             onClick={() => onNavigateSlug(page.slug)}
@@ -503,10 +713,15 @@ export function WikiBotVerification({
                           >
                             {page.title}
                           </button>
+                          {isNew && (
+                            <span className="text-[11px] font-medium text-[var(--wiki-accent)] border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-1.5 py-0.5">
+                              Novo
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-[var(--wiki-text-muted)] tabular-nums">
-                          Criador: {page.authorName} · {page.language ?? 'PT'} · v
-                          {page.version}
+                          Criador: {page.authorName} · {page.language ?? 'PT'} ·
+                          v{page.version}
                         </div>
                       </td>
                       <td className="py-3 px-4 min-w-[260px]">

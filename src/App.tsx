@@ -75,6 +75,7 @@ import {
   syncUserAccount,
   togglePageLock,
   updateWikiPage,
+  type BotPageExecutionResult,
 } from './lib/wikiService';
 import type {
   UserBlockRecord,
@@ -1311,10 +1312,28 @@ export default function App() {
       if (isBlocked) setStatusNotice(msg.blockedAccountNotice);
       return;
     }
+    let botResult: BotPageExecutionResult | undefined;
     const slug = await createWikiPage(user, title, content, summary, language, {
       skipAutoBotCheck: !botVerificationEnabled,
+      onBotVerification: (res) => {
+        botResult = res;
+      },
     });
     navigateToSlug(slug);
+    if (botResult) {
+      if (botResult.status === 'updated' && botResult.addedTemplates.length > 0) {
+        const talkInfo = botResult.talkNotified
+          ? ' Um aviso foi registrado na sua página de discussão.'
+          : '';
+        setStatusNotice(
+          `Artigo criado e verificado pelos bots: inserida(s) ${botResult.addedTemplates.join(', ')}.${talkInfo}`
+        );
+      } else if (botResult.status === 'clean') {
+        setStatusNotice(
+          'Artigo criado e aprovado na verificação automática pelos bots sem pendências.'
+        );
+      }
+    }
   };
 
   const handleEditSave = async (
