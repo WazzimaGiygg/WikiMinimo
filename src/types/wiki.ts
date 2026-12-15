@@ -35,6 +35,11 @@ export interface TalkMessage {
   createdAt: Timestamp | null;
 }
 
+export interface AdminUserTalkEntry extends TalkMessage {
+  targetUserName: string;
+  targetUserRole: WikiRoleName;
+}
+
 export interface WikiRoleRecord {
   uid: string;
   displayName: string;

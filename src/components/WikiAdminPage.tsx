@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import {
   assignUserRole,
@@ -28,6 +28,7 @@ import type {
 } from '../types/wiki';
 import { getMessages, type TranslationMessages } from '../lib/i18n';
 import { WikiAccountVerification } from './WikiAccountVerification';
+import { WikiAdminUserTalks } from './WikiAdminUserTalks';
 import { WikiBotVerification } from './WikiBotVerification';
 import { WikiEnglishImporter } from './WikiEnglishImporter';
 import { WikiExtensionsPanel } from './WikiExtensionsPanel';
@@ -108,8 +109,14 @@ export function WikiAdminPage({
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    'general' | 'extensions' | 'account-check' | 'bot-check' | 'import-en'
+    | 'general'
+    | 'extensions'
+    | 'user-talks'
+    | 'account-check'
+    | 'bot-check'
+    | 'import-en'
   >('general');
+  const [selectedTalkUid, setSelectedTalkUid] = useState<string | null>(null);
   const [accountChecks, setAccountChecks] = useState<AccountCheckRecord[]>([]);
   const [sockpuppetCases, setSockpuppetCases] = useState<
     SockpuppetCaseRecord[]
@@ -118,6 +125,14 @@ export function WikiAdminPage({
 
   const templatesEnabled = extensionsConfig.templates;
   const botVerificationEnabled = extensionsConfig.botVerification;
+
+  const handleTalkNotify = useCallback((message: string) => {
+    setAdminStatus(message);
+  }, []);
+
+  const handleTalkError = useCallback((message: string) => {
+    setAdminError(message || null);
+  }, []);
 
   useEffect(() => {
     if (activeTab === 'bot-check' && !botVerificationEnabled) {
@@ -476,6 +491,21 @@ export function WikiAdminPage({
           <button
             type="button"
             onClick={() => {
+              setSelectedTalkUid(null);
+              setActiveTab('user-talks');
+              setAdminError(null);
+            }}
+            className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'user-talks'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
+            }`}
+          >
+            Discussões dos usuários
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab('account-check');
               setAdminError(null);
             }}
@@ -552,6 +582,28 @@ export function WikiAdminPage({
           extensionsConfig={extensionsConfig}
           onNotify={(msg) => setAdminStatus(msg)}
           onError={(msg) => setAdminError(msg || null)}
+        />
+      ) : activeTab === 'user-talks' ? (
+        <WikiAdminUserTalks
+          user={user}
+          userRole={userRole}
+          roles={roles}
+          activeBlocks={activeBlocks}
+          accountChecks={accountChecks}
+          pages={pages}
+          pagesBySlug={pagesBySlug}
+          activeLang={activeLang}
+          categoriesEnabled={categoriesEnabled}
+          templatesEnabled={templatesEnabled}
+          canCreateMissingPages={canCreatePages}
+          isBlocked={isBlocked}
+          initialSelectedUid={selectedTalkUid}
+          onNavigateSlug={onNavigateSlug}
+          onCreateMissingPage={
+            onCreateMissingPage ?? (() => {})
+          }
+          onNotify={handleTalkNotify}
+          onError={handleTalkError}
         />
       ) : activeTab === 'account-check' ? (
         <WikiAccountVerification
@@ -831,6 +883,18 @@ export function WikiAdminPage({
                             )}
                           </>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTalkUid(r.uid);
+                            setActiveTab('user-talks');
+                            setAdminError(null);
+                            setAdminStatus(null);
+                          }}
+                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
+                        >
+                          Ver discussão
+                        </button>
                         <button
                           type="button"
                           onClick={() => {

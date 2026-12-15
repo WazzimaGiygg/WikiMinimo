@@ -1088,8 +1088,8 @@ async function startServer() {
                   cleanId === '/@vite/client'
                 ) {
                   return code.replace(
-                    'transport.connect(createHMRHandler(handleMessage));',
-                    '/* HMR disabled: WebSocket connection skipped */'
+                    /const transport = normalizeModuleRunnerTransport\(\(\(\) => \{[\s\S]*?\}\)\(\)\);/,
+                    'const transport = normalizeModuleRunnerTransport({ connect() {}, disconnect() {}, send() {} });'
                   );
                 }
                 return null;

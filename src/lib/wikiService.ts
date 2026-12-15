@@ -11,6 +11,7 @@ import {
   getDoc,
   getDocFromServer,
   getDocs,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -43,6 +44,7 @@ import { sanitizeRestrictedLinksInText } from './wikimediaNetwork';
 import { buildWikiPageSlug } from './wikiParser';
 import type {
   AccountCheckRecord,
+  AdminUserTalkEntry,
   SockpuppetCaseRecord,
   SockpuppetVerdict,
   TalkMessage,
@@ -563,10 +565,12 @@ export function subscribeToUserTalkMessages(
   onData: (messages: TalkMessage[]) => void,
   onError?: (err: Error) => void
 ): () => void {
-  const path = `user_talks/${targetUserId}/messages`;
+  const safeTargetId = assertValidDocId(targetUserId, 'usuário');
+  const path = `user_talks/${safeTargetId}/messages`;
   const talkQuery = query(
-    collection(db, 'user_talks', targetUserId, 'messages'),
-    where('isVisible', '==', true)
+    collection(db, 'user_talks', safeTargetId, 'messages'),
+    where('isVisible', '==', true),
+    limit(100)
   );
 
   return onSnapshot(
@@ -576,7 +580,7 @@ export function subscribeToUserTalkMessages(
         const data = d.data();
         return {
           id: d.id,
-          targetUserId: String(data.targetUserId ?? targetUserId),
+          targetUserId: String(data.targetUserId ?? safeTargetId),
           authorId: String(data.authorId ?? ''),
           authorName: String(data.authorName ?? 'Colaborador'),
           topic: String(data.topic ?? ''),
@@ -602,6 +606,88 @@ export function subscribeToUserTalkMessages(
       }
     }
   );
+}
+
+export async function fetchAllUsersTalkOverview(
+  targetUsers: Array<{
+    uid: string;
+    displayName: string;
+    role: WikiRoleName;
+  }>
+): Promise<{
+  entries: AdminUserTalkEntry[];
+  countByUser: Record<string, number>;
+}> {
+  const uniqueUsers = new Map<
+    string,
+    { uid: string; displayName: string; role: WikiRoleName }
+  >();
+  for (const user of targetUsers) {
+    if (
+      user.uid &&
+      user.uid.length <= BLUEPRINT_LIMITS.ID_MAX &&
+      BLUEPRINT_LIMITS.ID_PATTERN.test(user.uid) &&
+      !uniqueUsers.has(user.uid)
+    ) {
+      uniqueUsers.set(user.uid, user);
+    }
+  }
+
+  const boundedUsers = Array.from(uniqueUsers.values()).slice(0, 60);
+  const entries: AdminUserTalkEntry[] = [];
+  const countByUser: Record<string, number> = {};
+
+  const batchSize = 10;
+  for (let i = 0; i < boundedUsers.length; i += batchSize) {
+    const batch = boundedUsers.slice(i, i + batchSize);
+    const batchResults = await Promise.all(
+      batch.map(async (target) => {
+        const path = `user_talks/${target.uid}/messages`;
+        try {
+          const snap = await getDocs(
+            query(
+              collection(db, 'user_talks', target.uid, 'messages'),
+              where('isVisible', '==', true),
+              limit(25)
+            )
+          );
+          const list: AdminUserTalkEntry[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              targetUserId: String(data.targetUserId ?? target.uid),
+              targetUserName: target.displayName,
+              targetUserRole: target.role,
+              authorId: String(data.authorId ?? ''),
+              authorName: String(data.authorName ?? 'Colaborador'),
+              topic: String(data.topic ?? ''),
+              body: String(data.body ?? ''),
+              isVisible: Boolean(data.isVisible),
+              messageType:
+                data.messageType === 'decision' ? 'decision' : 'comment',
+              createdAt: data.createdAt ?? null,
+            };
+          });
+          return { uid: target.uid, list };
+        } catch (error) {
+          handleFirestoreError(error, OperationType.LIST, path);
+        }
+      })
+    );
+
+    for (const res of batchResults) {
+      countByUser[res.uid] = res.list.length;
+      entries.push(...res.list);
+    }
+  }
+
+  entries.sort((a, b) => {
+    const tA = a.createdAt ? a.createdAt.toMillis() : 0;
+    const tB = b.createdAt ? b.createdAt.toMillis() : 0;
+    return tB - tA;
+  });
+
+  return { entries, countByUser };
 }
 
 export async function postUserTalkMessage(
