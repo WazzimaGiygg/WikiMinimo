@@ -243,7 +243,7 @@ service cloud.firestore {
         && data.templates is bool
         && data.botVerification is bool
         && (!('themes' in data) || data.themes is bool)
-        && (!('defaultTheme' in data) || (data.defaultTheme is string && data.defaultTheme in ['editorial', 'archival', 'slate', 'dark', 'win1', 'win31', 'win95', 'win98', 'winme', 'win2k']))
+        && (!('defaultTheme' in data) || (data.defaultTheme is string && data.defaultTheme in ['editorial', 'archival', 'slate', 'dark', 'win1', 'win31', 'win95', 'win98', 'winme', 'win2k', 'stardew', 'genshin', 'repo', 'halflife', 'mario']))
         && data.updatedBy is string && isValidId(data.updatedBy)
         && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 80
         && data.updatedAt is timestamp;

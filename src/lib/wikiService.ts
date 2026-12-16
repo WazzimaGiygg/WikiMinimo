@@ -123,6 +123,11 @@ export const WIKI_THEME_IDS: readonly WikiThemeId[] = [
   'win98',
   'winme',
   'win2k',
+  'stardew',
+  'genshin',
+  'repo',
+  'halflife',
+  'mario',
 ] as const;
 
 export function normalizeWikiThemeId(raw: unknown): WikiThemeId {

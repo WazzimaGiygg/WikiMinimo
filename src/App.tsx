@@ -99,6 +99,11 @@ const THEME_META_COLOR: Record<WikiThemeId, string> = {
   win98: '#dce4ef',
   winme: '#ebe7de',
   win2k: '#d4d0c8',
+  stardew: '#f6e7c1',
+  genshin: '#eef2f7',
+  repo: '#0d1014',
+  halflife: '#16171a',
+  mario: '#d7f0ff',
 };
 
 const THEME_CLASSES: readonly string[] = [
@@ -111,6 +116,11 @@ const THEME_CLASSES: readonly string[] = [
   'theme-win98',
   'theme-winme',
   'theme-win2k',
+  'theme-stardew',
+  'theme-genshin',
+  'theme-repo',
+  'theme-halflife',
+  'theme-mario',
 ];
 
 function GoogleIcon() {
@@ -831,7 +841,10 @@ export default function App() {
     } else if (activeTheme !== 'editorial') {
       root.classList.add(`theme-${activeTheme}`);
     }
-    root.style.colorScheme = activeTheme === 'dark' ? 'dark' : 'light';
+    root.style.colorScheme =
+      activeTheme === 'dark' || activeTheme === 'repo' || activeTheme === 'halflife'
+        ? 'dark'
+        : 'light';
 
     let themeColorMeta = document.querySelector<HTMLMetaElement>(
       'meta[name="theme-color"]'

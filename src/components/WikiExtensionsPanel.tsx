@@ -40,6 +40,14 @@ const WINDOWS_THEME_OPTIONS: { id: WikiThemeId; label: string }[] = [
   { id: 'win2k', label: 'Windows 2000' },
 ];
 
+const GAME_THEME_OPTIONS: { id: WikiThemeId; label: string }[] = [
+  { id: 'stardew', label: 'Stardew Valley (Pelican Town)' },
+  { id: 'genshin', label: 'Genshin Impact (Teyvat)' },
+  { id: 'repo', label: 'R.E.P.O. (Semibot Terminal)' },
+  { id: 'halflife', label: 'Half-Life (Black Mesa HEV)' },
+  { id: 'mario', label: 'Super Mario World (Dinosaur Land)' },
+];
+
 const EXTENSION_ITEMS: ExtensionItemMeta[] = [
   {
     key: 'categories',
@@ -360,6 +368,13 @@ export function WikiExtensionsPanel({
             </optgroup>
             <optgroup label="Windows Clássico">
               {WINDOWS_THEME_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Jogos & Universos">
+              {GAME_THEME_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
                   {opt.label}
                 </option>

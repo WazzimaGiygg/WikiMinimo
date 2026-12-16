@@ -145,7 +145,12 @@ export type WikiThemeId =
   | 'win95'
   | 'win98'
   | 'winme'
-  | 'win2k';
+  | 'win2k'
+  | 'stardew'
+  | 'genshin'
+  | 'repo'
+  | 'halflife'
+  | 'mario';
 
 export type WikiExtensionKey =
   | 'categories'

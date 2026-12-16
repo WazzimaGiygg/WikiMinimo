@@ -434,6 +434,221 @@ html.theme-win2k {
   --wiki-diff-del-text: #700a0a;
 }
 
+/* Stardew Valley — Pelican Town warm parchment, cedar wood frames & emerald meadow */
+html.theme-stardew {
+  --wiki-bg: #f6e7c1;
+  --wiki-surface: #fff9e8;
+  --wiki-surface-alt: #edd8a7;
+  --wiki-surface-hover: #e2c78c;
+  --wiki-text: #3b2314;
+  --wiki-text-muted: #634029;
+  --wiki-text-subtle: #7d563b;
+  --wiki-border: #c99e63;
+  --wiki-border-strong: #7c4922;
+  --wiki-accent: #1d7430;
+  --wiki-accent-hover: #258f3d;
+  --wiki-accent-btn: #256d2c;
+  --wiki-accent-btn-hover: #1b5320;
+  --wiki-red-link: #b42b23;
+  --wiki-red-link-hover: #d1382f;
+  --wiki-danger-btn: #b42b23;
+  --wiki-danger-btn-hover: #8a1e18;
+  --wiki-alert-bg: #fce6e0;
+  --wiki-alert-text: #8a1e18;
+  --wiki-alert-border: #b42b2366;
+  --wiki-success-bg: #e3f3de;
+  --wiki-success-text: #1b5320;
+  --wiki-warn-bg: #fcf0c8;
+  --wiki-warn-border: #9a5b1370;
+  --wiki-warn-text: #7a450b;
+  --wiki-overlay: rgba(59, 35, 20, 0.5);
+  --wiki-info-neutral: #ecd7a6;
+  --wiki-info-nature: #dcebc9;
+  --wiki-info-bio: #f2dfb3;
+  --wiki-info-geo: #dbe8e4;
+  --wiki-info-science: #dce7ec;
+  --wiki-info-tech: #e6dcc2;
+  --wiki-info-culture: #efd9df;
+  --wiki-info-sport: #d9ebdc;
+  --wiki-info-institution: #e8dbb9;
+  --wiki-diff-add-bg: #e3f3de;
+  --wiki-diff-add-text: #1b5320;
+  --wiki-diff-del-bg: #fce6e0;
+  --wiki-diff-del-text: #8a1e18;
+}
+
+/* Genshin Impact — Teyvat celestial alabaster, antique gold trim & Anemo/Hydro sapphire */
+html.theme-genshin {
+  --wiki-bg: #eef2f7;
+  --wiki-surface: #fcfbfa;
+  --wiki-surface-alt: #e4eaf2;
+  --wiki-surface-hover: #d5dfec;
+  --wiki-text: #1f2638;
+  --wiki-text-muted: #4a556e;
+  --wiki-text-subtle: #68748f;
+  --wiki-border: #cfc2a4;
+  --wiki-border-strong: #9e8656;
+  --wiki-accent: #256fb8;
+  --wiki-accent-hover: #3584d4;
+  --wiki-accent-btn: #2b4b7e;
+  --wiki-accent-btn-hover: #1e3761;
+  --wiki-red-link: #b8333a;
+  --wiki-red-link-hover: #d4424a;
+  --wiki-danger-btn: #b8333a;
+  --wiki-danger-btn-hover: #8f2228;
+  --wiki-alert-bg: #fbe9ea;
+  --wiki-alert-text: #8f2228;
+  --wiki-alert-border: #b8333a66;
+  --wiki-success-bg: #e2f4ee;
+  --wiki-success-text: #155945;
+  --wiki-warn-bg: #faf1d6;
+  --wiki-warn-border: #9e865680;
+  --wiki-warn-text: #7a5c1d;
+  --wiki-overlay: rgba(31, 38, 56, 0.48);
+  --wiki-info-neutral: #e7e4dc;
+  --wiki-info-nature: #dfefe8;
+  --wiki-info-bio: #efe8d8;
+  --wiki-info-geo: #dce7f5;
+  --wiki-info-science: #dceaf0;
+  --wiki-info-tech: #e2e6ef;
+  --wiki-info-culture: #ebe3f3;
+  --wiki-info-sport: #deefe9;
+  --wiki-info-institution: #eae5d8;
+  --wiki-diff-add-bg: #e2f4ee;
+  --wiki-diff-add-text: #155945;
+  --wiki-diff-del-bg: #fbe9ea;
+  --wiki-diff-del-text: #8f2228;
+}
+
+/* R.E.P.O. — Industrial extraction facility, Semibot CRT phosphor-green & hazard amber */
+html.theme-repo {
+  --wiki-bg: #0d1014;
+  --wiki-surface: #151a20;
+  --wiki-surface-alt: #1b222a;
+  --wiki-surface-hover: #242e38;
+  --wiki-text: #dbe8e0;
+  --wiki-text-muted: #9eb5a8;
+  --wiki-text-subtle: #799184;
+  --wiki-border: #2a3736;
+  --wiki-border-strong: #47605c;
+  --wiki-accent: #4ade80;
+  --wiki-accent-hover: #86efac;
+  --wiki-accent-btn: #15803d;
+  --wiki-accent-btn-hover: #166534;
+  --wiki-red-link: #fb7185;
+  --wiki-red-link-hover: #fda4af;
+  --wiki-danger-btn: #be123c;
+  --wiki-danger-btn-hover: #9f1239;
+  --wiki-alert-bg: #33161e;
+  --wiki-alert-text: #fda4af;
+  --wiki-alert-border: #fb718566;
+  --wiki-success-bg: #132c20;
+  --wiki-success-text: #86efac;
+  --wiki-warn-bg: #2e2410;
+  --wiki-warn-border: #eab30870;
+  --wiki-warn-text: #fde047;
+  --wiki-overlay: rgba(4, 7, 10, 0.78);
+  --wiki-info-neutral: #1e262e;
+  --wiki-info-nature: #172a23;
+  --wiki-info-bio: #26251c;
+  --wiki-info-geo: #192633;
+  --wiki-info-science: #16292e;
+  --wiki-info-tech: #1c242c;
+  --wiki-info-culture: #251f2f;
+  --wiki-info-sport: #172b25;
+  --wiki-info-institution: #212622;
+  --wiki-diff-add-bg: #132c20;
+  --wiki-diff-add-text: #86efac;
+  --wiki-diff-del-bg: #33161e;
+  --wiki-diff-del-text: #fda4af;
+}
+
+/* Half-Life — Black Mesa Research Facility charcoal steel & Lambda HEV orange */
+html.theme-halflife {
+  --wiki-bg: #16171a;
+  --wiki-surface: #1f2126;
+  --wiki-surface-alt: #262930;
+  --wiki-surface-hover: #32363f;
+  --wiki-text: #ede6da;
+  --wiki-text-muted: #b5aba0;
+  --wiki-text-subtle: #8f867c;
+  --wiki-border: #3a3734;
+  --wiki-border-strong: #6b5846;
+  --wiki-accent: #ff8c1a;
+  --wiki-accent-hover: #ffaa4d;
+  --wiki-accent-btn: #c25700;
+  --wiki-accent-btn-hover: #9e4700;
+  --wiki-red-link: #ff6b57;
+  --wiki-red-link-hover: #ff9485;
+  --wiki-danger-btn: #b91c1c;
+  --wiki-danger-btn-hover: #991b1b;
+  --wiki-alert-bg: #381c1a;
+  --wiki-alert-text: #ffb3a7;
+  --wiki-alert-border: #ff6b5766;
+  --wiki-success-bg: #182d20;
+  --wiki-success-text: #8ce0a8;
+  --wiki-warn-bg: #332312;
+  --wiki-warn-border: #ff8c1a77;
+  --wiki-warn-text: #ffba6b;
+  --wiki-overlay: rgba(10, 10, 12, 0.78);
+  --wiki-info-neutral: #27292f;
+  --wiki-info-nature: #1f2b22;
+  --wiki-info-bio: #2e271e;
+  --wiki-info-geo: #202833;
+  --wiki-info-science: #262520;
+  --wiki-info-tech: #2a2723;
+  --wiki-info-culture: #2a222d;
+  --wiki-info-sport: #1e2a24;
+  --wiki-info-institution: #2b2620;
+  --wiki-diff-add-bg: #182d20;
+  --wiki-diff-add-text: #8ce0a8;
+  --wiki-diff-del-bg: #381c1a;
+  --wiki-diff-del-text: #ffb3a7;
+}
+
+/* Super Mario World — Dinosaur Land sky-blue canvas, pipe green & crimson cap */
+html.theme-mario {
+  --wiki-bg: #d7f0ff;
+  --wiki-surface: #ffffff;
+  --wiki-surface-alt: #f4f9ff;
+  --wiki-surface-hover: #e1f1ff;
+  --wiki-text: #162238;
+  --wiki-text-muted: #384e6c;
+  --wiki-text-subtle: #556d8c;
+  --wiki-border: #8ec5eb;
+  --wiki-border-strong: #15803d;
+  --wiki-accent: #1d4ed8;
+  --wiki-accent-hover: #2563eb;
+  --wiki-accent-btn: #d62828;
+  --wiki-accent-btn-hover: #b31e1e;
+  --wiki-red-link: #c81e1e;
+  --wiki-red-link-hover: #e02424;
+  --wiki-danger-btn: #991b1b;
+  --wiki-danger-btn-hover: #7f1d1d;
+  --wiki-alert-bg: #fde8e8;
+  --wiki-alert-text: #991b1b;
+  --wiki-alert-border: #d6282866;
+  --wiki-success-bg: #dcfce7;
+  --wiki-success-text: #14532d;
+  --wiki-warn-bg: #fef3c7;
+  --wiki-warn-border: #d9770670;
+  --wiki-warn-text: #92400e;
+  --wiki-overlay: rgba(22, 34, 56, 0.48);
+  --wiki-info-neutral: #e5f3ff;
+  --wiki-info-nature: #dcfce7;
+  --wiki-info-bio: #fef3c7;
+  --wiki-info-geo: #dbeafe;
+  --wiki-info-science: #e0f2fe;
+  --wiki-info-tech: #e8eef6;
+  --wiki-info-culture: #fce7f3;
+  --wiki-info-sport: #d1fae5;
+  --wiki-info-institution: #fef9c3;
+  --wiki-diff-add-bg: #dcfce7;
+  --wiki-diff-add-text: #14532d;
+  --wiki-diff-del-bg: #fde8e8;
+  --wiki-diff-del-text: #991b1b;
+}
+
 @layer base {
   html {
     background-color: var(--wiki-bg);
@@ -468,6 +683,26 @@ html.theme-win2k {
     border-bottom: 2px solid #0a246a;
   }
 
+  html.theme-stardew header {
+    border-bottom: 3px solid #7c4922;
+  }
+
+  html.theme-genshin header {
+    border-bottom: 2px solid #b59452;
+  }
+
+  html.theme-repo header {
+    border-bottom: 2px solid #4ade80;
+  }
+
+  html.theme-halflife header {
+    border-bottom: 2px solid #ff8c1a;
+  }
+
+  html.theme-mario header {
+    border-bottom: 3px solid #15803d;
+  }
+
   html.theme-win31 button.border,
   html.theme-win95 button.border,
   html.theme-win98 button.border,
@@ -476,6 +711,13 @@ html.theme-win2k {
     box-shadow:
       inset 1px 1px 0 rgba(255, 255, 255, 0.9),
       inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  html.theme-stardew button.border,
+  html.theme-mario button.border {
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.7),
+      inset -1px -2px 0 rgba(0, 0, 0, 0.16);
   }
 
   html.theme-win31 select,

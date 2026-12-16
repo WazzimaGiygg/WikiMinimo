@@ -231,6 +231,7 @@ export interface TranslationMessages {
   themeHeading: string;
   themeGroupEditorial: string;
   themeGroupWindows: string;
+  themeGroupGames: string;
   themeEditorial: string;
   themeArchival: string;
   themeSlate: string;
@@ -241,6 +242,11 @@ export interface TranslationMessages {
   themeWin98: string;
   themeWinMe: string;
   themeWin2000: string;
+  themeStardew: string;
+  themeGenshin: string;
+  themeRepo: string;
+  themeHalflife: string;
+  themeMario: string;
 }
 
 const PT: TranslationMessages = {
@@ -444,6 +450,7 @@ const PT: TranslationMessages = {
   themeHeading: 'Tema visual',
   themeGroupEditorial: 'Editoriais',
   themeGroupWindows: 'Windows Clássico',
+  themeGroupGames: 'Jogos & Universos',
   themeEditorial: 'Branco Editorial',
   themeArchival: 'Papel Arquivístico',
   themeSlate: 'Ardósia Clássica',
@@ -454,6 +461,11 @@ const PT: TranslationMessages = {
   themeWin98: 'Windows 98',
   themeWinMe: 'Windows Me',
   themeWin2000: 'Windows 2000',
+  themeStardew: 'Stardew Valley',
+  themeGenshin: 'Genshin Impact',
+  themeRepo: 'R.E.P.O.',
+  themeHalflife: 'Half-Life',
+  themeMario: 'Super Mario World',
 };
 
 const EN: TranslationMessages = {
@@ -657,6 +669,7 @@ const EN: TranslationMessages = {
   themeHeading: 'Visual theme',
   themeGroupEditorial: 'Editorial',
   themeGroupWindows: 'Classic Windows',
+  themeGroupGames: 'Games & Worlds',
   themeEditorial: 'Editorial White',
   themeArchival: 'Archival Cream',
   themeSlate: 'Classic Slate',
@@ -667,6 +680,11 @@ const EN: TranslationMessages = {
   themeWin98: 'Windows 98',
   themeWinMe: 'Windows Me',
   themeWin2000: 'Windows 2000',
+  themeStardew: 'Stardew Valley',
+  themeGenshin: 'Genshin Impact',
+  themeRepo: 'R.E.P.O.',
+  themeHalflife: 'Half-Life',
+  themeMario: 'Super Mario World',
 };
 
 const ES: TranslationMessages = {
@@ -797,6 +815,7 @@ const ES: TranslationMessages = {
   themeHeading: 'Tema visual',
   themeGroupEditorial: 'Editoriales',
   themeGroupWindows: 'Windows Clásico',
+  themeGroupGames: 'Juegos y Universos',
   themeEditorial: 'Blanco Editorial',
   themeArchival: 'Papel de Archivo',
   themeSlate: 'Pizarra Clásica',
@@ -807,6 +826,11 @@ const ES: TranslationMessages = {
   themeWin98: 'Windows 98',
   themeWinMe: 'Windows Me',
   themeWin2000: 'Windows 2000',
+  themeStardew: 'Stardew Valley',
+  themeGenshin: 'Genshin Impact',
+  themeRepo: 'R.E.P.O.',
+  themeHalflife: 'Half-Life',
+  themeMario: 'Super Mario World',
 };
 
 const FR: TranslationMessages = {
@@ -886,6 +910,7 @@ const FR: TranslationMessages = {
   themeHeading: 'Thème visuel',
   themeGroupEditorial: 'Éditoriaux',
   themeGroupWindows: 'Windows Classique',
+  themeGroupGames: 'Jeux & Univers',
   themeEditorial: 'Blanc Éditorial',
   themeArchival: 'Papier d’Archive',
   themeSlate: 'Ardoise Classique',
@@ -896,6 +921,11 @@ const FR: TranslationMessages = {
   themeWin98: 'Windows 98',
   themeWinMe: 'Windows Me',
   themeWin2000: 'Windows 2000',
+  themeStardew: 'Stardew Valley',
+  themeGenshin: 'Genshin Impact',
+  themeRepo: 'R.E.P.O.',
+  themeHalflife: 'Half-Life',
+  themeMario: 'Super Mario World',
 };
 
 const DE: TranslationMessages = {
@@ -941,6 +971,7 @@ const DE: TranslationMessages = {
   themeHeading: 'Erscheinungsbild',
   themeGroupEditorial: 'Redaktionell',
   themeGroupWindows: 'Windows Klassisch',
+  themeGroupGames: 'Spiele & Welten',
   themeEditorial: 'Editorial Weiß',
   themeArchival: 'Archiv-Creme',
   themeSlate: 'Klassik Schiefer',
@@ -951,6 +982,11 @@ const DE: TranslationMessages = {
   themeWin98: 'Windows 98',
   themeWinMe: 'Windows Me',
   themeWin2000: 'Windows 2000',
+  themeStardew: 'Stardew Valley',
+  themeGenshin: 'Genshin Impact',
+  themeRepo: 'R.E.P.O.',
+  themeHalflife: 'Half-Life',
+  themeMario: 'Super Mario World',
 };
 
 const IT: TranslationMessages = {
@@ -997,6 +1033,7 @@ const IT: TranslationMessages = {
   themeHeading: 'Tema visivo',
   themeGroupEditorial: 'Editoriali',
   themeGroupWindows: 'Windows Classico',
+  themeGroupGames: 'Giochi e Universi',
   themeEditorial: 'Bianco Editoriale',
   themeArchival: 'Carta d’Archivio',
   themeSlate: 'Ardesia Classica',
@@ -1007,6 +1044,11 @@ const IT: TranslationMessages = {
   themeWin98: 'Windows 98',
   themeWinMe: 'Windows Me',
   themeWin2000: 'Windows 2000',
+  themeStardew: 'Stardew Valley',
+  themeGenshin: 'Genshin Impact',
+  themeRepo: 'R.E.P.O.',
+  themeHalflife: 'Half-Life',
+  themeMario: 'Super Mario World',
 };
 
 const DICTIONARIES: Record<string, TranslationMessages> = {
