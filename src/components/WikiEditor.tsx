@@ -7,17 +7,21 @@ import {
   sanitizeRestrictedLinksInText,
 } from '../lib/wikimediaNetwork';
 import {
+  extractCategories,
+  extractHeadingsFromContent,
   addCategoryToContent,
   buildWikiPageSlug,
-  extractCategories,
   removeCategoryFromContent,
   slugifyWikiTitle,
 } from '../lib/wikiParser';
 import {
+  extractTemplateBareName,
+  getLocalizedTemplatePreset,
+  isTemplatePageTitle,
   WIKIPEDIA_TEMPLATE_PRESETS,
   type WikipediaTemplatePreset,
 } from '../lib/wikiTemplates';
-import type { WikiPage } from '../types/wiki';
+import type { WikiPage, WikiUserDirectoryEntry } from '../types/wiki';
 import { WikiRenderer } from './WikiRenderer';
 
 interface WikiEditorProps {
@@ -28,6 +32,7 @@ interface WikiEditorProps {
   msg: TranslationMessages;
   existingPage?: WikiPage | null;
   pagesBySlug: Map<string, WikiPage>;
+  userDirectory?: WikiUserDirectoryEntry[];
   categoriesEnabled?: boolean;
   templatesEnabled?: boolean;
   canCreateMissingPages?: boolean;
@@ -38,9 +43,10 @@ interface WikiEditorProps {
     language: string
   ) => Promise<void>;
   onCancel: () => void;
-  onNavigateSlug: (slug: string) => void;
+  onNavigateSlug: (slug: string, sectionId?: string) => void;
   onCreateMissingPage: (title: string) => void;
   onNavigateCategory?: (categoryName: string) => void;
+  onOpenDiff?: (slug: string, fromVersion: number, toVersion: number) => void;
 }
 
 export function WikiEditor({
@@ -51,6 +57,7 @@ export function WikiEditor({
   msg,
   existingPage,
   pagesBySlug,
+  userDirectory = [],
   categoriesEnabled = true,
   templatesEnabled = true,
   canCreateMissingPages = true,
@@ -59,6 +66,7 @@ export function WikiEditor({
   onNavigateSlug,
   onCreateMissingPage,
   onNavigateCategory,
+  onOpenDiff,
 }: WikiEditorProps) {
   const [title, setTitle] = useState(existingPage?.title ?? initialTitle);
   const [content, setContent] = useState(() => {
@@ -72,13 +80,25 @@ export function WikiEditor({
   const [language, setLanguage] = useState(
     (existingPage?.language ?? activeLang).toUpperCase()
   );
-  const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
+  const [activeTab, setActiveTab] = useState<'write' | 'split' | 'preview'>('write');
   const [showImageForm, setShowImageForm] = useState(false);
   const [showTemplatesPanel, setShowTemplatesPanel] = useState(false);
+  const [showReferencePanel, setShowReferencePanel] = useState(false);
+  const [refTab, setRefTab] = useState<'article' | 'diff' | 'mention'>('article');
+  const [refSearch, setRefSearch] = useState('');
+  const [selectedRefSlug, setSelectedRefSlug] = useState<string>('');
+  const [diffSlug, setDiffSlug] = useState<string>(existingPage?.slug ?? '');
+  const [diffFromVer, setDiffFromVer] = useState<number>(
+    existingPage && existingPage.version > 1 ? existingPage.version - 1 : 0
+  );
+  const [diffToVer, setDiffToVer] = useState<number>(existingPage?.version ?? 1);
+  const [diffLabelInput, setDiffLabelInput] = useState('');
+  const [mentionSearch, setMentionSearch] = useState('');
   const [templateCategory, setTemplateCategory] = useState<
     WikipediaTemplatePreset['category'] | 'local'
   >('notices');
   const [templateSearch, setTemplateSearch] = useState('');
+  const [onlyCurrentLangTemplates, setOnlyCurrentLangTemplates] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [imageCaption, setImageCaption] = useState('');
   const [imageError, setImageError] = useState<string | null>(null);
@@ -88,57 +108,148 @@ export function WikiEditor({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const localTemplatePages = useMemo(() => {
+    const cleanEditorLang = language.toUpperCase();
     const items: WikiPage[] = [];
     for (const page of pagesBySlug.values()) {
-      const lowerTitle = page.title.trim().toLowerCase();
-      if (
-        lowerTitle.startsWith('predefinição:') ||
-        lowerTitle.startsWith('predefinicao:') ||
-        lowerTitle.startsWith('template:')
-      ) {
+      if (isTemplatePageTitle(page.title)) {
         items.push(page);
       }
     }
-    return items.sort((a, b) => a.title.localeCompare(b.title));
-  }, [pagesBySlug]);
+    return items.sort((a, b) => {
+      const aMatch = (a.language ?? 'PT').toUpperCase() === cleanEditorLang ? 0 : 1;
+      const bMatch = (b.language ?? 'PT').toUpperCase() === cleanEditorLang ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return a.title.localeCompare(b.title);
+    });
+  }, [pagesBySlug, language]);
+
+  const localizedPresets = useMemo(() => {
+    return WIKIPEDIA_TEMPLATE_PRESETS.map((preset) => ({
+      preset,
+      localized: getLocalizedTemplatePreset(preset, language),
+    }));
+  }, [language]);
 
   const filteredPresets = useMemo(() => {
     const query = templateSearch.trim().toLowerCase();
     if (query) {
-      return WIKIPEDIA_TEMPLATE_PRESETS.filter((preset) => {
+      return localizedPresets.filter(({ preset, localized }) => {
         return (
           preset.name.toLowerCase().includes(query) ||
-          preset.syntax.toLowerCase().includes(query) ||
+          localized.name.toLowerCase().includes(query) ||
+          localized.syntax.toLowerCase().includes(query) ||
+          localized.description.toLowerCase().includes(query) ||
+          localized.snippet.toLowerCase().includes(query) ||
           preset.descriptionPt.toLowerCase().includes(query) ||
-          preset.descriptionEn.toLowerCase().includes(query) ||
-          preset.snippetPt.toLowerCase().includes(query) ||
-          preset.snippetEn.toLowerCase().includes(query)
+          preset.descriptionEn.toLowerCase().includes(query)
         );
       });
     }
-    return WIKIPEDIA_TEMPLATE_PRESETS.filter(
-      (preset) => preset.category === templateCategory
+    return localizedPresets.filter(
+      ({ preset }) => preset.category === templateCategory
     );
-  }, [templateCategory, templateSearch]);
+  }, [localizedPresets, templateCategory, templateSearch]);
 
   const filteredLocalTemplatePages = useMemo(() => {
+    const cleanEditorLang = language.toUpperCase();
     const query = templateSearch.trim().toLowerCase();
-    if (!query) return localTemplatePages;
-    return localTemplatePages.filter((page) =>
-      page.title.toLowerCase().includes(query)
-    );
-  }, [localTemplatePages, templateSearch]);
+    return localTemplatePages.filter((page) => {
+      if (
+        onlyCurrentLangTemplates &&
+        (page.language ?? 'PT').toUpperCase() !== cleanEditorLang
+      ) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        page.title.toLowerCase().includes(query) ||
+        extractTemplateBareName(page.title).toLowerCase().includes(query)
+      );
+    });
+  }, [localTemplatePages, onlyCurrentLangTemplates, language, templateSearch]);
 
-  const insertRawTemplateBlock = (rawSnippet: string) => {
+  const allPagesSorted = useMemo(() => {
+    const cleanEditorLang = language.toUpperCase();
+    return Array.from(pagesBySlug.values()).sort((a, b) => {
+      const aMatch = (a.language ?? 'PT').toUpperCase() === cleanEditorLang ? 0 : 1;
+      const bMatch = (b.language ?? 'PT').toUpperCase() === cleanEditorLang ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return a.title.localeCompare(b.title);
+    });
+  }, [pagesBySlug, language]);
+
+  const filteredRefPages = useMemo(() => {
+    const q = refSearch.trim().toLowerCase();
+    if (!q) return allPagesSorted;
+    return allPagesSorted.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q)
+    );
+  }, [allPagesSorted, refSearch]);
+
+  const activeRefPage = useMemo(() => {
+    if (selectedRefSlug && pagesBySlug.has(selectedRefSlug)) {
+      return pagesBySlug.get(selectedRefSlug) ?? null;
+    }
+    return filteredRefPages[0] ?? null;
+  }, [selectedRefSlug, pagesBySlug, filteredRefPages]);
+
+  const activeRefHeadings = useMemo(
+    () => (activeRefPage ? extractHeadingsFromContent(activeRefPage.content) : []),
+    [activeRefPage]
+  );
+
+  const currentDraftHeadings = useMemo(
+    () => extractHeadingsFromContent(content),
+    [content]
+  );
+
+  const activeDiffPage = useMemo(() => {
+    if (diffSlug && pagesBySlug.has(diffSlug)) {
+      return pagesBySlug.get(diffSlug) ?? null;
+    }
+    return existingPage ?? allPagesSorted[0] ?? null;
+  }, [diffSlug, pagesBySlug, existingPage, allPagesSorted]);
+
+  const knownUsersList = useMemo(() => {
+    const map = new Map<string, WikiUserDirectoryEntry>();
+    for (const entry of userDirectory) {
+      if (entry.uid && entry.displayName) {
+        map.set(entry.uid, entry);
+      }
+    }
+    for (const p of pagesBySlug.values()) {
+      if (p.authorId && p.authorName && !map.has(p.authorId)) {
+        map.set(p.authorId, { uid: p.authorId, displayName: p.authorName });
+      }
+      if (p.lastEditorId && p.lastEditorName && !map.has(p.lastEditorId)) {
+        map.set(p.lastEditorId, { uid: p.lastEditorId, displayName: p.lastEditorName });
+      }
+    }
+    const items = Array.from(map.values()).sort((a, b) =>
+      a.displayName.localeCompare(b.displayName)
+    );
+    const q = mentionSearch.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (u) =>
+        u.displayName.toLowerCase().includes(q) ||
+        u.uid.toLowerCase().includes(q)
+    );
+  }, [userDirectory, pagesBySlug, mentionSearch]);
+
+  const insertRawTemplateBlock = (rawSnippet: string, inline = false) => {
     const el = textareaRef.current;
     const start = el ? el.selectionStart : content.length;
     const end = el ? el.selectionEnd : content.length;
-    const prefix = start > 0 && !content.slice(0, start).endsWith('\n') ? '\n' : '';
-    const suffix = '\n';
-    const insertion = `${prefix}${rawSnippet}${suffix}`;
+    const insertion = inline
+      ? rawSnippet
+      : `${start > 0 && !content.slice(0, start).endsWith('\n') ? '\n' : ''}${rawSnippet}\n`;
     const updated = content.slice(0, start) + insertion + content.slice(end);
     setContent(updated.slice(0, BLUEPRINT_LIMITS.CONTENT_MAX));
     setShowTemplatesPanel(false);
+    setShowReferencePanel(false);
     setTemplateSearch('');
     requestAnimationFrame(() => {
       if (!el) return;
@@ -274,8 +385,13 @@ export function WikiEditor({
     }
   };
 
+  const isEditorVisible = activeTab === 'write' || activeTab === 'split';
+
   return (
-    <form onSubmit={handleSubmit} className="max-w-4xl space-y-6">
+    <form
+      onSubmit={handleSubmit}
+      className={`${activeTab === 'split' ? 'max-w-[1360px]' : 'max-w-4xl'} space-y-6`}
+    >
       <div className="border-b border-[var(--wiki-border-strong)] pb-2 flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="font-serif text-[1.9rem] font-normal text-[var(--wiki-text)]">
           {mode === 'create'
@@ -362,6 +478,17 @@ export function WikiEditor({
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('split')}
+              className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'split'
+                  ? 'bg-[var(--wiki-surface)] text-[var(--wiki-text)] border border-[var(--wiki-border-strong)]'
+                  : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+              }`}
+            >
+              {msg.sideBySideTab}
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('preview')}
               className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'preview'
@@ -373,7 +500,7 @@ export function WikiEditor({
             </button>
           </div>
 
-          {activeTab === 'write' && (
+          {isEditorVisible && (
             <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
@@ -408,6 +535,7 @@ export function WikiEditor({
                 onClick={() => {
                   setImageError(null);
                   setShowTemplatesPanel(false);
+                  setShowReferencePanel(false);
                   setShowImageForm((prev) => !prev);
                 }}
                 className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
@@ -418,11 +546,27 @@ export function WikiEditor({
               >
                 {msg.imageBtn}
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowImageForm(false);
+                  setShowTemplatesPanel(false);
+                  setShowReferencePanel((prev) => !prev);
+                }}
+                className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                  showReferencePanel
+                    ? 'bg-[var(--wiki-surface-hover)] font-semibold text-[var(--wiki-text)]'
+                    : 'text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-hover)]'
+                }`}
+              >
+                {msg.mentionBtn}
+              </button>
               {templatesEnabled && (
                 <button
                   type="button"
                   onClick={() => {
                     setShowImageForm(false);
+                    setShowReferencePanel(false);
                     setShowTemplatesPanel((prev) => !prev);
                   }}
                   className={`px-2.5 py-1 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
@@ -452,12 +596,370 @@ export function WikiEditor({
           )}
         </div>
 
-        {activeTab === 'write' && templatesEnabled && showTemplatesPanel && (
+        {isEditorVisible && showReferencePanel && (
+          <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3.5 py-3 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setRefTab('article')}
+                  className={`px-2.5 py-1 text-xs cursor-pointer ${
+                    refTab === 'article'
+                      ? 'bg-[var(--wiki-surface)] border border-[var(--wiki-border-strong)] font-medium text-[var(--wiki-text)]'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  Artigo / Seção
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRefTab('diff')}
+                  className={`px-2.5 py-1 text-xs cursor-pointer ${
+                    refTab === 'diff'
+                      ? 'bg-[var(--wiki-surface)] border border-[var(--wiki-border-strong)] font-medium text-[var(--wiki-text)]'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  Diff de revisão
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRefTab('mention')}
+                  className={`px-2.5 py-1 text-xs cursor-pointer ${
+                    refTab === 'mention'
+                      ? 'bg-[var(--wiki-surface)] border border-[var(--wiki-border-strong)] font-medium text-[var(--wiki-text)]'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  Citar usuário (@)
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReferencePanel(false)}
+                className="px-2.5 py-1 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+              >
+                {msg.close}
+              </button>
+            </div>
+
+            {refTab === 'article' && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <input
+                      type="search"
+                      value={refSearch}
+                      onChange={(e) => setRefSearch(e.target.value)}
+                      placeholder="Buscar artigo para referenciar..."
+                      className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                    />
+                    <div className="max-h-40 overflow-y-auto border border-[var(--wiki-border)] bg-[var(--wiki-surface)] divide-y divide-[var(--wiki-border)]">
+                      {filteredRefPages.length === 0 ? (
+                        <p className="p-2 text-xs text-[var(--wiki-text-muted)]">
+                          Nenhum artigo encontrado.
+                        </p>
+                      ) : (
+                        filteredRefPages.slice(0, 40).map((p) => (
+                          <button
+                            key={p.slug}
+                            type="button"
+                            onClick={() => setSelectedRefSlug(p.slug)}
+                            className={`w-full text-left px-2.5 py-1.5 text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                              activeRefPage?.slug === p.slug
+                                ? 'bg-[var(--wiki-surface-hover)] font-semibold text-[var(--wiki-text)]'
+                                : 'text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
+                            }`}
+                          >
+                            <span className="truncate">{p.title}</span>
+                            <span className="font-mono text-[10px] text-[var(--wiki-text-muted)] shrink-0">
+                              {(p.language ?? 'PT').toUpperCase()}
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-2.5">
+                    {activeRefPage ? (
+                      <>
+                        <div className="text-xs font-semibold text-[var(--wiki-text)] truncate">
+                          {activeRefPage.title}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              insertRawTemplateBlock(`[[${activeRefPage.title}]]`, true)
+                            }
+                            className="px-2 py-1 text-[11px] font-mono border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-accent)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                          >
+                            {`[[${activeRefPage.title}]]`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              insertRawTemplateBlock(
+                                `{{Ref-artigo|artigo=${activeRefPage.title}}}`,
+                                false
+                              )
+                            }
+                            className="px-2 py-1 text-[11px] font-mono border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-accent)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                          >
+                            {`{{Ref-artigo|artigo=${activeRefPage.title}}}`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              insertRawTemplateBlock(
+                                `{{Ver também|${activeRefPage.title}}}`,
+                                false
+                              )
+                            }
+                            className="px-2 py-1 text-[11px] font-mono border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-accent)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                          >
+                            {`{{Ver também|...}}`}
+                          </button>
+                        </div>
+
+                        {activeRefHeadings.length > 0 && (
+                          <div className="pt-1 border-t border-[var(--wiki-border)] space-y-1">
+                            <p className="text-[11px] text-[var(--wiki-text-muted)]">
+                              Seções de {activeRefPage.title}:
+                            </p>
+                            <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                              {activeRefHeadings.map((sec) => (
+                                <button
+                                  key={sec.id}
+                                  type="button"
+                                  onClick={() =>
+                                    insertRawTemplateBlock(
+                                      `[[${activeRefPage.title}#${sec.text}|${activeRefPage.title} — ${sec.text}]]`,
+                                      true
+                                    )
+                                  }
+                                  className="px-2 py-0.5 text-[11px] border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-accent)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                                >
+                                  #{sec.text}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-xs text-[var(--wiki-text-muted)]">
+                        Selecione um artigo à esquerda.
+                      </p>
+                    )}
+
+                    {currentDraftHeadings.length > 0 && (
+                      <div className="pt-1 border-t border-[var(--wiki-border)] space-y-1">
+                        <p className="text-[11px] text-[var(--wiki-text-muted)]">
+                          Âncora nesta mesma página:
+                        </p>
+                        <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto">
+                          {currentDraftHeadings.map((sec) => (
+                            <button
+                              key={`self-${sec.id}`}
+                              type="button"
+                              onClick={() =>
+                                insertRawTemplateBlock(`[[#${sec.text}|${sec.text}]]`, true)
+                              }
+                              className="px-2 py-0.5 text-[11px] font-mono border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                            >
+                              [[#{sec.text}]]
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {refTab === 'diff' && (
+              <div className="space-y-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] text-[var(--wiki-text-muted)] mb-1">
+                      Artigo do diff
+                    </label>
+                    <select
+                      value={activeDiffPage?.slug ?? ''}
+                      onChange={(e) => {
+                        const target = pagesBySlug.get(e.target.value);
+                        setDiffSlug(e.target.value);
+                        if (target) {
+                          setDiffToVer(target.version);
+                          setDiffFromVer(target.version > 1 ? target.version - 1 : 0);
+                        }
+                      }}
+                      className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                    >
+                      {allPagesSorted.map((p) => (
+                        <option key={p.slug} value={p.slug}>
+                          {p.title} (v{p.version} · {(p.language ?? 'PT').toUpperCase()})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[var(--wiki-text-muted)] mb-1">
+                      De revisão
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={Math.max(0, (activeDiffPage?.version ?? 1) - 1)}
+                      value={diffFromVer}
+                      onChange={(e) => setDiffFromVer(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs font-mono text-[var(--wiki-text)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[var(--wiki-text-muted)] mb-1">
+                      Para revisão
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={activeDiffPage?.version ?? 999}
+                      value={diffToVer}
+                      onChange={(e) => setDiffToVer(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs font-mono text-[var(--wiki-text)]"
+                    />
+                  </div>
+                </div>
+
+                {activeDiffPage && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={diffLabelInput}
+                      onChange={(e) => setDiffLabelInput(e.target.value)}
+                      placeholder={`Texto opcional (padrão: ${activeDiffPage.title} v${diffFromVer} → v${diffToVer})`}
+                      className="flex-1 min-w-[200px] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs text-[var(--wiki-text)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const from = Math.min(diffFromVer, diffToVer);
+                        const to = Math.max(1, Math.max(diffFromVer, diffToVer));
+                        const textLabel =
+                          diffLabelInput.trim() ||
+                          `${activeDiffPage.title} (v${from} → v${to})`;
+                        insertRawTemplateBlock(
+                          `[[Especial:Diff/${activeDiffPage.slug}/${from}/${to}|${textLabel}]]`,
+                          true
+                        );
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] cursor-pointer"
+                    >
+                      Inserir [[Especial:Diff/...]]
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const from = Math.min(diffFromVer, diffToVer);
+                        const to = Math.max(1, Math.max(diffFromVer, diffToVer));
+                        const textLabel =
+                          diffLabelInput.trim() ||
+                          `Comparar revisão v${from} → v${to}`;
+                        insertRawTemplateBlock(
+                          `{{Diff|página=${activeDiffPage.slug}|de=${from}|para=${to}|texto=${textLabel}}}`,
+                          false
+                        );
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-mono border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-accent)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                    >
+                      {`{{Diff|...}}`}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {refTab === 'mention' && (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <input
+                    type="search"
+                    value={mentionSearch}
+                    onChange={(e) => setMentionSearch(e.target.value)}
+                    placeholder="Buscar colaborador para citar e notificar..."
+                    className="w-full sm:w-72 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                  />
+                  <span className="text-[11px] text-[var(--wiki-text-muted)]">
+                    Ao salvar, os usuários citados recebem notificação automática em sua página de discussão.
+                  </span>
+                </div>
+
+                {knownUsersList.length === 0 ? (
+                  <p className="text-xs text-[var(--wiki-text-muted)]">
+                    Nenhum usuário encontrado no diretório ainda. Você também pode digitar @"Nome" ou {`{{Ping|Nome}}`}.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
+                    {knownUsersList.map((u) => (
+                      <div
+                        key={u.uid}
+                        className="flex items-center justify-between gap-2 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-2.5 py-1.5 text-xs"
+                      >
+                        <span className="font-medium text-[var(--wiki-text)] truncate">
+                          {u.displayName}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              insertRawTemplateBlock(
+                                u.displayName.includes(' ')
+                                  ? `@"${u.displayName}"`
+                                  : `@${u.displayName}`,
+                                true
+                              )
+                            }
+                            className="px-1.5 py-0.5 text-[11px] font-mono border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-accent)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                          >
+                            @
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              insertRawTemplateBlock(`{{Ping|${u.displayName}}}`, true)
+                            }
+                            className="px-1.5 py-0.5 text-[11px] font-mono border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-accent)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                          >
+                            {`{{Ping}}`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              insertRawTemplateBlock(`[[Usuário:${u.displayName}]]`, true)
+                            }
+                            className="px-1.5 py-0.5 text-[11px] font-mono border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                          >
+                            [[Usuário:]]
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {isEditorVisible && templatesEnabled && showTemplatesPanel && (
           <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3.5 py-3 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-[var(--wiki-text)]">
-                  {msg.templatesPanelTitle}
+                  {msg.templatesPanelTitle} · <span className="font-mono">{language}</span>
                 </p>
                 <p className="text-[11px] text-[var(--wiki-text-muted)]">
                   {msg.templatesInsertHint}
@@ -525,34 +1027,51 @@ export function WikiEditor({
             </div>
 
             {templateCategory === 'local' && !templateSearch.trim() ? (
-              filteredLocalTemplatePages.length === 0 ? (
-                <p className="text-xs text-[var(--wiki-text-muted)] py-1">
-                  {msg.templatesEmptyLocal}
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
-                  {filteredLocalTemplatePages.map((tplPage) => {
-                    const bareName = tplPage.title
-                      .replace(/^(?:predefinição|predefinicao|template)\s*:\s*/i, '')
-                      .trim();
-                    return (
-                      <button
-                        key={tplPage.id}
-                        type="button"
-                        onClick={() => insertRawTemplateBlock(`{{${bareName}}}`)}
-                        className="text-left border border-[var(--wiki-border)] bg-[var(--wiki-surface)] hover:border-[var(--wiki-accent)] p-2.5 transition-colors cursor-pointer"
-                      >
-                        <div className="font-mono text-xs font-semibold text-[var(--wiki-accent)]">
-                          {`{{${bareName}}}`}
-                        </div>
-                        <div className="text-[11px] text-[var(--wiki-text-muted)] mt-0.5 truncate">
-                          {tplPage.title}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )
+              <div className="space-y-2">
+                <label className="inline-flex items-center gap-2 text-xs text-[var(--wiki-text-muted)] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={onlyCurrentLangTemplates}
+                    onChange={(e) => setOnlyCurrentLangTemplates(e.target.checked)}
+                    className="accent-[var(--wiki-accent)] cursor-pointer"
+                  />
+                  <span>
+                    {msg.filteringByLanguage}: <strong className="font-mono text-[var(--wiki-text)]">{language}</strong>
+                  </span>
+                </label>
+
+                {filteredLocalTemplatePages.length === 0 ? (
+                  <p className="text-xs text-[var(--wiki-text-muted)] py-1">
+                    {msg.templatesEmptyLocal}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+                    {filteredLocalTemplatePages.map((tplPage) => {
+                      const bareName = extractTemplateBareName(tplPage.title);
+                      return (
+                        <button
+                          key={tplPage.id}
+                          type="button"
+                          onClick={() => insertRawTemplateBlock(`{{${bareName}}}`)}
+                          className="text-left border border-[var(--wiki-border)] bg-[var(--wiki-surface)] hover:border-[var(--wiki-accent)] p-2.5 transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-mono text-xs font-semibold text-[var(--wiki-accent)]">
+                              {`{{${bareName}}}`}
+                            </span>
+                            <span className="font-mono text-[10px] text-[var(--wiki-text-muted)] shrink-0">
+                              {(tplPage.language ?? 'PT').toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[var(--wiki-text-muted)] mt-0.5 truncate">
+                            {tplPage.title}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             ) : filteredPresets.length === 0 && filteredLocalTemplatePages.length === 0 ? (
               <p className="text-xs text-[var(--wiki-text-muted)] py-1">
                 {language.toUpperCase() === 'EN'
@@ -561,38 +1080,29 @@ export function WikiEditor({
               </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
-                {filteredPresets.map((preset) => {
-                  const isEn = language.toUpperCase() === 'EN';
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() =>
-                        insertRawTemplateBlock(
-                          isEn ? preset.snippetEn : preset.snippetPt
-                        )
-                      }
-                      className="text-left border border-[var(--wiki-border)] bg-[var(--wiki-surface)] hover:border-[var(--wiki-accent)] p-2.5 transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-[var(--wiki-accent)]">
-                          {preset.name}
-                        </span>
-                        <span className="font-mono text-[10px] text-[var(--wiki-text-muted)] truncate">
-                          {preset.syntax}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[var(--wiki-text-muted)] mt-1 leading-snug">
-                        {isEn ? preset.descriptionEn : preset.descriptionPt}
-                      </p>
-                    </button>
-                  );
-                })}
+                {filteredPresets.map(({ preset, localized }) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => insertRawTemplateBlock(localized.snippet)}
+                    className="text-left border border-[var(--wiki-border)] bg-[var(--wiki-surface)] hover:border-[var(--wiki-accent)] p-2.5 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-[var(--wiki-accent)]">
+                        {localized.name}
+                      </span>
+                      <span className="font-mono text-[10px] text-[var(--wiki-text-muted)] truncate">
+                        {localized.syntax}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--wiki-text-muted)] mt-1 leading-snug">
+                      {localized.description}
+                    </p>
+                  </button>
+                ))}
                 {templateSearch.trim() &&
                   filteredLocalTemplatePages.map((tplPage) => {
-                    const bareName = tplPage.title
-                      .replace(/^(?:predefinição|predefinicao|template)\s*:\s*/i, '')
-                      .trim();
+                    const bareName = extractTemplateBareName(tplPage.title);
                     return (
                       <button
                         key={tplPage.id}
@@ -600,8 +1110,13 @@ export function WikiEditor({
                         onClick={() => insertRawTemplateBlock(`{{${bareName}}}`)}
                         className="text-left border border-[var(--wiki-border)] bg-[var(--wiki-surface)] hover:border-[var(--wiki-accent)] p-2.5 transition-colors cursor-pointer"
                       >
-                        <div className="font-mono text-xs font-semibold text-[var(--wiki-accent)]">
-                          {`{{${bareName}}}`}
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-mono text-xs font-semibold text-[var(--wiki-accent)]">
+                            {`{{${bareName}}}`}
+                          </span>
+                          <span className="font-mono text-[10px] text-[var(--wiki-text-muted)] shrink-0">
+                            {(tplPage.language ?? 'PT').toUpperCase()}
+                          </span>
                         </div>
                         <div className="text-[11px] text-[var(--wiki-text-muted)] mt-0.5 truncate">
                           {tplPage.title}
@@ -614,7 +1129,7 @@ export function WikiEditor({
           </div>
         )}
 
-        {activeTab === 'write' && showImageForm && (
+        {isEditorVisible && showImageForm && (
           <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-3 space-y-2">
             {imageError && (
               <p className="text-xs text-[var(--wiki-red-link)]">{imageError}</p>
@@ -667,6 +1182,52 @@ export function WikiEditor({
             placeholder={msg.editorPlaceholder}
             className="w-full bg-[var(--wiki-surface)] p-4 font-mono text-sm leading-relaxed text-[var(--wiki-text)] focus:outline-none resize-y min-h-[340px]"
           />
+        ) : activeTab === 'split' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--wiki-border-strong)]">
+            <div className="flex flex-col">
+              <div className="px-3 py-1.5 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] text-[11px] font-mono text-[var(--wiki-text-muted)]">
+                {msg.codeOnlyMode}
+              </div>
+              <textarea
+                ref={textareaRef}
+                value={content}
+                maxLength={BLUEPRINT_LIMITS.CONTENT_MAX}
+                onChange={(e) => setContent(e.target.value)}
+                rows={18}
+                placeholder={msg.editorPlaceholder}
+                className="w-full flex-1 bg-[var(--wiki-surface)] p-4 font-mono text-sm leading-relaxed text-[var(--wiki-text)] focus:outline-none resize-y min-h-[420px]"
+              />
+            </div>
+            <div className="flex flex-col">
+              <div className="px-3 py-1.5 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] text-[11px] font-mono text-[var(--wiki-text-muted)]">
+                {msg.formattedOnlyMode}
+              </div>
+              <div className="p-5 min-h-[420px] max-h-[640px] overflow-y-auto bg-[var(--wiki-surface)]">
+                {content.trim() ? (
+                  <WikiRenderer
+                    content={content}
+                    pagesBySlug={pagesBySlug}
+                    currentLang={language}
+                    currentPageSlug={existingPage?.slug}
+                    pageTitle={title}
+                    totalArticlesCount={pagesBySlug.size}
+                    categoriesEnabled={categoriesEnabled}
+                    templatesEnabled={templatesEnabled}
+                    canCreateMissingPages={canCreateMissingPages}
+                    onNavigateSlug={onNavigateSlug}
+                    onCreateMissingPage={onCreateMissingPage}
+                    onNavigateCategory={onNavigateCategory}
+                    onOpenDiff={onOpenDiff}
+                    categoriesLabel={msg.categoriesLabel}
+                  />
+                ) : (
+                  <p className="text-sm text-[var(--wiki-text-muted)] italic">
+                    {msg.nothingToPreview}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
         ) : (
           <div className="p-6 min-h-[340px]">
             {content.trim() ? (
@@ -674,6 +1235,7 @@ export function WikiEditor({
                 content={content}
                 pagesBySlug={pagesBySlug}
                 currentLang={language}
+                currentPageSlug={existingPage?.slug}
                 pageTitle={title}
                 totalArticlesCount={pagesBySlug.size}
                 categoriesEnabled={categoriesEnabled}
@@ -682,6 +1244,7 @@ export function WikiEditor({
                 onNavigateSlug={onNavigateSlug}
                 onCreateMissingPage={onCreateMissingPage}
                 onNavigateCategory={onNavigateCategory}
+                onOpenDiff={onOpenDiff}
                 categoriesLabel={msg.categoriesLabel}
               />
             ) : (

@@ -38,8 +38,9 @@ interface WikiAdminUserTalksProps {
   canCreateMissingPages: boolean;
   isBlocked?: boolean;
   initialSelectedUid?: string | null;
-  onNavigateSlug: (slug: string) => void;
+  onNavigateSlug: (slug: string, sectionId?: string) => void;
   onCreateMissingPage: (title: string) => void;
+  onOpenDiff?: (slug: string, fromVersion: number, toVersion: number) => void;
   onNotify: (msg: string) => void;
   onError: (msg: string) => void;
 }
@@ -87,6 +88,7 @@ export function WikiAdminUserTalks({
   initialSelectedUid = null,
   onNavigateSlug,
   onCreateMissingPage,
+  onOpenDiff,
   onNotify,
   onError,
 }: WikiAdminUserTalksProps) {
@@ -321,9 +323,23 @@ export function WikiAdminUserTalks({
       } else {
         const { sanitized: safeTopic } = sanitizeRestrictedLinksInText(topicDraft);
         const { sanitized: safeBody } = sanitizeRestrictedLinksInText(bodyDraft);
-        await postUserTalkMessage(user, selectedUser.uid, safeTopic, safeBody);
+        let citedNames: string[] = [];
+        await postUserTalkMessage(user, selectedUser.uid, safeTopic, safeBody, {
+          userDirectory: directoryUsers.map((u) => ({
+            uid: u.uid,
+            displayName: u.displayName,
+            role: u.role,
+          })),
+          onUsersCited: (names) => {
+            citedNames = names;
+          },
+        });
+        const citeNote =
+          citedNames.length > 0
+            ? ` Usuários notificados via citação: ${citedNames.join(', ')}.`
+            : '';
         onNotify(
-          `Mensagem publicada na página de discussão de ${selectedUser.displayName}.`
+          `Mensagem publicada na página de discussão de ${selectedUser.displayName}.${citeNote}`
         );
       }
       setTopicDraft('');
@@ -570,6 +586,7 @@ export function WikiAdminUserTalks({
                       canCreateMissingPages={canCreateMissingPages}
                       onNavigateSlug={onNavigateSlug}
                       onCreateMissingPage={onCreateMissingPage}
+                      onOpenDiff={onOpenDiff}
                     />
                   </article>
                 );
@@ -755,6 +772,7 @@ export function WikiAdminUserTalks({
                             canCreateMissingPages={canCreateMissingPages}
                             onNavigateSlug={onNavigateSlug}
                             onCreateMissingPage={onCreateMissingPage}
+                            onOpenDiff={onOpenDiff}
                           />
                         </article>
                       );

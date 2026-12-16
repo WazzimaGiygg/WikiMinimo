@@ -161,6 +161,27 @@ export type ResolvedTemplateModel =
       kind: 'ipa';
       transcription: string;
       label?: string;
+    }
+  | {
+      kind: 'diff-ref';
+      pageTarget: string;
+      fromVersion: number;
+      toVersion: number;
+      label: string;
+      note?: string;
+    }
+  | {
+      kind: 'article-ref';
+      target: string;
+      section?: string;
+      label?: string;
+      excerpt?: string;
+      note?: string;
+    }
+  | {
+      kind: 'user-mention';
+      users: string[];
+      prefix?: string;
     };
 
 export interface WikipediaTemplatePreset {
@@ -183,6 +204,36 @@ export interface WikipediaTemplatePreset {
 
 export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
   // --- Caixas / Infocaixas / Formatação ---
+  {
+    id: 'diff-referencia',
+    category: 'citations',
+    name: '{{Diff}}',
+    syntax: '{{Diff|página=...|de=1|para=2|texto=...}}',
+    descriptionPt: 'Cria uma referência clicável direta para a comparação (diff) entre duas revisões de um artigo.',
+    descriptionEn: 'Creates a clickable reference to a revision diff comparison between two versions of an article.',
+    snippetPt: `{{Diff|página=Página principal|de=1|para=2|texto=Comparar revisão v1 → v2}}`,
+    snippetEn: `{{Diff|page=Main Page|from=1|to=2|text=Compare revision v1 → v2}}`,
+  },
+  {
+    id: 'ref-artigo',
+    category: 'citations',
+    name: '{{Ref-artigo}}',
+    syntax: '{{Ref-artigo|artigo=...|seção=...|trecho=...}}',
+    descriptionPt: 'Referência enciclopédica para outro artigo (ou seção específica), gerando vínculo bidirecional.',
+    descriptionEn: 'Cross-article encyclopedic reference linking directly to a target article and optional section.',
+    snippetPt: `{{Ref-artigo|artigo=Nome do artigo|seção=História|trecho=Veja o detalhamento contextualizado nesta seção.}}`,
+    snippetEn: `{{Article ref|article=Target article|section=History|excerpt=See the detailed historical context in this section.}}`,
+  },
+  {
+    id: 'ping-usuario',
+    category: 'notices',
+    name: '{{Ping}}',
+    syntax: '{{Ping|Nome do Usuário}}',
+    descriptionPt: 'Cita um ou mais usuários no artigo ou discussão e envia notificação automática à página de discussão.',
+    descriptionEn: 'Cites one or more contributors and automatically notifies their user talk page.',
+    snippetPt: `{{Ping|Nome do Colaborador}}`,
+    snippetEn: `{{Ping|Contributor Name}}`,
+  },
   {
     id: 'info',
     category: 'infoboxes',
@@ -9240,6 +9291,50 @@ export const WIKIPEDIA_TEMPLATE_PRESETS: WikipediaTemplatePreset[] = [
   },
 ];
 
+export const TEMPLATE_NAMESPACE_PREFIXES = [
+  'Predefinição',
+  'Predefinicao',
+  'Template',
+  'Plantilla',
+  'Modèle',
+  'Modele',
+  'Vorlage',
+  'Modello',
+] as const;
+
+export function getTemplateNamespaceForLang(lang = 'PT'): string {
+  switch (lang.toUpperCase()) {
+    case 'EN':
+      return 'Template';
+    case 'ES':
+      return 'Plantilla';
+    case 'FR':
+      return 'Modèle';
+    case 'DE':
+      return 'Vorlage';
+    case 'IT':
+      return 'Template';
+    default:
+      return 'Predefinição';
+  }
+}
+
+export function isTemplatePageTitle(title: string): boolean {
+  return /^(?:predefinição|predefinicao|template|plantilla|modèle|modele|vorlage|modello)\s*:\s*/i.test(
+    title.trim()
+  );
+}
+
+export function extractTemplateBareName(title: string): string {
+  return title
+    .trim()
+    .replace(
+      /^(?:predefinição|predefinicao|template|plantilla|modèle|modele|vorlage|modello)\s*:\s*/i,
+      ''
+    )
+    .trim();
+}
+
 export function normalizeTemplateKey(raw: string): string {
   return raw
     .normalize('NFD')
@@ -9248,6 +9343,348 @@ export function normalizeTemplateKey(raw: string): string {
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function normalizeTemplateSlug(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9_\-\s]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+const MULTILINGUAL_TEMPLATE_ALIASES: Record<string, string[]> = {
+  esboco: ['stub', 'esbozo', 'ebauche', 'luckenhaft', 'abbozzo'],
+  'carece de fontes': ['citation needed', 'unreferenced', 'cita requerida', 'sin referencias', 'references necessaires', 'belege fehlen', 'senza fonti'],
+  'em construcao': ['under construction', 'en construccion', 'en travaux', 'in arbeit', 'in corso'],
+  desambiguacao: ['disambiguation', 'desambiguacion', 'homonymie', 'begriffsklarung', 'disambigua'],
+  'artigo principal': ['main', 'articulo principal', 'article detaille', 'hauptartikel', 'voce principale'],
+  'ver tambem': ['see also', 'vease tambien', 'voir aussi', 'siehe auch', 'vedi anche'],
+  'mais detalhes': ['further', 'mas detalles', 'pour plus de details', 'weiterfuhrend', 'approfondimento'],
+  distinguir: ['distinguish', 'no confundir', 'ne pas confondre', 'nicht verwechseln', 'non confondere'],
+  redireciona: ['redirect', 'redirige aqui', 'redirection', 'weiterleitung', 'rinvia'],
+  citar: ['cite', 'cita', 'ouvrage', 'zitat', 'cita web'],
+  'citar web': ['cite web', 'cita web', 'lien web', 'internetquelle', 'cita pagina web'],
+  'citar livro': ['cite book', 'cita libro', 'ouvrage', 'literatur', 'cita libro'],
+  referencias: ['references', 'reflist', 'referencias', 'notes et references', 'einzelnachweise', 'note'],
+  navbox: ['navegacao', 'caja de navegacion', 'palette', 'navigationsleiste'],
+  info: ['infobox', 'ficha', 'infobox', 'infokasten', 'sinottico'],
+  'info/biografia': ['infobox person', 'ficha de persona', 'infobox biographie', 'infobox person', 'bio'],
+  portal: ['portais', 'portal', 'portail', 'portal', 'portale'],
+  glossario: ['glossary', 'glosario', 'glossaire', 'glossar', 'glossario'],
+  cronologia: ['timeline', 'cronologia', 'chronologie', 'zeitleiste', 'cronologia'],
+  'ref-artigo': ['article ref', 'ref articulo', 'ref article', 'artikelverweis', 'rif articolo'],
+  diff: ['diff', 'diff', 'diff', 'diff', 'diff'],
+  ping: ['ping', 'ping', 'notification', 'ping', 'ping'],
+};
+
+const LANG_PRESET_UI: Record<
+  'PT' | 'EN' | 'ES' | 'FR' | 'DE' | 'IT',
+  {
+    namePrefixes: { info: string; cite: string };
+    descReplacements: Array<[RegExp, string]>;
+    snippetReplacements: Array<[RegExp, string]>;
+  }
+> = {
+  PT: {
+    namePrefixes: { info: 'Info', cite: 'Citar' },
+    descReplacements: [],
+    snippetReplacements: [],
+  },
+  EN: {
+    namePrefixes: { info: 'Infobox', cite: 'Cite' },
+    descReplacements: [],
+    snippetReplacements: [],
+  },
+  ES: {
+    namePrefixes: { info: 'Ficha', cite: 'Cita' },
+    descReplacements: [
+      [/Infobox/gi, 'Ficha técnica'],
+      [/Article title/gi, 'Título del artículo'],
+      [/Creates a clickable reference to a revision diff comparison between two versions of an article\./i, 'Crea una referencia interactiva a la comparación (diff) entre dos revisiones de un artículo.'],
+      [/Cross-article encyclopedic reference linking directly to a target article and optional section\./i, 'Referencia enciclopédica hacia otro artículo (y sección opcional), generando enlace bidireccional.'],
+      [/Cites one or more contributors and automatically notifies their user talk page\./i, 'Cita a uno o más usuarios y notifica automáticamente su página de discusión.'],
+    ],
+    snippetReplacements: [
+      [/\{\{Diff\|/gi, '{{Diff|'],
+      [/\|page=/g, '|artículo='],
+      [/\|from=/g, '|desde='],
+      [/\|to=/g, '|hasta='],
+      [/\|text=/g, '|texto='],
+      [/\{\{Article ref\|/gi, '{{Ref artículo|'],
+      [/\|article=/g, '|artículo='],
+      [/\|section=/g, '|sección='],
+      [/\|excerpt=/g, '|extracto='],
+      [/\{\{Infobox/gi, '{{Ficha'],
+      [/\{\{Stub/gi, '{{Esbozo'],
+      [/\{\{Citation needed/gi, '{{Cita requerida'],
+      [/\{\{Under construction/gi, '{{En construcción'],
+      [/\{\{Main\|/gi, '{{Artículo principal|'],
+      [/\{\{See also\|/gi, '{{Véase también|'],
+      [/\{\{Cite web/gi, '{{Cita web'],
+      [/\{\{Reflist/gi, '{{Listaref'],
+      [/\|title\s*=/g, '|título='],
+      [/\|subtitle\s*=/g, '|subtítulo='],
+      [/\|image\s*=/g, '|imagen='],
+      [/\|caption\s*=/g, '|pie='],
+      [/\|author\s*=/g, '|autor='],
+      [/\|date\s*=/g, '|fecha='],
+      [/\|publisher\s*=/g, '|editorial='],
+    ],
+  },
+  FR: {
+    namePrefixes: { info: 'Infobox', cite: 'Lien' },
+    descReplacements: [
+      [/Infobox/gi, 'Infobox (FR)'],
+      [/Creates a clickable reference to a revision diff comparison between two versions of an article\./i, 'Crée un lien interactif vers la comparaison (diff) entre deux révisions d’un article.'],
+      [/Cross-article encyclopedic reference linking directly to a target article and optional section\./i, 'Référence encyclopédique vers un autre article (et section facultative).'],
+      [/Cites one or more contributors and automatically notifies their user talk page\./i, 'Mentionne un contributeur et envoie automatiquement une notification sur sa page de discussion.'],
+    ],
+    snippetReplacements: [
+      [/\|page=/g, '|article='],
+      [/\|from=/g, '|de='],
+      [/\|to=/g, '|a='],
+      [/\|text=/g, '|texte='],
+      [/\{\{Article ref\|/gi, '{{Réf article|'],
+      [/\|article=/g, '|article='],
+      [/\|section=/g, '|section='],
+      [/\|excerpt=/g, '|extrait='],
+      [/\{\{Stub/gi, '{{Ébauche'],
+      [/\{\{Citation needed/gi, '{{Référence nécessaire'],
+      [/\{\{Under construction/gi, '{{En travaux'],
+      [/\{\{Main\|/gi, '{{Article détaillé|'],
+      [/\{\{See also\|/gi, '{{Voir aussi|'],
+      [/\{\{Cite web/gi, '{{Lien web'],
+      [/\{\{Reflist/gi, '{{Références'],
+      [/\|title\s*=/g, '|titre='],
+      [/\|subtitle\s*=/g, '|sous-titre='],
+      [/\|caption\s*=/g, '|légende='],
+      [/\|author\s*=/g, '|auteur='],
+      [/\|date\s*=/g, '|date='],
+      [/\|publisher\s*=/g, '|éditeur='],
+    ],
+  },
+  DE: {
+    namePrefixes: { info: 'Infobox', cite: 'Literatur' },
+    descReplacements: [
+      [/Infobox/gi, 'Infobox (DE)'],
+      [/Creates a clickable reference to a revision diff comparison between two versions of an article\./i, 'Erstellt einen anklickbaren Verweis auf einen Versionsvergleich (Diff) zwischen zwei Revisionen.'],
+      [/Cross-article encyclopedic reference linking directly to a target article and optional section\./i, 'Enzyklopädischer Querverweis auf einen anderen Artikel (mit optionalem Abschnitt).'],
+      [/Cites one or more contributors and automatically notifies their user talk page\./i, 'Erwähnt Benutzer und benachrichtigt automatisch deren Diskussionsseite.'],
+    ],
+    snippetReplacements: [
+      [/\|page=/g, '|seite='],
+      [/\|from=/g, '|von='],
+      [/\|to=/g, '|bis='],
+      [/\|text=/g, '|text='],
+      [/\{\{Article ref\|/gi, '{{Artikelverweis|'],
+      [/\|article=/g, '|artikel='],
+      [/\|section=/g, '|abschnitt='],
+      [/\|excerpt=/g, '|auszug='],
+      [/\{\{Stub/gi, '{{Lückenhaft'],
+      [/\{\{Citation needed/gi, '{{Belege fehlen'],
+      [/\{\{Under construction/gi, '{{In Arbeit'],
+      [/\{\{Main\|/gi, '{{Hauptartikel|'],
+      [/\{\{See also\|/gi, '{{Siehe auch|'],
+      [/\{\{Cite web/gi, '{{Internetquelle'],
+      [/\{\{Reflist/gi, '{{Einzelnachweise'],
+      [/\|title\s*=/g, '|titel='],
+      [/\|subtitle\s*=/g, '|untertitel='],
+      [/\|image\s*=/g, '|bild='],
+      [/\|caption\s*=/g, '|beschreibung='],
+      [/\|author\s*=/g, '|autor='],
+      [/\|date\s*=/g, '|datum='],
+      [/\|publisher\s*=/g, '|verlag='],
+    ],
+  },
+  IT: {
+    namePrefixes: { info: 'Sinottico', cite: 'Cita' },
+    descReplacements: [
+      [/Infobox/gi, 'Tabella sinottica'],
+      [/Creates a clickable reference to a revision diff comparison between two versions of an article\./i, 'Crea un riferimento interattivo al confronto (diff) tra due revisioni di una voce.'],
+      [/Cross-article encyclopedic reference linking directly to a target article and optional section\./i, 'Riferimento enciclopedico a un’altra voce (e sezione facoltativa).'],
+      [/Cites one or more contributors and automatically notifies their user talk page\./i, 'Cita uno o più utenti inviando una notifica nella loro pagina di discussione.'],
+    ],
+    snippetReplacements: [
+      [/\|page=/g, '|voce='],
+      [/\|from=/g, '|da='],
+      [/\|to=/g, '|a='],
+      [/\|text=/g, '|testo='],
+      [/\{\{Article ref\|/gi, '{{Rif articolo|'],
+      [/\|article=/g, '|voce='],
+      [/\|section=/g, '|sezione='],
+      [/\|excerpt=/g, '|estratto='],
+      [/\{\{Stub/gi, '{{Abbozzo'],
+      [/\{\{Citation needed/gi, '{{Senza fonti'],
+      [/\{\{Under construction/gi, '{{In corso'],
+      [/\{\{Main\|/gi, '{{Vedi anche|'],
+      [/\{\{See also\|/gi, '{{Vedi anche|'],
+      [/\{\{Cite web/gi, '{{Cita web'],
+      [/\{\{Reflist/gi, '{{Note'],
+      [/\|title\s*=/g, '|titolo='],
+      [/\|subtitle\s*=/g, '|sottotitolo='],
+      [/\|image\s*=/g, '|immagine='],
+      [/\|caption\s*=/g, '|didascalia='],
+      [/\|author\s*=/g, '|autore='],
+      [/\|date\s*=/g, '|data='],
+      [/\|publisher\s*=/g, '|editore='],
+    ],
+  },
+};
+
+export function getLocalizedTemplatePreset(
+  preset: WikipediaTemplatePreset,
+  lang = 'PT'
+): {
+  name: string;
+  syntax: string;
+  description: string;
+  snippet: string;
+} {
+  const upper = (lang.toUpperCase() as 'PT' | 'EN' | 'ES' | 'FR' | 'DE' | 'IT');
+  if (upper === 'PT') {
+    return {
+      name: preset.name,
+      syntax: preset.syntax,
+      description: preset.descriptionPt,
+      snippet: preset.snippetPt,
+    };
+  }
+
+  const enHeadMatch = /^\{\{([^|}\n]+)/.exec(preset.snippetEn.trim());
+  const enName = enHeadMatch ? `{{${enHeadMatch[1].trim()}}}` : preset.name;
+  if (upper === 'EN' || !(upper in LANG_PRESET_UI)) {
+    return {
+      name: enName,
+      syntax: preset.syntax.replace(preset.name.replace(/^\{\{|\}\}$/g, ''), enName.replace(/^\{\{|\}\}$/g, '')),
+      description: preset.descriptionEn,
+      snippet: preset.snippetEn,
+    };
+  }
+
+  const cfg = LANG_PRESET_UI[upper];
+  let snippet = preset.snippetEn;
+  for (const [re, rep] of cfg.snippetReplacements) {
+    snippet = snippet.replace(re, rep);
+  }
+  let description = preset.descriptionEn;
+  for (const [re, rep] of cfg.descReplacements) {
+    description = description.replace(re, rep);
+  }
+  if (description === preset.descriptionEn) {
+    const langTag =
+      upper === 'ES'
+        ? '[ES]'
+        : upper === 'FR'
+          ? '[FR]'
+          : upper === 'DE'
+            ? '[DE]'
+            : '[IT]';
+    description = `${langTag} ${preset.descriptionEn}`;
+  }
+  const localizedHeadMatch = /^\{\{([^|}\n]+)/.exec(snippet.trim());
+  const localizedName = localizedHeadMatch
+    ? `{{${localizedHeadMatch[1].trim()}}}`
+    : enName;
+
+  return {
+    name: localizedName,
+    syntax: preset.syntax.replace(
+      preset.name.replace(/^\{\{|\}\}$/g, ''),
+      localizedName.replace(/^\{\{|\}\}$/g, '')
+    ),
+    description,
+    snippet,
+  };
+}
+
+export function resolveLocalTemplatePage<
+  T extends { slug: string; title: string; language?: string }
+>(
+  rawName: string,
+  pagesBySlug: Map<string, T>,
+  currentLang = 'PT'
+): T | undefined {
+  const bareTarget = extractTemplateBareName(rawName);
+  if (!bareTarget) return undefined;
+  const targetNorm = normalizeTemplateKey(bareTarget);
+  const targetSlug = normalizeTemplateSlug(bareTarget);
+  const cleanLang =
+    currentLang
+      .toUpperCase()
+      .replace(/[^A-Z]/g, '')
+      .slice(0, 10) || 'PT';
+
+  // Build equivalent normalized names via multilingual aliases
+  const equivalentNorms = new Set<string>([targetNorm]);
+  for (const [canonical, aliases] of Object.entries(MULTILINGUAL_TEMPLATE_ALIASES)) {
+    const group = [canonical, ...aliases];
+    if (group.includes(targetNorm)) {
+      group.forEach((item) => equivalentNorms.add(item));
+    }
+  }
+
+  const templatePages: T[] = [];
+  for (const page of pagesBySlug.values()) {
+    if (isTemplatePageTitle(page.title)) {
+      templatePages.push(page);
+    }
+  }
+
+  // 1. Exact article-language priority: matching cleanLang first
+  const findInCandidates = (candidates: T[]): T | undefined => {
+    for (const p of candidates) {
+      const pageBare = extractTemplateBareName(p.title);
+      const pageNorm = normalizeTemplateKey(pageBare);
+      if (pageNorm === targetNorm || normalizeTemplateSlug(pageBare) === targetSlug) {
+        return p;
+      }
+    }
+    for (const p of candidates) {
+      const pageBare = extractTemplateBareName(p.title);
+      const pageNorm = normalizeTemplateKey(pageBare);
+      if (equivalentNorms.has(pageNorm)) {
+        return p;
+      }
+    }
+    return undefined;
+  };
+
+  const langMatched = templatePages.filter(
+    (p) => (p.language ?? 'PT').toUpperCase() === cleanLang
+  );
+  const exactLangHit = findInCandidates(langMatched);
+  if (exactLangHit) return exactLangHit;
+
+  // 2. Fallback to direct slug lookup matching article resolution rules
+  const prefNs = getTemplateNamespaceForLang(cleanLang);
+  const slugCandidates = [
+    cleanLang === 'PT'
+      ? normalizeTemplateSlug(`${prefNs}:${bareTarget}`)
+      : `${cleanLang.toLowerCase()}-${normalizeTemplateSlug(`${prefNs}:${bareTarget}`)}`,
+    ...TEMPLATE_NAMESPACE_PREFIXES.map((ns) => normalizeTemplateSlug(`${ns}:${bareTarget}`)),
+  ];
+  for (const candidateSlug of slugCandidates) {
+    const hit = pagesBySlug.get(candidateSlug);
+    if (hit && (hit.language ?? 'PT').toUpperCase() === cleanLang) {
+      return hit;
+    }
+  }
+
+  // 3. Fallback across all template languages when currentLang doesn't have a translation yet
+  const anyLangHit = findInCandidates(templatePages);
+  if (anyLangHit) return anyLangHit;
+
+  for (const candidateSlug of slugCandidates) {
+    const hit = pagesBySlug.get(candidateSlug);
+    if (hit) return hit;
+  }
+
+  return undefined;
 }
 
 export function splitTemplateParts(inner: string): string[] {
@@ -9308,6 +9745,7 @@ export function parseTemplateCall(rawTemplate: string): ParsedTemplateCall | nul
   const parts = splitTemplateParts(inner);
   const rawName = (parts[0] ?? '').trim();
   if (!rawName) return null;
+  const bareName = extractTemplateBareName(rawName) || rawName;
 
   const positional: string[] = [];
   const named: Record<string, string> = {};
@@ -9362,7 +9800,7 @@ export function parseTemplateCall(rawTemplate: string): ParsedTemplateCall | nul
   return {
     raw: trimmed,
     name: rawName,
-    normalizedName: normalizeTemplateKey(rawName),
+    normalizedName: normalizeTemplateKey(bareName),
     positional,
     named,
     orderedNamed,
@@ -9375,35 +9813,16 @@ export function resolveMagicWords(
 ): string {
   const now = new Date();
   const langUpper = (context.lang ?? 'PT').toUpperCase();
-  const isPt = langUpper === 'PT';
-  const monthNamesPt = [
-    'janeiro',
-    'fevereiro',
-    'março',
-    'abril',
-    'maio',
-    'junho',
-    'julho',
-    'agosto',
-    'setembro',
-    'outubro',
-    'novembro',
-    'dezembro',
-  ];
-  const monthNamesEn = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
+  const monthsByLang: Record<string, string[]> = {
+    PT: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
+    EN: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    ES: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    FR: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+    DE: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+    IT: ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'],
+  };
+  const monthNames = monthsByLang[langUpper] ?? monthsByLang.EN;
+  const monthNamesPt = monthsByLang.PT;
 
   const pageTitle = context.pageTitle?.trim() || 'MinimoWiki';
   const yyyy = String(now.getFullYear());
@@ -9423,9 +9842,7 @@ export function resolveMagicWords(
     revisionyear: yyyy,
     anoatual: yyyy,
     currentmonth: mm,
-    currentmonthname: isPt
-      ? monthNamesPt[now.getMonth()]
-      : monthNamesEn[now.getMonth()],
+    currentmonthname: monthNames[now.getMonth()],
     mesatual: monthNamesPt[now.getMonth()],
     currentday: String(now.getDate()),
     diaatual: String(now.getDate()),
@@ -9686,7 +10103,378 @@ function mapLegendColorToken(rawColor: string | undefined): string {
   }
 }
 
+type TemplateLocaleMap = {
+  pt: string;
+  en: string;
+  es: string;
+  fr: string;
+  de: string;
+  it: string;
+};
+
+function tLang(lang: string, map: TemplateLocaleMap): string {
+  switch (lang.toUpperCase()) {
+    case 'EN':
+      return map.en;
+    case 'ES':
+      return map.es;
+    case 'FR':
+      return map.fr;
+    case 'DE':
+      return map.de;
+    case 'IT':
+      return map.it;
+    default:
+      return map.pt;
+  }
+}
+
+const MULTILINGUAL_DIRECT_ALIAS_MAP: Record<string, string> = {
+  esbozo: 'esboco',
+  ebauche: 'esboco',
+  luckenhaft: 'esboco',
+  abbozzo: 'esboco',
+  'cita requerida': 'carece de fontes',
+  'sin referencias': 'carece de fontes',
+  'fuentes': 'carece de fontes',
+  'references necessaires': 'carece de fontes',
+  'reference necessaire': 'carece de fontes',
+  'belege fehlen': 'carece de fontes',
+  'quellen fehlen': 'carece de fontes',
+  'senza fonti': 'carece de fontes',
+  'en construccion': 'em construcao',
+  'en travaux': 'em construcao',
+  'in arbeit': 'em construcao',
+  'in corso': 'em construcao',
+  desambiguacion: 'desambiguacao',
+  homonymie: 'desambiguacao',
+  begriffsklarung: 'desambiguacao',
+  disambigua: 'desambiguacao',
+  'articulo principal': 'artigo principal',
+  'article detaille': 'artigo principal',
+  hauptartikel: 'artigo principal',
+  'voce principale': 'artigo principal',
+  'vease tambien': 'ver tambem',
+  'voir aussi': 'ver tambem',
+  'siehe auch': 'ver tambem',
+  'vedi anche': 'ver tambem',
+  'mas detalles': 'mais detalhes',
+  'pour plus de details': 'mais detalhes',
+  weiterfuhrend: 'mais detalhes',
+  approfondimento: 'mais detalhes',
+  'no confundir': 'distinguir',
+  'ne pas confondre': 'distinguir',
+  'nicht verwechseln': 'distinguir',
+  'non confondere': 'distinguir',
+  'redirige aqui': 'redireciona',
+  redirection: 'redireciona',
+  weiterleitung: 'redireciona',
+  rinvia: 'redireciona',
+  citation: 'citacao',
+  zitat: 'citacao',
+  citazione: 'citacao',
+  'cita web': 'citar web',
+  'lien web': 'citar web',
+  internetquelle: 'citar web',
+  'cita pagina web': 'citar web',
+  'cita libro': 'citar livro',
+  ouvrage: 'citar livro',
+  literatur: 'citar livro',
+  'cita noticia': 'citar noticia',
+  'article': 'citar periodico',
+  listaref: 'referencias',
+  'notes et references': 'referencias',
+  einzelnachweise: 'referencias',
+  note: 'referencias',
+  'caja de navegacion': 'navbox',
+  palette: 'navbox',
+  navigationsleiste: 'navbox',
+  'control de autoridades': 'controle de autoridade',
+  'autorite': 'controle de autoridade',
+  normdaten: 'controle de autoridade',
+  'controllo di autorita': 'controle de autoridade',
+  portail: 'portal',
+  portale: 'portal',
+  glosario: 'glossario',
+  glossaire: 'glossario',
+  glossar: 'glossario',
+  chronologie: 'cronologia',
+  zeitleiste: 'cronologia',
+  infokasten: 'info',
+  sinottico: 'info',
+  'ref articulo': 'ref-artigo',
+  'ref article': 'ref-artigo',
+  artikelverweis: 'ref-artigo',
+  'rif articolo': 'ref-artigo',
+};
+
+const EN_BADGE_TRANSLATIONS: Record<string, { es: string; fr: string; de: string; it: string }> = {
+  Stub: { es: 'Esbozo', fr: 'Ébauche', de: 'Lückenhaft', it: 'Abbozzo' },
+  'In progress': { es: 'En construcción', fr: 'En travaux', de: 'In Arbeit', it: 'In corso' },
+  'Citations needed': { es: 'Cita requerida', fr: 'Références nécessaires', de: 'Belege fehlen', it: 'Senza fonti' },
+  'Primary sources': { es: 'Fuentes primarias', fr: 'Sources primaires', de: 'Primärquellen', it: 'Fonti primarie' },
+  Neutrality: { es: 'Neutralidad', fr: 'Neutralité', de: 'Neutralität', it: 'Neutralità' },
+  Context: { es: 'Contextualizar', fr: 'Contexte', de: 'Kontext', it: 'Contesto' },
+  Wikify: { es: 'Wikificar', fr: 'À wikifier', de: 'Wikifizieren', it: 'Wikificare' },
+  Merge: { es: 'Fusionar', fr: 'Fusion', de: 'Zusammenführen', it: 'Unire' },
+  Translation: { es: 'Traducción', fr: 'Traduction', de: 'Übersetzung', it: 'Traduzione' },
+  'Current event': { es: 'Evento actual', fr: 'Événement récent', de: 'Aktuelles Ereignis', it: 'Evento in corso' },
+  'Dead end': { es: 'Sin enlaces', fr: 'Impasse', de: 'Sackgasse', it: 'Senza uscita' },
+  Orphan: { es: 'Huérfano', fr: 'Orphelin', de: 'Verwaist', it: 'Orfana' },
+  'Image needed': { es: 'Imagen solicitada', fr: 'Image requise', de: 'Bild gewünscht', it: 'Immagine richiesta' },
+  Disambiguation: { es: 'Desambiguación', fr: 'Homonymie', de: 'Begriffsklärung', it: 'Disambigua' },
+  'Editorial review': { es: 'Revisión editorial', fr: 'Relecture', de: 'Redaktionelle Prüfung', it: 'Revisione' },
+  'Update needed': { es: 'Actualizar', fr: 'Mise à jour', de: 'Veraltet', it: 'Aggiornare' },
+  'No footnotes': { es: 'Sin notas al pie', fr: 'Sans notes', de: 'Keine Einzelnachweise', it: 'Senza note' },
+  'Clarification needed': { es: 'Aclarar', fr: 'À clarifier', de: 'Klärungsbedarf', it: 'Chiarire' },
+  'Featured article': { es: 'Artículo destacado', fr: 'Article de qualité', de: 'Exzellenter Artikel', it: 'Voce in vetrina' },
+  'Good article': { es: 'Artículo bueno', fr: 'Bon article', de: 'Lesenswerter Artikel', it: 'Voce di qualità' },
+  Uncategorized: { es: 'Sin categoría', fr: 'Sans catégorie', de: 'Unkategorisiert', it: 'Senza categorie' },
+  Notice: { es: 'Aviso', fr: 'Avis', de: 'Hinweis', it: 'Avviso' },
+  Protected: { es: 'Protegida', fr: 'Protégée', de: 'Geschützt', it: 'Protetta' },
+  'Semi-protected': { es: 'Semiprotegida', fr: 'Semi-protégée', de: 'Halbgeschützt', it: 'Semiprotetta' },
+  'Authority control': { es: 'Control de autoridades', fr: 'Autorité', de: 'Normdaten', it: 'Controllo di autorità' },
+  'citation needed': { es: 'cita requerida', fr: 'réf. nécessaire', de: 'Beleg fehlt', it: 'senza fonte' },
+  'who?': { es: '¿quién?', fr: 'qui ?', de: 'wer?', it: 'chi?' },
+  'when?': { es: '¿cuándo?', fr: 'quand ?', de: 'wann?', it: 'quando?' },
+  'where?': { es: '¿dónde?', fr: 'où ?', de: 'wo?', it: 'dove?' },
+  'why?': { es: '¿por qué?', fr: 'pourquoi ?', de: 'warum?', it: 'perché?' },
+  vague: { es: 'vago', fr: 'vague', de: 'unklar', it: 'vago' },
+  INFOBOX: { es: 'FICHA', fr: 'INFOBOX', de: 'INFOBOX', it: 'SINOTTICO' },
+};
+
+function localizeEnStringForLang(value: string, lang: string): string {
+  const upper = lang.toUpperCase();
+  if (upper !== 'ES' && upper !== 'FR' && upper !== 'DE' && upper !== 'IT') {
+    return value;
+  }
+  const key = upper.toLowerCase() as 'es' | 'fr' | 'de' | 'it';
+  if (value in EN_BADGE_TRANSLATIONS) {
+    return EN_BADGE_TRANSLATIONS[value][key];
+  }
+  if (value.startsWith('INFOBOX · ')) {
+    const cat = value.slice('INFOBOX · '.length);
+    const catMap: Record<string, Record<'es' | 'fr' | 'de' | 'it', string>> = {
+      BIOGRAPHY: { es: 'BIOGRAFÍA', fr: 'BIOGRAPHIE', de: 'BIOGRAFIE', it: 'BIOGRAFIA' },
+      GEOGRAPHY: { es: 'GEOGRAFÍA', fr: 'GÉOGRAPHIE', de: 'GEOGRAFIE', it: 'GEOGRAFIA' },
+      TECHNOLOGY: { es: 'TECNOLOGÍA', fr: 'TECHNOLOGIE', de: 'TECHNOLOGIE', it: 'TECNOLOGIA' },
+      SPORTS: { es: 'DEPORTES', fr: 'SPORTS', de: 'SPORT', it: 'SPORT' },
+      CULTURE: { es: 'CULTURA', fr: 'CULTURE', de: 'KULTUR', it: 'CULTURA' },
+      INSTITUTIONAL: { es: 'INSTITUCIONAL', fr: 'INSTITUTIONNEL', de: 'INSTITUTION', it: 'ISTITUZIONALE' },
+      SCIENCE: { es: 'CIENCIA', fr: 'SCIENCE', de: 'WISSENSCHAFT', it: 'SCIENZA' },
+      NATURE: { es: 'NATURALEZA', fr: 'NATURE', de: 'NATUR', it: 'NATURA' },
+    };
+    const localizedCat = catMap[cat]?.[key] ?? cat;
+    const prefix = key === 'es' ? 'FICHA' : key === 'it' ? 'SINOTTICO' : 'INFOBOX';
+    return `${prefix} · ${localizedCat}`;
+  }
+  return value;
+}
+
+function localizeResolvedTemplateModel(
+  model: ResolvedTemplateModel,
+  lang: string
+): ResolvedTemplateModel {
+  const upper = lang.toUpperCase();
+  if (upper === 'PT' || upper === 'EN') return model;
+  if (model.kind === 'ambox') {
+    return {
+      ...model,
+      badge: localizeEnStringForLang(model.badge, upper),
+    };
+  }
+  if (model.kind === 'infobox') {
+    return {
+      ...model,
+      headerLabel: model.headerLabel
+        ? localizeEnStringForLang(model.headerLabel, upper)
+        : undefined,
+    };
+  }
+  if (model.kind === 'inline-tag') {
+    return {
+      ...model,
+      label: localizeEnStringForLang(model.label, upper),
+    };
+  }
+  if (model.kind === 'authority') {
+    return {
+      ...model,
+      title: localizeEnStringForLang(model.title, upper),
+    };
+  }
+  if (model.kind === 'references') {
+    return {
+      ...model,
+      title: tLang(upper, {
+        pt: model.title,
+        en: model.title,
+        es: 'Las referencias y fuentes citadas en este artículo siguen las políticas de verificación y protección contra rastreadores de MinimoWiki.',
+        fr: 'Les références et sources citées dans cet article respectent les règles de vérification et d’anti-pistage de MinimoWiki.',
+        de: 'Die in diesem Artikel angeführten Quellen und Einzelnachweise folgen den Prüf- und Datenschutzregeln von MinimoWiki.',
+        it: 'Le fonti e i riferimenti bibliografici citati in questa voce rispettano le norme di verifica e protezione dai tracker di MinimoWiki.',
+      }),
+    };
+  }
+  return model;
+}
+
 export function resolveBuiltInTemplate(
+  parsed: ParsedTemplateCall,
+  lang = 'PT'
+): ResolvedTemplateModel | null {
+  const rawNormalized = parsed.normalizedName;
+  const canonicalName =
+    MULTILINGUAL_DIRECT_ALIAS_MAP[rawNormalized] ?? rawNormalized;
+
+  // 0A. Referência direta de Diff ({{Diff|página=...|de=1|para=2|texto=...}})
+  if (
+    canonicalName === 'diff' ||
+    canonicalName === 'diff link' ||
+    canonicalName === 'comparar revisoes'
+  ) {
+    const pageTarget =
+      pickNamed(parsed, [
+        'pagina',
+        'página',
+        'page',
+        'artigo',
+        'article',
+        'artículo',
+        'articulo',
+        'seite',
+        'voce',
+      ]) ||
+      parsed.positional[0] ||
+      '';
+    const rawFrom =
+      pickNamed(parsed, ['de', 'from', 'desde', 'von', 'da', 'ant']) ??
+      parsed.positional[1];
+    const rawTo =
+      pickNamed(parsed, ['para', 'to', 'hasta', 'a', 'bis', 'nova']) ??
+      parsed.positional[2];
+    const toNum = Number(rawTo);
+    const fromNum = rawFrom !== undefined ? Number(rawFrom) : Math.max(0, toNum - 1);
+    if (Number.isInteger(toNum) && toNum >= 1 && Number.isInteger(fromNum) && fromNum >= 0) {
+      const fromVer = Math.min(fromNum, toNum);
+      const toVer = Math.max(fromNum, toNum);
+      const label =
+        pickNamed(parsed, ['texto', 'text', 'rotulo', 'rótulo', 'label', 'texte', 'testo']) ||
+        parsed.positional[3] ||
+        tLang(lang, {
+          pt: `${pageTarget ? `${pageTarget} · ` : ''}Diff v${fromVer} → v${toVer}`,
+          en: `${pageTarget ? `${pageTarget} · ` : ''}Diff v${fromVer} → v${toVer}`,
+          es: `${pageTarget ? `${pageTarget} · ` : ''}Diff v${fromVer} → v${toVer}`,
+          fr: `${pageTarget ? `${pageTarget} · ` : ''}Diff v${fromVer} → v${toVer}`,
+          de: `${pageTarget ? `${pageTarget} · ` : ''}Diff v${fromVer} → v${toVer}`,
+          it: `${pageTarget ? `${pageTarget} · ` : ''}Diff v${fromVer} → v${toVer}`,
+        });
+      const note = pickNamed(parsed, ['nota', 'note', 'motivo', 'resumo', 'summary']);
+      return {
+        kind: 'diff-ref',
+        pageTarget,
+        fromVersion: fromVer,
+        toVersion: toVer,
+        label,
+        note,
+      };
+    }
+  }
+
+  // 0B. Referência a outro artigo ({{Ref-artigo|artigo=...|seção=...|trecho=...}})
+  if (
+    canonicalName === 'ref-artigo' ||
+    canonicalName === 'ref artigo' ||
+    canonicalName === 'article ref' ||
+    canonicalName === 'referencia artigo' ||
+    canonicalName === 'artigo relacionado'
+  ) {
+    const target =
+      pickNamed(parsed, [
+        'artigo',
+        'article',
+        'artículo',
+        'articulo',
+        'pagina',
+        'página',
+        'page',
+        'artikel',
+        'voce',
+      ]) ||
+      parsed.positional[0] ||
+      '';
+    if (target) {
+      const section =
+        pickNamed(parsed, ['secao', 'seção', 'section', 'sección', 'seccion', 'abschnitt', 'sezione']) ||
+        parsed.positional[1];
+      const label = pickNamed(parsed, ['rotulo', 'rótulo', 'label', 'titulo', 'título', 'title']);
+      const excerpt =
+        pickNamed(parsed, ['trecho', 'excerpt', 'extracto', 'extrait', 'auszug', 'estratto', 'texto', 'text']) ||
+        parsed.positional[2];
+      const note = pickNamed(parsed, ['nota', 'note', 'contexto', 'context']);
+      return {
+        kind: 'article-ref',
+        target,
+        section,
+        label,
+        excerpt,
+        note,
+      };
+    }
+  }
+
+  // 0C. Citação de usuário ({{Ping|Nome}}, {{Menção|Nome}}, {{Resposta a|Nome}}, {{Usuário|Nome}})
+  if (
+    canonicalName === 'ping' ||
+    canonicalName === 'mencao' ||
+    canonicalName === 'resposta a' ||
+    canonicalName === 'reply to' ||
+    canonicalName === 'usuario' ||
+    canonicalName === 'usuaria' ||
+    canonicalName === 'user' ||
+    canonicalName === 'u'
+  ) {
+    const users = [
+      ...parsed.positional,
+      ...[
+        pickNamed(parsed, ['usuario', 'usuário', 'user', 'utilisateur', 'benutzer', 'utente', 'nome', 'name', 'alvo', 'target']) || '',
+      ].filter(Boolean),
+    ]
+      .map((u) => u.trim())
+      .filter(Boolean);
+    if (users.length > 0) {
+      const prefix =
+        canonicalName === 'resposta a' || canonicalName === 'reply to'
+          ? tLang(lang, {
+              pt: 'Em resposta a',
+              en: 'Replying to',
+              es: 'En respuesta a',
+              fr: 'En réponse à',
+              de: 'Antwort an',
+              it: 'In risposta a',
+            })
+          : undefined;
+      return {
+        kind: 'user-mention',
+        users,
+        prefix,
+      };
+    }
+  }
+
+  const effectiveParsed: ParsedTemplateCall =
+    canonicalName === rawNormalized
+      ? parsed
+      : { ...parsed, normalizedName: canonicalName };
+  const resolved = resolveBuiltInTemplateInternal(
+    effectiveParsed,
+    lang.toUpperCase() === 'PT' ? 'PT' : lang.toUpperCase() === 'EN' ? 'EN' : 'EN'
+  );
+  if (!resolved) return null;
+  return localizeResolvedTemplateModel(resolved, lang);
+}
+
+function resolveBuiltInTemplateInternal(
   parsed: ParsedTemplateCall,
   lang = 'PT'
 ): ResolvedTemplateModel | null {
@@ -9716,21 +10504,35 @@ export function resolveBuiltInTemplate(
     const reservedKeys = new Set([
       'titulo',
       'title',
+      'titre',
+      'titel',
+      'titolo',
       'nome',
       'name',
+      'nom',
+      'nombre',
       'nome completo',
       'full name',
       'official name',
       'nome oficial',
       'subtitulo',
       'subtitle',
+      'sous titre',
+      'untertitel',
+      'sottotitolo',
       'imagem',
       'image',
+      'imagen',
+      'bild',
+      'immagine',
       'foto',
       'logo',
       'capa',
       'legenda',
       'caption',
+      'pie',
+      'beschreibung',
+      'didascalia',
       'imagem legenda',
       'rodape',
       'footer',
@@ -10111,8 +10913,13 @@ export function resolveBuiltInTemplate(
         'título',
         'titulo',
         'title',
+        'titre',
+        'titel',
+        'titolo',
         'nome',
         'name',
+        'nom',
+        'nombre',
         'nome completo',
         'full name',
         'nome oficial',
@@ -10124,6 +10931,9 @@ export function resolveBuiltInTemplate(
       'subtítulo',
       'subtitulo',
       'subtitle',
+      'sous titre',
+      'untertitel',
+      'sottotitolo',
       'nome nativo',
       'native name',
       'nome original',
@@ -10131,10 +10941,22 @@ export function resolveBuiltInTemplate(
     ]);
     const headerLabel =
       pickNamed(parsed, ['tipo info', 'header label']) || meta.headerLabel;
-    const imageUrl = pickNamed(parsed, ['imagem', 'image', 'foto', 'logo', 'capa']);
+    const imageUrl = pickNamed(parsed, [
+      'imagem',
+      'image',
+      'imagen',
+      'bild',
+      'immagine',
+      'foto',
+      'logo',
+      'capa',
+    ]);
     const imageCaption = pickNamed(parsed, [
       'legenda',
       'caption',
+      'pie',
+      'beschreibung',
+      'didascalia',
       'imagem legenda',
     ]);
     const footer = pickNamed(parsed, ['rodapé', 'rodape', 'footer', 'notas']);
@@ -10143,6 +10965,9 @@ export function resolveBuiltInTemplate(
       const k = normalizeTemplateKey(rawKey);
       return (
         /^secao\d*$/.test(k) ||
+        /^seccion\d*$/.test(k) ||
+        /^sezione\d*$/.test(k) ||
+        /^abschnitt\d*$/.test(k) ||
         /^section\d*$/.test(k) ||
         /^grupo\d*$/.test(k) ||
         /^cabecalho\d*$/.test(k) ||

@@ -12,6 +12,7 @@ export type InlineToken =
   | { type: 'code'; value: string }
   | { type: 'wikilink'; target: string; label: string }
   | { type: 'categorylink'; name: string; label: string }
+  | { type: 'mention'; username: string; label: string }
   | { type: 'extlink'; url: string; label: string }
   | { type: 'image'; url: string; alt: string }
   | { type: 'template'; raw: string; parsed: ParsedTemplateCall };
@@ -39,6 +40,12 @@ export interface ParsedWikiDocument {
   blocks: WikiBlock[];
   toc: TocEntry[];
   categories: string[];
+}
+
+export interface ParsedDiffReference {
+  slug: string | null;
+  from: number;
+  to: number;
 }
 
 export function slugifyWikiTitle(input: string): string {
@@ -75,23 +82,154 @@ export function buildWikiPageSlug(
   return `${prefix}${baseSlug.slice(0, maxBaseLen)}`;
 }
 
+export function parseWikiLinkTarget(rawTarget: string): {
+  pageTarget: string;
+  sectionTitle?: string;
+  sectionId?: string;
+} {
+  const trimmed = rawTarget.trim();
+  const hashIndex = trimmed.indexOf('#');
+  if (hashIndex === -1) {
+    return { pageTarget: trimmed };
+  }
+  const pageTarget = trimmed.slice(0, hashIndex).trim();
+  const sectionTitle = trimmed.slice(hashIndex + 1).trim();
+  if (!sectionTitle) {
+    return { pageTarget };
+  }
+  return {
+    pageTarget,
+    sectionTitle,
+    sectionId: slugifyWikiTitle(sectionTitle),
+  };
+}
+
+export function parseDiffLinkTarget(
+  rawTarget: string,
+  fallbackSlug?: string
+): ParsedDiffReference | null {
+  const trimmed = rawTarget.trim();
+  const match =
+    /^(?:Especial:Diff|Special:Diff|Diff)\s*[:/]\s*(.+)$/i.exec(trimmed);
+  if (!match) return null;
+
+  const rest = match[1].trim().replace(/^\/+|\/+$/g, '');
+  if (!rest) return null;
+  const segments = rest
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (segments.length === 1 && /^\d+$/.test(segments[0])) {
+    const toNum = Number(segments[0]);
+    if (!Number.isInteger(toNum) || toNum < 1) return null;
+    return {
+      slug: fallbackSlug ?? null,
+      from: Math.max(0, toNum - 1),
+      to: toNum,
+    };
+  }
+
+  if (
+    segments.length === 2 &&
+    /^\d+$/.test(segments[0]) &&
+    /^\d+$/.test(segments[1])
+  ) {
+    const first = Number(segments[0]);
+    const second = Number(segments[1]);
+    if (
+      !Number.isInteger(first) ||
+      !Number.isInteger(second) ||
+      first < 0 ||
+      second < 1 ||
+      first === second
+    ) {
+      return null;
+    }
+    return {
+      slug: fallbackSlug ?? null,
+      from: Math.min(first, second),
+      to: Math.max(first, second),
+    };
+  }
+
+  if (segments.length >= 3) {
+    const last = segments[segments.length - 1];
+    const prev = segments[segments.length - 2];
+    if (/^\d+$/.test(prev) && /^\d+$/.test(last)) {
+      const slugRaw = segments.slice(0, -2).join('/');
+      const first = Number(prev);
+      const second = Number(last);
+      if (first >= 0 && second >= 1 && first !== second) {
+        return {
+          slug: decodeURIComponent(slugRaw),
+          from: Math.min(first, second),
+          to: Math.max(first, second),
+        };
+      }
+    }
+  }
+
+  if (segments.length >= 2) {
+    const last = segments[segments.length - 1];
+    if (/^\d+$/.test(last)) {
+      const toNum = Number(last);
+      if (toNum >= 1) {
+        const slugRaw = segments.slice(0, -1).join('/');
+        return {
+          slug: decodeURIComponent(slugRaw),
+          from: Math.max(0, toNum - 1),
+          to: toNum,
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+export function parseUserLinkTarget(rawTarget: string): string | null {
+  const match =
+    /^(?:Usuário|Usuario|Usuária|Usuaria|User)\s*:\s*(.+)$/i.exec(
+      rawTarget.trim()
+    );
+  if (!match) return null;
+  const clean = match[1].split('#')[0].trim();
+  return clean || null;
+}
+
 export function resolveWikiLinkPage<T extends { language?: string }>(
   target: string,
   pagesBySlug: Map<string, T>,
   currentLang = 'PT'
-): { targetSlug: string; page: T | undefined } {
+): {
+  targetSlug: string;
+  page: T | undefined;
+  sectionId?: string;
+  sectionTitle?: string;
+} {
+  const { pageTarget, sectionId, sectionTitle } = parseWikiLinkTarget(target);
+  if (!pageTarget) {
+    return {
+      targetSlug: '',
+      page: undefined,
+      sectionId,
+      sectionTitle,
+    };
+  }
+
   const cleanLang =
     currentLang
       .toUpperCase()
       .replace(/[^A-Z]/g, '')
       .slice(0, 10) || 'PT';
-  const preferredSlug = buildWikiPageSlug(target, cleanLang);
+  const preferredSlug = buildWikiPageSlug(pageTarget, cleanLang);
   const preferredPage = pagesBySlug.get(preferredSlug);
   if (preferredPage) {
-    return { targetSlug: preferredSlug, page: preferredPage };
+    return { targetSlug: preferredSlug, page: preferredPage, sectionId, sectionTitle };
   }
 
-  const plainSlug = slugifyWikiTitle(target);
+  const plainSlug = slugifyWikiTitle(pageTarget);
   const plainPage = pagesBySlug.get(plainSlug);
   if (
     plainPage &&
@@ -99,10 +237,20 @@ export function resolveWikiLinkPage<T extends { language?: string }>(
       (plainPage.language ?? 'PT').toUpperCase() === cleanLang ||
       plainSlug.startsWith(`${cleanLang.toLowerCase()}-`))
   ) {
-    return { targetSlug: plainSlug, page: plainPage };
+    return { targetSlug: plainSlug, page: plainPage, sectionId, sectionTitle };
   }
 
-  return { targetSlug: preferredSlug, page: undefined };
+  const directSlug = pagesBySlug.get(pageTarget.trim().toLowerCase());
+  if (directSlug) {
+    return {
+      targetSlug: pageTarget.trim().toLowerCase(),
+      page: directSlug,
+      sectionId,
+      sectionTitle,
+    };
+  }
+
+  return { targetSlug: preferredSlug, page: undefined, sectionId, sectionTitle };
 }
 
 function isSafeExternalUrl(rawUrl: string): boolean {
@@ -222,7 +370,46 @@ export function parseInlineTokens(line: string): InlineToken[] {
     remaining = remaining.slice(match.index + matchedLength);
   }
 
-  return tokens;
+  // Safely split plain-text runs for explicit @usuario / @"Nome Completo" mentions
+  const expanded: InlineToken[] = [];
+  const mentionPattern =
+    /(^|[\s(\["'—–,;:])(?:@"([^"\n]{2,60})"|@([A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9._-]{1,40}))(?=$|[\s)\].,;:!?"'—–])/g;
+
+  for (const token of tokens) {
+    if (token.type !== 'text' || !token.value.includes('@')) {
+      expanded.push(token);
+      continue;
+    }
+
+    const txt = token.value;
+    let lastIdx = 0;
+    mentionPattern.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = mentionPattern.exec(txt)) !== null) {
+      const lead = m[1] ?? '';
+      const rawName = (m[2] ?? m[3] ?? '').trim();
+      const mentionStart = m.index + lead.length;
+      if (!rawName || /^[^@\s]+\.[^@\s]{2,}$/.test(rawName) && rawName.includes('gmail.')) {
+        continue;
+      }
+      if (mentionStart > lastIdx) {
+        expanded.push({ type: 'text', value: txt.slice(lastIdx, mentionStart) });
+      }
+      expanded.push({
+        type: 'mention',
+        username: rawName,
+        label: `@${rawName}`,
+      });
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx === 0) {
+      expanded.push(token);
+    } else if (lastIdx < txt.length) {
+      expanded.push({ type: 'text', value: txt.slice(lastIdx) });
+    }
+  }
+
+  return expanded;
 }
 
 function normalizeAlignToken(raw: string): TextAlign | undefined {
@@ -679,4 +866,211 @@ export function extractExcerpt(content: string, maxLength = 150): string {
 
   if (plain.length <= maxLength) return plain;
   return `${plain.slice(0, maxLength).trimEnd()}…`;
+}
+
+export function extractHeadingsFromContent(content: string): TocEntry[] {
+  const safeContent = sanitizeWikiControlChars(content);
+  const rawLines = safeContent.replace(/\r\n/g, '\n').split('\n');
+  const toc: TocEntry[] = [];
+  const seenIds = new Map<string, number>();
+  let inFenced = false;
+
+  const makeHeadingId = (text: string): string => {
+    const base = slugifyWikiTitle(text) || 'secao';
+    const count = seenIds.get(base) ?? 0;
+    seenIds.set(base, count + 1);
+    return count === 0 ? base : `${base}-${count + 1}`;
+  };
+
+  for (const rawLine of rawLines) {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith('```')) {
+      inFenced = !inFenced;
+      continue;
+    }
+    if (inFenced) continue;
+
+    const wikiH3 = /^===\s*(.+?)\s*===$/.exec(trimmed);
+    const wikiH2 = /^==\s*(.+?)\s*==$/.exec(trimmed);
+    const mdH3 = /^###\s+(.+)$/.exec(trimmed);
+    const mdH2 = /^#{1,2}\s+(.+)$/.exec(trimmed);
+
+    if (wikiH3 || mdH3) {
+      const text = (wikiH3?.[1] ?? mdH3?.[1] ?? '').trim();
+      toc.push({ id: makeHeadingId(text), level: 3, text });
+    } else if (wikiH2 || mdH2) {
+      const text = (wikiH2?.[1] ?? mdH2?.[1] ?? '').trim();
+      toc.push({ id: makeHeadingId(text), level: 2, text });
+    }
+  }
+
+  return toc;
+}
+
+const MENTION_TEMPLATE_NAMES = new Set([
+  'ping',
+  'mencao',
+  'resposta a',
+  'reply to',
+  'usuario',
+  'usuaria',
+  'user',
+  'u',
+]);
+
+export function extractUserCitationsFromText(text: string): string[] {
+  if (!text.trim()) return [];
+  const withoutCode = text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]+`/g, ' ');
+
+  const found = new Map<string, string>();
+  const addName = (raw: string) => {
+    const cleaned = raw.replace(/\s+/g, ' ').trim();
+    if (!cleaned || cleaned.length < 2) return;
+    const key = cleaned
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    if (!found.has(key)) {
+      found.set(key, cleaned);
+    }
+  };
+
+  // 1. [[Usuário:Nome]] / [[User:Name]]
+  const userLinkRegex =
+    /\[\[(?:Usuário|Usuario|Usuária|Usuaria|User)\s*:\s*([^\]|#]+?)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/gi;
+  let m: RegExpExecArray | null;
+  while ((m = userLinkRegex.exec(withoutCode)) !== null) {
+    addName(m[1]);
+  }
+
+  // 2. {{Ping|Nome1|Nome2}}, {{Menção|Nome}}, {{Resposta a|Nome}}, {{Usuário|Nome}}, {{User|Name}}
+  const tplRegex = /\{\{([^{}]+)\}\}/g;
+  while ((m = tplRegex.exec(withoutCode)) !== null) {
+    const parsed = parseTemplateCall(`{{${m[1]}}}`);
+    if (!parsed || !MENTION_TEMPLATE_NAMES.has(parsed.normalizedName)) continue;
+    for (const pos of parsed.positional) {
+      addName(pos);
+    }
+    for (const key of ['usuario', 'user', 'nome', 'name', 'alvo', 'target']) {
+      const val = parsed.named[key];
+      if (val) addName(val);
+    }
+  }
+
+  // 3. Explicit @"Nome Completo" and @Identificador
+  const mentionRegex =
+    /(?:^|[\s(\["'—–,;:])(?:@"([^"\n]{2,60})"|@([A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9._-]{1,40}))(?=$|[\s)\].,;:!?"'—–])/g;
+  while ((m = mentionRegex.exec(withoutCode)) !== null) {
+    addName(m[1] ?? m[2] ?? '');
+  }
+
+  return Array.from(found.values());
+}
+
+const REFERENCE_TEMPLATE_NAMES = new Set([
+  'artigo principal',
+  'main',
+  'ver tambem',
+  'see also',
+  'mais detalhes',
+  'further',
+  'distinguir',
+  'distinguish',
+  'redirecionamento',
+  'redirect',
+  'para',
+  'for',
+  'ref-artigo',
+  'ref artigo',
+  'article ref',
+  'referencia artigo',
+  'diff',
+  'diff link',
+  'artigo relacionado',
+]);
+
+export function extractArticleReferencesFromContent<T extends { slug: string; language?: string }>(
+  content: string,
+  pagesBySlug: Map<string, T>,
+  pageLang = 'PT',
+  selfSlug?: string
+): string[] {
+  if (!content.trim()) return [];
+  const withoutCode = content
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]+`/g, ' ');
+
+  const referencedSlugs = new Set<string>();
+  const tryAddTarget = (rawTarget: string) => {
+    const trimmed = rawTarget.trim();
+    if (!trimmed) return;
+    if (/^(?:Categoria|Category|Imagem|Image|Ficheiro|Arquivo|File|Usuário|Usuario|Usuária|Usuaria|User)\s*:/i.test(trimmed)) {
+      return;
+    }
+    const diffTarget = parseDiffLinkTarget(trimmed, selfSlug);
+    if (diffTarget) {
+      if (diffTarget.slug && pagesBySlug.has(diffTarget.slug) && diffTarget.slug !== selfSlug) {
+        referencedSlugs.add(diffTarget.slug);
+      }
+      return;
+    }
+    const resolved = resolveWikiLinkPage(trimmed, pagesBySlug, pageLang);
+    if (resolved.page && resolved.targetSlug && resolved.targetSlug !== selfSlug) {
+      referencedSlugs.add(resolved.targetSlug);
+    }
+  };
+
+  // 1. Standard [[Artigo]] / [[Artigo#Seção]] / [[Especial:Diff/...]]
+  const wikilinkRegex = /\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
+  let m: RegExpExecArray | null;
+  while ((m = wikilinkRegex.exec(withoutCode)) !== null) {
+    const rawTarget = m[1].trim();
+    if (rawTarget.startsWith(':')) continue;
+    tryAddTarget(rawTarget);
+  }
+
+  // 2. Templates referencing articles or diffs
+  const tplRegex = /\{\{([^{}]*(?:\{\{[^{}]*\}\}[^{}]*)*)\}\}/g;
+  while ((m = tplRegex.exec(withoutCode)) !== null) {
+    const parsed = parseTemplateCall(`{{${m[1]}}}`);
+    if (!parsed) continue;
+    if (!REFERENCE_TEMPLATE_NAMES.has(parsed.normalizedName)) continue;
+    if (parsed.normalizedName === 'diff' || parsed.normalizedName === 'diff link') {
+      const pageArg =
+        parsed.named['pagina'] ??
+        parsed.named['page'] ??
+        parsed.named['artigo'] ??
+        parsed.named['article'] ??
+        parsed.positional[0] ??
+        '';
+      if (pageArg) {
+        tryAddTarget(pageArg);
+      }
+      continue;
+    }
+    if (
+      parsed.normalizedName === 'ref-artigo' ||
+      parsed.normalizedName === 'ref artigo' ||
+      parsed.normalizedName === 'article ref' ||
+      parsed.normalizedName === 'referencia artigo' ||
+      parsed.normalizedName === 'artigo relacionado'
+    ) {
+      const art =
+        parsed.named['artigo'] ??
+        parsed.named['article'] ??
+        parsed.named['pagina'] ??
+        parsed.named['page'] ??
+        parsed.positional[0] ??
+        '';
+      if (art) tryAddTarget(art);
+      continue;
+    }
+    for (const pos of parsed.positional) {
+      tryAddTarget(pos);
+    }
+  }
+
+  return Array.from(referencedSlugs);
 }

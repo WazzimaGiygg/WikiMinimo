@@ -74,6 +74,7 @@ export interface TranslationMessages {
   recentArticlesSubtitle: string;
   noRecentArticles: string;
   readTab: string;
+  sourceTab: string;
   editTab: string;
   historyTab: string;
   protectPage: string;
@@ -104,7 +105,14 @@ export interface TranslationMessages {
   articleTitlePlaceholder: string;
   articleLanguageLabel: string;
   writeCodeTab: string;
+  sideBySideTab: string;
   previewTab: string;
+  codeOnlyMode: string;
+  formattedOnlyMode: string;
+  copyCodeBtn: string;
+  copiedBtn: string;
+  backlinksHeading: string;
+  mentionBtn: string;
   sectionBtn: string;
   boldBtn: string;
   italicBtn: string;
@@ -282,6 +290,7 @@ const PT: TranslationMessages = {
   recentArticlesSubtitle: 'Páginas ordenadas pela edição mais recente no MinimoWiki',
   noRecentArticles: 'Nenhum artigo publicado encontrado.',
   readTab: 'Ler',
+  sourceTab: 'Código e formatado',
   editTab: 'Editar',
   historyTab: 'Ver histórico',
   protectPage: 'Proteger página',
@@ -316,7 +325,14 @@ const PT: TranslationMessages = {
   articleTitlePlaceholder: 'Ex.: História da Tipografia',
   articleLanguageLabel: 'Idioma do artigo',
   writeCodeTab: 'Editar código',
+  sideBySideTab: 'Lado a lado',
   previewTab: 'Pré-visualizar',
+  codeOnlyMode: 'Somente código',
+  formattedOnlyMode: 'Somente formatado',
+  copyCodeBtn: 'Copiar código',
+  copiedBtn: 'Copiado!',
+  backlinksHeading: 'Artigos que referenciam este artigo',
+  mentionBtn: '@ Citar / Refs',
   sectionBtn: 'Seção',
   boldBtn: 'Negrito',
   italicBtn: 'Itálico',
@@ -501,6 +517,7 @@ const EN: TranslationMessages = {
   recentArticlesSubtitle: 'Pages sorted by most recent edit on MinimoWiki',
   noRecentArticles: 'No published articles found.',
   readTab: 'Read',
+  sourceTab: 'Code & formatted',
   editTab: 'Edit',
   historyTab: 'View history',
   protectPage: 'Protect page',
@@ -535,7 +552,14 @@ const EN: TranslationMessages = {
   articleTitlePlaceholder: 'e.g., History of Typography',
   articleLanguageLabel: 'Article language',
   writeCodeTab: 'Edit source',
+  sideBySideTab: 'Side by side',
   previewTab: 'Preview',
+  codeOnlyMode: 'Code only',
+  formattedOnlyMode: 'Formatted only',
+  copyCodeBtn: 'Copy code',
+  copiedBtn: 'Copied!',
+  backlinksHeading: 'Articles referencing this page',
+  mentionBtn: '@ Cite / Refs',
   sectionBtn: 'Section',
   boldBtn: 'Bold',
   italicBtn: 'Italic',
@@ -721,6 +745,7 @@ const ES: TranslationMessages = {
   recentArticlesSubtitle: 'Páginas ordenadas por la edición más reciente',
   noRecentArticles: 'No se encontraron artículos publicados.',
   readTab: 'Leer',
+  sourceTab: 'Código y formato',
   editTab: 'Editar',
   historyTab: 'Ver historial',
   protectPage: 'Proteger página',
@@ -744,7 +769,14 @@ const ES: TranslationMessages = {
   articleTitleLabel: 'Título del artículo',
   articleLanguageLabel: 'Idioma del artículo',
   writeCodeTab: 'Editar código',
+  sideBySideTab: 'Lado a lado',
   previewTab: 'Previsualizar',
+  codeOnlyMode: 'Solo código',
+  formattedOnlyMode: 'Solo formato',
+  copyCodeBtn: 'Copiar código',
+  copiedBtn: '¡Copiado!',
+  backlinksHeading: 'Artículos que referencian esta página',
+  mentionBtn: '@ Citar / Refs',
   templatesBtn: '{{ }} Plantillas',
   templatesPanelTitle: 'Plantillas de Wiki (estilo Wikipedia)',
   templatesCatNotices: 'Avisos y mantenimiento',
@@ -861,7 +893,17 @@ const FR: TranslationMessages = {
   loadingPages: 'Chargement des pages...',
   articleIndex: 'Index des articles',
   readTab: 'Lire',
+  sourceTab: 'Code et rendu',
   editTab: 'Modifier',
+  writeCodeTab: 'Code source',
+  sideBySideTab: 'Côte à côte',
+  previewTab: 'Aperçu',
+  codeOnlyMode: 'Code seul',
+  formattedOnlyMode: 'Rendu seul',
+  copyCodeBtn: 'Copier le code',
+  copiedBtn: 'Copié !',
+  backlinksHeading: 'Articles référençant cette page',
+  mentionBtn: '@ Citer / Réfs',
   templatesBtn: '{{ }} Modèles',
   templatesPanelTitle: 'Modèles Wiki (préréglages Wikipédia)',
   historyTab: 'Voir l’historique',
@@ -951,7 +993,17 @@ const DE: TranslationMessages = {
   allLanguages: 'Alle',
   filteringByLanguage: 'Artikel gefiltert nach Sprache',
   readTab: 'Lesen',
+  sourceTab: 'Quelltext & Ansicht',
   editTab: 'Bearbeiten',
+  writeCodeTab: 'Quelltext',
+  sideBySideTab: 'Nebeneinander',
+  previewTab: 'Vorschau',
+  codeOnlyMode: 'Nur Quelltext',
+  formattedOnlyMode: 'Nur formatiert',
+  copyCodeBtn: 'Quelltext kopieren',
+  copiedBtn: 'Kopiert!',
+  backlinksHeading: 'Artikel, die auf diese Seite verweisen',
+  mentionBtn: '@ Erwähnen / Verweise',
   templatesBtn: '{{ }} Vorlagen',
   templatesPanelTitle: 'Wiki-Vorlagen (Wikipedia-Stil)',
   historyTab: 'Versionsgeschichte',
@@ -1012,7 +1064,17 @@ const IT: TranslationMessages = {
   allLanguages: 'Tutte',
   filteringByLanguage: 'Articoli filtrati per lingua',
   readTab: 'Leggi',
+  sourceTab: 'Codice e formato',
   editTab: 'Modifica',
+  writeCodeTab: 'Modifica codice',
+  sideBySideTab: 'Fianco a fianco',
+  previewTab: 'Anteprima',
+  codeOnlyMode: 'Solo codice',
+  formattedOnlyMode: 'Solo formattato',
+  copyCodeBtn: 'Copia codice',
+  copiedBtn: 'Copiato!',
+  backlinksHeading: 'Voci che richiamano questa pagina',
+  mentionBtn: '@ Cita / Rif.',
   templatesBtn: '{{ }} Template',
   templatesPanelTitle: 'Template Wiki (modelli Wikipedia)',
   historyTab: 'Cronologia',

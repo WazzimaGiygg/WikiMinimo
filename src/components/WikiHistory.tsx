@@ -32,8 +32,9 @@ interface WikiHistoryProps {
   onSelectDiff?: (fromVersion: number, toVersion: number) => void;
   onCloseDiff?: () => void;
   onRestore: (revision: WikiRevision) => Promise<void>;
-  onNavigateSlug: (slug: string) => void;
+  onNavigateSlug: (slug: string, sectionId?: string) => void;
   onCreateMissingPage: (title: string) => void;
+  onOpenDiff?: (slug: string, fromVersion: number, toVersion: number) => void;
 }
 
 function formatTimestamp(ts: WikiRevision['createdAt']): string {
@@ -121,6 +122,7 @@ export function WikiHistory({
   onRestore,
   onNavigateSlug,
   onCreateMissingPage,
+  onOpenDiff,
 }: WikiHistoryProps) {
   const [revisions, setRevisions] = useState<WikiRevision[]>([]);
   const [loading, setLoading] = useState(true);
@@ -184,6 +186,23 @@ export function WikiHistory({
       }, 2000);
     } catch {
       // Fallback: navigate to the diff link if clipboard is unavailable
+      openDiff(fromVersion, toVersion);
+    }
+  };
+
+  const handleCopyDiffWikitext = async (
+    fromVersion: number,
+    toVersion: number,
+    key: string
+  ) => {
+    const snippet = `[[Especial:Diff/${page.slug}/${fromVersion}/${toVersion}|${page.title} (v${fromVersion} → v${toVersion})]]`;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((curr) => (curr === key ? null : curr));
+      }, 2000);
+    } catch {
       openDiff(fromVersion, toVersion);
     }
   };
@@ -469,6 +488,31 @@ export function WikiHistory({
                       <>
                         <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Copiar link do diff</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleCopyDiffWikitext(
+                        resolvedDiff.fromVer,
+                        resolvedDiff.toVer,
+                        'header-diff-wikitext'
+                      )
+                    }
+                    title="Copiar código [[Especial:Diff/...]] para referenciar em artigos"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                  >
+                    {copiedKey === 'header-diff-wikitext' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--wiki-diff-add-text)]" aria-hidden="true" />
+                        <span className="text-[var(--wiki-diff-add-text)]">Ref. wiki copiada</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Copiar [[Especial:Diff/...]]</span>
                       </>
                     )}
                   </button>
@@ -1062,6 +1106,22 @@ export function WikiHistory({
                             ? 'Copiado!'
                             : 'Link diff'}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleCopyDiffWikitext(
+                              prevVersionForDiff,
+                              rev.version,
+                              `wikitext-${rev.id}`
+                            )
+                          }
+                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
+                          title="Copiar sintaxe [[Especial:Diff/...]] para colar em outro artigo"
+                        >
+                          {copiedKey === `wikitext-${rev.id}`
+                            ? 'Copiado!'
+                            : 'Ref. wiki'}
+                        </button>
                         {canRestore && rev.version !== page.version && (
                           <button
                             type="button"
@@ -1107,11 +1167,21 @@ export function WikiHistory({
             content={selectedRevision.content}
             pagesBySlug={pagesBySlug}
             currentLang={page.language ?? 'PT'}
+            currentPageSlug={page.slug}
             categoriesEnabled={categoriesEnabled}
             templatesEnabled={templatesEnabled}
             canCreateMissingPages={canCreateMissingPages}
             onNavigateSlug={onNavigateSlug}
             onCreateMissingPage={onCreateMissingPage}
+            onOpenDiff={(diffSlug, fromV, toV) => {
+              if (diffSlug === page.slug) {
+                openDiff(fromV, toV);
+              } else if (onOpenDiff) {
+                onOpenDiff(diffSlug, fromV, toV);
+              } else {
+                onNavigateSlug(diffSlug);
+              }
+            }}
           />
         </div>
       )}

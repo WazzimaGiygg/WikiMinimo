@@ -28,6 +28,7 @@ import type {
 } from '../types/wiki';
 import { getMessages, type TranslationMessages } from '../lib/i18n';
 import { WikiAccountVerification } from './WikiAccountVerification';
+import { WikiAdminDatabaseBrowser } from './WikiAdminDatabaseBrowser';
 import { WikiAdminUserTalks } from './WikiAdminUserTalks';
 import { WikiBotVerification } from './WikiBotVerification';
 import { WikiEnglishImporter } from './WikiEnglishImporter';
@@ -44,9 +45,10 @@ interface WikiAdminPageProps {
   categoriesEnabled?: boolean;
   activeLang?: string;
   msg?: TranslationMessages;
-  onNavigateSlug: (slug: string) => void;
+  onNavigateSlug: (slug: string, sectionId?: string) => void;
   onCreateMissingPage?: (title: string, category?: string, lang?: string) => void;
   onNavigateCategory?: (category: string) => void;
+  onOpenDiff?: (slug: string, fromVersion: number, toVersion: number) => void;
 }
 
 const ROLE_LABELS: Record<WikiRoleName, string> = {
@@ -69,6 +71,7 @@ export function WikiAdminPage({
   onNavigateSlug,
   onCreateMissingPage,
   onNavigateCategory,
+  onOpenDiff,
 }: WikiAdminPageProps) {
   const [roles, setRoles] = useState<WikiRoleRecord[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
@@ -115,6 +118,7 @@ export function WikiAdminPage({
     | 'account-check'
     | 'bot-check'
     | 'import-en'
+    | 'db-browser'
   >('general');
   const [selectedTalkUid, setSelectedTalkUid] = useState<string | null>(null);
   const [accountChecks, setAccountChecks] = useState<AccountCheckRecord[]>([]);
@@ -445,7 +449,13 @@ export function WikiAdminPage({
   };
 
   return (
-    <div className="max-w-4xl space-y-10">
+    <div
+      className={
+        activeTab === 'db-browser'
+          ? 'max-w-[1380px] space-y-8'
+          : 'max-w-4xl space-y-10'
+      }
+    >
       <header className="space-y-3">
         <div>
           <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1.5">
@@ -547,6 +557,20 @@ export function WikiAdminPage({
           >
             Importar Artigos
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('db-browser');
+              setAdminError(null);
+            }}
+            className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'db-browser'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
+            }`}
+          >
+            Banco de Dados
+          </button>
         </nav>
       </header>
 
@@ -602,6 +626,7 @@ export function WikiAdminPage({
           onCreateMissingPage={
             onCreateMissingPage ?? (() => {})
           }
+          onOpenDiff={onOpenDiff}
           onNotify={handleTalkNotify}
           onError={handleTalkError}
         />
@@ -648,6 +673,19 @@ export function WikiAdminPage({
           }
           onNavigateCategory={onNavigateCategory ?? (() => {})}
           onNotify={(statusMsg) => setAdminStatus(statusMsg)}
+        />
+      ) : activeTab === 'db-browser' ? (
+        <WikiAdminDatabaseBrowser
+          user={user}
+          userRole={userRole}
+          pages={pages}
+          roles={roles}
+          accountChecks={accountChecks}
+          activeBlocks={activeBlocks}
+          isBlocked={isBlocked}
+          onNavigateSlug={onNavigateSlug}
+          onNotify={(statusMsg) => setAdminStatus(statusMsg)}
+          onError={(errMsg) => setAdminError(errMsg || null)}
         />
       ) : (
         <>

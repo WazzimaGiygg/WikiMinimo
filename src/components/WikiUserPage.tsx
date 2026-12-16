@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { getLocaleForLang, type TranslationMessages } from '../lib/i18n';
 import {
@@ -22,6 +22,7 @@ import type {
   UserEditRecord,
   WikiPage,
   WikiRoleName,
+  WikiUserDirectoryEntry,
 } from '../types/wiki';
 import { WikiRenderer } from './WikiRenderer';
 
@@ -40,12 +41,14 @@ interface WikiUserPageProps {
   msg: TranslationMessages;
   pages: WikiPage[];
   pagesBySlug: Map<string, WikiPage>;
-  onNavigateSlug: (slug: string) => void;
+  userDirectory?: WikiUserDirectoryEntry[];
+  onNavigateSlug: (slug: string, sectionId?: string) => void;
   onCreateMissingPage: (title: string) => void;
   onOpenAdmin: () => void;
   onOpenLegal?: (tab: LegalTab) => void;
   buildDiffHref?: (slug: string, fromVersion: number, toVersion: number) => string;
   onOpenDiff?: (slug: string, fromVersion: number, toVersion: number) => void;
+  onMentionClick?: (userName: string) => void;
 }
 
 function formatDate(
@@ -92,12 +95,14 @@ export function WikiUserPage({
   msg,
   pages,
   pagesBySlug,
+  userDirectory = [],
   onNavigateSlug,
   onCreateMissingPage,
   onOpenAdmin,
   onOpenLegal,
   buildDiffHref,
   onOpenDiff,
+  onMentionClick,
 }: WikiUserPageProps) {
   const [activeTab, setActiveTab] = useState<UserTab>(
     onlyPrivacyMode ? 'privacy' : (requestedTab ?? 'profile')
@@ -112,7 +117,11 @@ export function WikiUserPage({
   const [talkBody, setTalkBody] = useState('');
   const [postingTalk, setPostingTalk] = useState(false);
   const [talkError, setTalkError] = useState<string | null>(null);
+  const [talkNotice, setTalkNotice] = useState<string | null>(null);
   const [deletingTalkId, setDeletingTalkId] = useState<string | null>(null);
+  const [showMentionPicker, setShowMentionPicker] = useState(false);
+  const [mentionSearch, setMentionSearch] = useState('');
+  const talkBodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [editingBio, setEditingBio] = useState(false);
   const [bioDraft, setBioDraft] = useState('');
@@ -222,6 +231,57 @@ export function WikiUserPage({
     [talkTopic, talkBody]
   );
 
+  const mentionCandidates = useMemo(() => {
+    const map = new Map<string, WikiUserDirectoryEntry>();
+    for (const entry of userDirectory) {
+      if (entry.uid && entry.displayName && entry.uid !== user.uid) {
+        map.set(entry.uid, entry);
+      }
+    }
+    for (const p of pages) {
+      if (p.authorId && p.authorName && p.authorId !== user.uid && !map.has(p.authorId)) {
+        map.set(p.authorId, { uid: p.authorId, displayName: p.authorName });
+      }
+      if (
+        p.lastEditorId &&
+        p.lastEditorName &&
+        p.lastEditorId !== user.uid &&
+        !map.has(p.lastEditorId)
+      ) {
+        map.set(p.lastEditorId, { uid: p.lastEditorId, displayName: p.lastEditorName });
+      }
+    }
+    const q = mentionSearch.trim().toLowerCase();
+    return Array.from(map.values())
+      .filter((entry) => !q || entry.displayName.toLowerCase().includes(q))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, locale));
+  }, [userDirectory, pages, user.uid, mentionSearch, locale]);
+
+  const insertTalkMention = (targetName: string, syntax: 'at' | 'ping') => {
+    const snippet =
+      syntax === 'ping'
+        ? `{{Ping|${targetName}}}`
+        : /\s/.test(targetName)
+          ? `@"${targetName}"`
+          : `@${targetName}`;
+    const el = talkBodyRef.current;
+    if (!el) {
+      setTalkBody((prev) => (prev ? `${prev} ${snippet}` : snippet));
+      setShowMentionPicker(false);
+      return;
+    }
+    const start = el.selectionStart ?? talkBody.length;
+    const end = el.selectionEnd ?? talkBody.length;
+    const next = `${talkBody.slice(0, start)}${snippet} ${talkBody.slice(end)}`;
+    setTalkBody(next);
+    setShowMentionPicker(false);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + snippet.length + 1;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
   const handleSaveBio = async (e: React.FormEvent) => {
     e.preventDefault();
     const { sanitized, foundCount } = sanitizeRestrictedLinksInText(bioDraft);
@@ -242,6 +302,7 @@ export function WikiUserPage({
   const handlePostTalk = async (e: React.FormEvent) => {
     e.preventDefault();
     setTalkError(null);
+    setTalkNotice(null);
     if (!talkTopic.trim() || !talkBody.trim()) {
       setTalkError('Preencha o assunto e o texto da mensagem.');
       return;
@@ -250,9 +311,20 @@ export function WikiUserPage({
     const { sanitized: safeBody } = sanitizeRestrictedLinksInText(talkBody);
     setPostingTalk(true);
     try {
-      await postUserTalkMessage(user, user.uid, safeTopic, safeBody);
+      let citedNames: string[] = [];
+      await postUserTalkMessage(user, user.uid, safeTopic, safeBody, {
+        userDirectory,
+        onUsersCited: (names) => {
+          citedNames = names;
+        },
+      });
       setTalkTopic('');
       setTalkBody('');
+      if (citedNames.length > 0) {
+        setTalkNotice(
+          `Notificação de citação enviada para: ${citedNames.join(', ')}.`
+        );
+      }
     } catch (err) {
       setTalkError(
         err instanceof Error ? err.message : 'Erro ao publicar mensagem.'
@@ -612,6 +684,8 @@ export function WikiUserPage({
                         canCreateMissingPages={canCreateMissingPages}
                         onNavigateSlug={onNavigateSlug}
                         onCreateMissingPage={onCreateMissingPage}
+                        onOpenDiff={onOpenDiff}
+                        onMentionClick={onMentionClick}
                       />
                     </article>
                   );
@@ -621,9 +695,20 @@ export function WikiUserPage({
           </section>
 
           <section className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-6 max-w-2xl space-y-4">
-            <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
-              {msg.newTalkTopicTitle}
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
+                {msg.newTalkTopicTitle}
+              </h3>
+              {!isBlocked && (
+                <button
+                  type="button"
+                  onClick={() => setShowMentionPicker((v) => !v)}
+                  className="px-2.5 py-1 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:border-[var(--wiki-accent)] cursor-pointer"
+                >
+                  {msg.mentionBtn}
+                </button>
+              )}
+            </div>
 
             {isBlocked ? (
               <p className="text-sm text-[var(--wiki-alert-text)] leading-relaxed">
@@ -631,6 +716,15 @@ export function WikiUserPage({
               </p>
             ) : (
               <>
+                {talkNotice && (
+                  <div
+                    role="status"
+                    className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] px-3.5 py-2.5 text-xs"
+                  >
+                    {talkNotice}
+                  </div>
+                )}
+
                 {talkError && (
                   <div
                     role="alert"
@@ -649,6 +743,52 @@ export function WikiUserPage({
                   </div>
                 )}
 
+                {showMentionPicker && (
+                  <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-3 space-y-2">
+                    <input
+                      type="search"
+                      value={mentionSearch}
+                      onChange={(e) => setMentionSearch(e.target.value)}
+                      placeholder="Buscar colaborador para notificar via citação..."
+                      className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                    />
+                    {mentionCandidates.length === 0 ? (
+                      <p className="text-xs text-[var(--wiki-text-muted)]">
+                        Nenhum colaborador encontrado para citar.
+                      </p>
+                    ) : (
+                      <div className="max-h-36 overflow-y-auto divide-y divide-[var(--wiki-border)] border border-[var(--wiki-border)]">
+                        {mentionCandidates.slice(0, 12).map((u) => (
+                          <div
+                            key={u.uid}
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs"
+                          >
+                            <span className="truncate font-medium text-[var(--wiki-text)]">
+                              {u.displayName}
+                            </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => insertTalkMention(u.displayName, 'at')}
+                                className="text-[var(--wiki-accent)] hover:underline font-mono cursor-pointer"
+                              >
+                                @Citar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => insertTalkMention(u.displayName, 'ping')}
+                                className="text-[var(--wiki-accent)] hover:underline font-mono cursor-pointer"
+                              >
+                                {'{{Ping}}'}
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <form
                   onSubmit={(e) => void handlePostTalk(e)}
                   className="space-y-3"
@@ -662,6 +802,7 @@ export function WikiUserPage({
                     className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
                   />
                   <textarea
+                    ref={talkBodyRef}
                     value={talkBody}
                     maxLength={BLUEPRINT_LIMITS.TALK_BODY_MAX}
                     onChange={(e) => setTalkBody(e.target.value)}

@@ -1,6 +1,10 @@
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   AlertCircle,
+  Check,
+  Columns2,
+  Copy,
+  FileCode2,
   FileText,
   LifeBuoy,
   Loader2,
@@ -54,6 +58,7 @@ import {
 } from './lib/i18n';
 import {
   addCategoryToContent,
+  extractArticleReferencesFromContent,
   extractCategories,
   extractExcerpt,
   slugifyWikiTitle,
@@ -67,6 +72,7 @@ import {
   loadAndSubscribeWikiExtensions,
   normalizeWikiThemeId,
   seedFirstWikiArticle,
+  subscribeToAllRoles,
   subscribeToMyBlock,
   subscribeToMyRole,
   subscribeToPageRevisions,
@@ -78,6 +84,7 @@ import {
   type BotPageExecutionResult,
 } from './lib/wikiService';
 import type {
+  SourceLayoutMode,
   UserBlockRecord,
   ViewMode,
   WikiConfig,
@@ -85,7 +92,9 @@ import type {
   WikiPage,
   WikiRevision,
   WikiRoleName,
+  WikiRoleRecord,
   WikiThemeId,
+  WikiUserDirectoryEntry,
 } from './types/wiki';
 
 const THEME_META_COLOR: Record<WikiThemeId, string> = {
@@ -178,7 +187,7 @@ function formatDateTime(ts: WikiPage['updatedAt'], locale: string): string {
 interface HashTarget {
   slug: string | null;
   categorySlug: string | null;
-  viewMode: 'read' | 'history';
+  viewMode: 'read' | 'source' | 'history';
   diff: DiffSelection | null;
 }
 
@@ -207,6 +216,9 @@ function parseTargetFromHash(hash: string): HashTarget {
   }
   if (parts[0] === 'pagina') {
     const slug = decodeURIComponent(parts[1]);
+    if (parts[2] === 'codigo') {
+      return { slug, categorySlug: null, viewMode: 'source', diff: null };
+    }
     if (parts[2] === 'historico') {
       return { slug, categorySlug: null, viewMode: 'history', diff: null };
     }
@@ -250,7 +262,7 @@ function buildHash(
   target: {
     slug?: string | null;
     categorySlug?: string | null;
-    viewMode?: 'read' | 'history';
+    viewMode?: 'read' | 'source' | 'history';
     diff?: DiffSelection | null;
   },
   urlLangState: UrlLanguageState
@@ -262,6 +274,8 @@ function buildHash(
       parts.push(`diff/${target.diff.from}/${target.diff.to}`);
     } else if (target.viewMode === 'history') {
       parts.push('historico');
+    } else if (target.viewMode === 'source') {
+      parts.push('codigo');
     }
   } else if (target.categorySlug) {
     parts.push(`categoria/${encodeURIComponent(target.categorySlug)}`);
@@ -533,6 +547,9 @@ export default function App() {
   const [requestedUserTab, setRequestedUserTab] = useState<UserTab>('profile');
   const [pages, setPages] = useState<WikiPage[]>([]);
   const [pagesLoaded, setPagesLoaded] = useState(false);
+  const [roleDirectory, setRoleDirectory] = useState<WikiRoleRecord[]>([]);
+  const [sourceLayout, setSourceLayout] = useState<SourceLayoutMode>('split');
+  const [sourceCopied, setSourceCopied] = useState(false);
   const seedAttemptedRef = useRef(false);
 
   const initialHashTarget = useMemo(
@@ -553,7 +570,9 @@ export default function App() {
       ? 'category'
       : initialHashTarget.viewMode === 'history' && initialHashTarget.slug
         ? 'history'
-        : 'read'
+        : initialHashTarget.viewMode === 'source' && initialHashTarget.slug
+          ? 'source'
+          : 'read'
   );
   const [activeDiff, setActiveDiff] = useState<DiffSelection | null>(
     initialHashTarget.diff
@@ -696,7 +715,13 @@ export default function App() {
         setSelectedCategorySlug(null);
         setSelectedCategoryDisplayName(null);
         setActiveDiff(target.diff);
-        setMode(target.viewMode === 'history' ? 'history' : 'read');
+        setMode(
+          target.viewMode === 'history'
+            ? 'history'
+            : target.viewMode === 'source'
+              ? 'source'
+              : 'read'
+        );
       } else if (target.categorySlug) {
         setSelectedSlug(null);
         setSelectedCategorySlug(target.categorySlug);
@@ -734,6 +759,7 @@ export default function App() {
         setConfigLoaded(false);
         setPages([]);
         setPagesLoaded(false);
+        setRoleDirectory([]);
         seedAttemptedRef.current = false;
         setSelectedSlug(null);
         setSelectedCategorySlug(null);
@@ -774,6 +800,13 @@ export default function App() {
       (err) => setAsyncError(err)
     );
 
+    const unsubAllRoles = subscribeToAllRoles(
+      (items) => setRoleDirectory(items),
+      () => {
+        // Ignore directory listing permission errors cleanly
+      }
+    );
+
     const unsubBlock = subscribeToMyBlock(
       user.uid,
       (block) => setMyBlock(block),
@@ -791,6 +824,7 @@ export default function App() {
     return () => {
       unsubPages();
       unsubRole();
+      unsubAllRoles();
       unsubBlock();
       unsubConfig();
     };
@@ -987,6 +1021,55 @@ export default function App() {
     return pagesBySlug.get(selectedSlug) ?? null;
   }, [pagesBySlug, selectedSlug]);
 
+  const userDirectory = useMemo<WikiUserDirectoryEntry[]>(() => {
+    const map = new Map<string, WikiUserDirectoryEntry>();
+    for (const roleItem of roleDirectory) {
+      if (roleItem.uid && roleItem.displayName) {
+        map.set(roleItem.uid, {
+          uid: roleItem.uid,
+          displayName: roleItem.displayName,
+          role: roleItem.role,
+        });
+      }
+    }
+    for (const p of pages) {
+      if (p.authorId && p.authorName && !map.has(p.authorId)) {
+        map.set(p.authorId, { uid: p.authorId, displayName: p.authorName });
+      }
+      if (p.lastEditorId && p.lastEditorName && !map.has(p.lastEditorId)) {
+        map.set(p.lastEditorId, { uid: p.lastEditorId, displayName: p.lastEditorName });
+      }
+    }
+    if (user) {
+      const existing = map.get(user.uid);
+      map.set(user.uid, {
+        uid: user.uid,
+        displayName:
+          existing?.displayName || user.displayName || user.email || 'Colaborador',
+        role: existing?.role ?? userRole,
+      });
+    }
+    return Array.from(map.values()).sort((a, b) =>
+      a.displayName.localeCompare(b.displayName, locale)
+    );
+  }, [roleDirectory, pages, user, userRole, locale]);
+
+  const referencingPages = useMemo<WikiPage[]>(() => {
+    if (!selectedPage) return [];
+    return pages
+      .filter((p) => {
+        if (p.slug === selectedPage.slug) return false;
+        const refs = extractArticleReferencesFromContent(
+          p.content,
+          pagesBySlug,
+          p.language ?? 'PT',
+          p.slug
+        );
+        return refs.includes(selectedPage.slug);
+      })
+      .sort((a, b) => a.title.localeCompare(b.title, locale));
+  }, [selectedPage, pages, pagesBySlug, locale]);
+
   useEffect(() => {
     const baseTitle =
       'MinimoWiki – Wiki Minimalista do Ecossistema WazzimaGiygg';
@@ -1126,7 +1209,12 @@ export default function App() {
         ? { categorySlug: selectedCategorySlug }
         : {
             slug: selectedSlug,
-            viewMode: mode === 'history' ? 'history' : 'read',
+            viewMode:
+              mode === 'history'
+                ? 'history'
+                : mode === 'source'
+                  ? 'source'
+                  : 'read',
             diff: mode === 'history' ? activeDiff : null,
           },
       nextState
@@ -1223,7 +1311,34 @@ export default function App() {
     );
   };
 
-  const navigateToSlug = (slug: string | null) => {
+  const openPageSource = (slug: string, layout?: SourceLayoutMode) => {
+    setConfirmingDelete(false);
+    setStatusNotice(null);
+    setSourceCopied(false);
+    setSelectedCategorySlug(null);
+    setSelectedCategoryDisplayName(null);
+    setSelectedSlug(slug);
+    setActiveDiff(null);
+    if (layout) {
+      setSourceLayout(layout);
+    }
+    setMode('source');
+    window.location.hash = buildHash(
+      { slug, viewMode: 'source' },
+      urlLangState
+    );
+  };
+
+  const handleCopyArticleSource = (rawContent: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(rawContent).then(() => {
+        setSourceCopied(true);
+        window.setTimeout(() => setSourceCopied(false), 2000);
+      });
+    }
+  };
+
+  const navigateToSlug = (slug: string | null, sectionId?: string) => {
     setConfirmingDelete(false);
     setStatusNotice(null);
     setDraftInitialCategory('');
@@ -1234,6 +1349,18 @@ export default function App() {
     setActiveDiff(null);
     setMode('read');
     window.location.hash = buildHash({ slug }, urlLangState);
+    if (sectionId) {
+      const scrollToAnchor = () => {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+      requestAnimationFrame(() => {
+        scrollToAnchor();
+        window.setTimeout(scrollToAnchor, 90);
+      });
+    }
   };
 
   const openCategory = (categoryNameOrSlug: string) => {
@@ -1326,26 +1453,39 @@ export default function App() {
       return;
     }
     let botResult: BotPageExecutionResult | undefined;
+    let citedNames: string[] = [];
     const slug = await createWikiPage(user, title, content, summary, language, {
       skipAutoBotCheck: !botVerificationEnabled,
+      userDirectory,
       onBotVerification: (res) => {
         botResult = res;
       },
+      onUsersCited: (names) => {
+        citedNames = names;
+      },
     });
     navigateToSlug(slug);
+    const citeNotice =
+      citedNames.length > 0
+        ? ` Citações notificadas na discussão de: ${citedNames.join(', ')}.`
+        : '';
     if (botResult) {
       if (botResult.status === 'updated' && botResult.addedTemplates.length > 0) {
         const talkInfo = botResult.talkNotified
           ? ' Um aviso foi registrado na sua página de discussão.'
           : '';
         setStatusNotice(
-          `Artigo criado e verificado pelos bots: inserida(s) ${botResult.addedTemplates.join(', ')}.${talkInfo}`
+          `Artigo criado e verificado pelos bots: inserida(s) ${botResult.addedTemplates.join(', ')}.${talkInfo}${citeNotice}`
         );
       } else if (botResult.status === 'clean') {
         setStatusNotice(
-          'Artigo criado e aprovado na verificação automática pelos bots sem pendências.'
+          `Artigo criado e aprovado na verificação automática pelos bots sem pendências.${citeNotice}`
         );
+      } else if (citeNotice) {
+        setStatusNotice(citeNotice.trim());
       }
+    } else if (citeNotice) {
+      setStatusNotice(citeNotice.trim());
     }
   };
 
@@ -1359,6 +1499,7 @@ export default function App() {
       if (isBlocked) setStatusNotice(msg.blockedAccountNotice);
       return;
     }
+    let citedNames: string[] = [];
     await updateWikiPage(
       user,
       selectedPage,
@@ -1366,9 +1507,20 @@ export default function App() {
       content,
       summary,
       language,
-      'edit'
+      'edit',
+      {
+        userDirectory,
+        onUsersCited: (names) => {
+          citedNames = names;
+        },
+      }
     );
     setMode('read');
+    if (citedNames.length > 0) {
+      setStatusNotice(
+        `Alterações salvas. Notificação de citação enviada para: ${citedNames.join(', ')}.`
+      );
+    }
   };
 
   const handleRestoreRevision = async (revision: WikiRevision) => {
@@ -1376,6 +1528,7 @@ export default function App() {
       if (isBlocked) setStatusNotice(msg.blockedAccountNotice);
       return;
     }
+    let citedNames: string[] = [];
     await updateWikiPage(
       user,
       selectedPage,
@@ -1383,9 +1536,20 @@ export default function App() {
       revision.content,
       `v${revision.version}`,
       selectedPage.language ?? urlLangState.lang,
-      'restore'
+      'restore',
+      {
+        userDirectory,
+        onUsersCited: (names) => {
+          citedNames = names;
+        },
+      }
     );
     setMode('read');
+    if (citedNames.length > 0) {
+      setStatusNotice(
+        `Revisão restaurada. Notificação de citação enviada para: ${citedNames.join(', ')}.`
+      );
+    }
   };
 
   const handleDeleteCurrentPage = async () => {
@@ -2218,7 +2382,10 @@ export default function App() {
                   {filteredPages.map((p) => {
                     const isActive =
                       selectedSlug === p.slug &&
-                      (mode === 'read' || mode === 'edit' || mode === 'history');
+                      (mode === 'read' ||
+                        mode === 'source' ||
+                        mode === 'edit' ||
+                        mode === 'history');
                     return (
                       <li key={p.id}>
                         <button
@@ -2345,6 +2512,7 @@ export default function App() {
               activeLang={draftInitialLanguage ?? urlLangState.lang}
               msg={msg}
               pagesBySlug={pagesBySlug}
+              userDirectory={userDirectory}
               categoriesEnabled={categoriesEnabled}
               templatesEnabled={templatesEnabled}
               canCreateMissingPages={canCreatePages}
@@ -2353,6 +2521,7 @@ export default function App() {
               onNavigateSlug={navigateToSlug}
               onCreateMissingPage={startCreatePage}
               onNavigateCategory={openCategory}
+              onOpenDiff={openPageDiff}
             />
           )}
 
@@ -2370,6 +2539,7 @@ export default function App() {
               msg={msg}
               pages={pages}
               pagesBySlug={pagesBySlug}
+              userDirectory={userDirectory}
               onNavigateSlug={navigateToSlug}
               onCreateMissingPage={startCreatePage}
               onOpenAdmin={() => openView('admin')}
@@ -2413,6 +2583,7 @@ export default function App() {
               onNavigateSlug={navigateToSlug}
               onCreateMissingPage={startCreatePage}
               onNavigateCategory={openCategory}
+              onOpenDiff={openPageDiff}
             />
           )}
 
@@ -2728,13 +2899,20 @@ export default function App() {
                 </h1>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--wiki-border)] text-sm">
-                  <div className="flex items-center gap-5">
+                  <div className="flex items-center gap-5 overflow-x-auto">
                     <button
                       type="button"
-                      onClick={() => setMode('read')}
+                      onClick={() => navigateToSlug(selectedPage.slug)}
                       className="pb-2 border-b-2 border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {msg.readTab}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openPageSource(selectedPage.slug)}
+                      className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {msg.sourceTab}
                     </button>
                     {canEditSelected && (
                       <button
@@ -2853,6 +3031,7 @@ export default function App() {
                 pagesBySlug={pagesBySlug}
                 currentLang={selectedPage.language ?? urlLangState.lang}
                 pageTitle={selectedPage.title}
+                currentPageSlug={selectedPage.slug}
                 totalArticlesCount={pages.length}
                 categoriesEnabled={categoriesEnabled}
                 templatesEnabled={templatesEnabled}
@@ -2866,11 +3045,14 @@ export default function App() {
                   )
                 }
                 onNavigateCategory={openCategory}
+                onOpenDiff={openPageDiff}
                 onQuickAddCategory={
                   canEditSelected && categoriesEnabled
                     ? handleQuickAddCategory
                     : undefined
                 }
+                referencingPages={referencingPages}
+                backlinksHeading={msg.backlinksHeading}
                 categoriesLabel={msg.categoriesLabel}
                 addCategoryLabel={msg.addCategoryBtn}
                 categoryPlaceholder={msg.categoryInputPlaceholder}
@@ -2878,15 +3060,194 @@ export default function App() {
             </article>
           )}
 
+          {mode === 'source' && selectedPage !== null && (
+            <section
+              className={`space-y-5 ${
+                sourceLayout === 'split' ? 'max-w-[1400px]' : 'max-w-4xl'
+              }`}
+            >
+              <header className="space-y-3">
+                <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1.5">
+                  {selectedPage.title}
+                </h1>
+
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--wiki-border)] text-sm">
+                  <div className="flex items-center gap-5 overflow-x-auto">
+                    <button
+                      type="button"
+                      onClick={() => navigateToSlug(selectedPage.slug)}
+                      className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {msg.readTab}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openPageSource(selectedPage.slug)}
+                      className="pb-2 border-b-2 border-[var(--wiki-accent)] font-medium text-[var(--wiki-text)] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {msg.sourceTab}
+                    </button>
+                    {canEditSelected && (
+                      <button
+                        type="button"
+                        onClick={() => setMode('edit')}
+                        className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        {msg.editTab}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openPageHistory(selectedPage.slug)}
+                      className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {msg.historyTab}
+                    </button>
+                  </div>
+
+                  <div className="pb-2 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSourceLayout('split')}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        sourceLayout === 'split'
+                          ? 'border-[var(--wiki-accent)] bg-[var(--wiki-surface-alt)] font-semibold text-[var(--wiki-text)]'
+                          : 'border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                      }`}
+                    >
+                      <Columns2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{msg.sideBySideTab}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSourceLayout('code')}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        sourceLayout === 'code'
+                          ? 'border-[var(--wiki-accent)] bg-[var(--wiki-surface-alt)] font-semibold text-[var(--wiki-text)]'
+                          : 'border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                      }`}
+                    >
+                      <FileCode2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{msg.codeOnlyMode}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSourceLayout('formatted')}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        sourceLayout === 'formatted'
+                          ? 'border-[var(--wiki-accent)] bg-[var(--wiki-surface-alt)] font-semibold text-[var(--wiki-text)]'
+                          : 'border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                      }`}
+                    >
+                      <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{msg.formattedOnlyMode}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyArticleSource(selectedPage.content)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:border-[var(--wiki-accent)] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {sourceCopied ? (
+                        <Check className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{sourceCopied ? msg.copiedBtn : msg.copyCodeBtn}</span>
+                    </button>
+                  </div>
+                </div>
+              </header>
+
+              <div
+                className={
+                  sourceLayout === 'split'
+                    ? 'grid grid-cols-1 xl:grid-cols-2 gap-6 items-start'
+                    : 'space-y-4'
+                }
+              >
+                {(sourceLayout === 'split' || sourceLayout === 'code') && (
+                  <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] overflow-hidden">
+                    <div className="px-3.5 py-2 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] flex items-center justify-between gap-2 text-xs text-[var(--wiki-text-muted)]">
+                      <span className="font-mono font-semibold text-[var(--wiki-text)]">
+                        {msg.codeOnlyMode} · v{selectedPage.version} ({selectedPage.language ?? 'PT'})
+                      </span>
+                      <span className="tabular-nums">
+                        {selectedPage.content.split('\n').length} linhas
+                      </span>
+                    </div>
+                    <div className="max-h-[70vh] overflow-auto font-mono text-[13px] leading-[1.6]">
+                      <table className="w-full border-collapse">
+                        <tbody>
+                          {selectedPage.content.split('\n').map((lineText, idx) => (
+                            <tr
+                              key={idx}
+                              className="hover:bg-[var(--wiki-surface-alt)] align-top"
+                            >
+                              <td className="w-11 select-none text-right pr-3 pl-2 py-0.5 text-[11px] text-[var(--wiki-text-muted)] border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] tabular-nums">
+                                {idx + 1}
+                              </td>
+                              <td className="pl-3 pr-4 py-0.5 whitespace-pre-wrap break-words text-[var(--wiki-text)]">
+                                {lineText || '\u00A0'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {(sourceLayout === 'split' || sourceLayout === 'formatted') && (
+                  <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-5 min-w-0">
+                    <div className="pb-2 mb-4 border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
+                      {msg.formattedOnlyMode}
+                    </div>
+                    <WikiRenderer
+                      content={selectedPage.content}
+                      pagesBySlug={pagesBySlug}
+                      currentLang={selectedPage.language ?? urlLangState.lang}
+                      pageTitle={selectedPage.title}
+                      currentPageSlug={selectedPage.slug}
+                      totalArticlesCount={pages.length}
+                      categoriesEnabled={categoriesEnabled}
+                      templatesEnabled={templatesEnabled}
+                      canCreateMissingPages={canCreatePages}
+                      onNavigateSlug={navigateToSlug}
+                      onCreateMissingPage={(missingTitle) =>
+                        startCreatePage(
+                          missingTitle,
+                          '',
+                          selectedPage.language ?? urlLangState.lang
+                        )
+                      }
+                      onNavigateCategory={openCategory}
+                      onOpenDiff={openPageDiff}
+                      referencingPages={referencingPages}
+                      backlinksHeading={msg.backlinksHeading}
+                      categoriesLabel={msg.categoriesLabel}
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
           {mode === 'edit' && selectedPage !== null && (
             <div className="space-y-4">
-              <div className="max-w-4xl flex items-center gap-5 border-b border-[var(--wiki-border)] text-sm">
+              <div className="max-w-4xl flex items-center gap-5 overflow-x-auto border-b border-[var(--wiki-border)] text-sm">
                 <button
                   type="button"
                   onClick={() => navigateToSlug(selectedPage.slug)}
                   className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.readTab}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openPageSource(selectedPage.slug)}
+                  className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {msg.sourceTab}
                 </button>
                 <button
                   type="button"
@@ -2912,6 +3273,7 @@ export default function App() {
                 msg={msg}
                 existingPage={selectedPage}
                 pagesBySlug={pagesBySlug}
+                userDirectory={userDirectory}
                 categoriesEnabled={categoriesEnabled}
                 templatesEnabled={templatesEnabled}
                 canCreateMissingPages={canCreatePages}
@@ -2926,19 +3288,27 @@ export default function App() {
                   )
                 }
                 onNavigateCategory={openCategory}
+                onOpenDiff={openPageDiff}
               />
             </div>
           )}
 
           {mode === 'history' && selectedPage !== null && (
             <div className="space-y-4">
-              <div className="max-w-5xl flex items-center gap-5 border-b border-[var(--wiki-border)] text-sm">
+              <div className="max-w-5xl flex items-center gap-5 overflow-x-auto border-b border-[var(--wiki-border)] text-sm">
                 <button
                   type="button"
                   onClick={() => navigateToSlug(selectedPage.slug)}
                   className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {msg.readTab}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openPageSource(selectedPage.slug)}
+                  className="pb-2 border-b-2 border-transparent text-[var(--wiki-accent)] hover:border-[var(--wiki-border-strong)] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {msg.sourceTab}
                 </button>
                 {canEditSelected && (
                   <button
@@ -2984,6 +3354,7 @@ export default function App() {
                     selectedPage.language ?? urlLangState.lang
                   )
                 }
+                onOpenDiff={openPageDiff}
               />
             </div>
           )}

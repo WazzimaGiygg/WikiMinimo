@@ -41,7 +41,10 @@ import {
   type WikiBotRuleId,
 } from './wikiBots';
 import { sanitizeRestrictedLinksInText } from './wikimediaNetwork';
-import { buildWikiPageSlug } from './wikiParser';
+import {
+  buildWikiPageSlug,
+  extractUserCitationsFromText,
+} from './wikiParser';
 import type {
   AccountCheckRecord,
   AdminUserTalkEntry,
@@ -59,6 +62,7 @@ import type {
   WikiRoleName,
   WikiRoleRecord,
   WikiThemeId,
+  WikiUserDirectoryEntry,
 } from '../types/wiki';
 
 export const DEFAULT_WIKI_CONFIG: WikiConfig = {
@@ -695,11 +699,216 @@ export async function fetchAllUsersTalkOverview(
   return { entries, countByUser };
 }
 
+function normalizeCitationLookup(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function fetchRoleDirectoryEntries(): Promise<WikiUserDirectoryEntry[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'roles'),
+        where('role', 'in', ['editor', 'burocrata', 'administrador']),
+        limit(200)
+      )
+    );
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const roleVal = data.role;
+      const role: WikiRoleName =
+        roleVal === 'administrador' ||
+        roleVal === 'burocrata' ||
+        roleVal === 'editor'
+          ? roleVal
+          : 'editor';
+      return {
+        uid: String(data.uid ?? d.id),
+        displayName: String(data.displayName ?? 'Colaborador'),
+        role,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export function resolveCitedUsersFromDirectory(
+  citedNames: string[],
+  directory: WikiUserDirectoryEntry[]
+): WikiUserDirectoryEntry[] {
+  if (citedNames.length === 0 || directory.length === 0) return [];
+  const exactMap = new Map<string, WikiUserDirectoryEntry>();
+  const slugHandleMap = new Map<string, WikiUserDirectoryEntry>();
+  const firstWordCounts = new Map<string, number>();
+  const firstWordMap = new Map<string, WikiUserDirectoryEntry>();
+
+  for (const entry of directory) {
+    if (!entry.uid || !entry.displayName) continue;
+    const norm = normalizeCitationLookup(entry.displayName);
+    if (norm && !exactMap.has(norm)) {
+      exactMap.set(norm, entry);
+    }
+    const uidNorm = normalizeCitationLookup(entry.uid);
+    if (uidNorm && !exactMap.has(uidNorm)) {
+      exactMap.set(uidNorm, entry);
+    }
+    const compact = norm.replace(/[^a-z0-9._-]+/g, '');
+    if (compact && !slugHandleMap.has(compact)) {
+      slugHandleMap.set(compact, entry);
+    }
+    const dotCompact = norm.replace(/\s+/g, '.');
+    if (dotCompact && !slugHandleMap.has(dotCompact)) {
+      slugHandleMap.set(dotCompact, entry);
+    }
+    const firstWord = norm.split(' ')[0] ?? '';
+    if (firstWord.length >= 2) {
+      firstWordCounts.set(firstWord, (firstWordCounts.get(firstWord) ?? 0) + 1);
+      firstWordMap.set(firstWord, entry);
+    }
+  }
+
+  const matched = new Map<string, WikiUserDirectoryEntry>();
+  for (const rawName of citedNames) {
+    const key = normalizeCitationLookup(rawName);
+    if (!key) continue;
+    const compactKey = key.replace(/[^a-z0-9._-]+/g, '');
+    const hit =
+      exactMap.get(key) ??
+      slugHandleMap.get(key) ??
+      slugHandleMap.get(compactKey) ??
+      ((firstWordCounts.get(key) ?? 0) === 1 ? firstWordMap.get(key) : undefined);
+
+    if (hit && !matched.has(hit.uid)) {
+      matched.set(hit.uid, hit);
+    }
+  }
+
+  return Array.from(matched.values());
+}
+
+export async function notifyCitedUsersForAction(
+  actor: User,
+  citedNames: string[],
+  context:
+    | {
+        kind: 'article';
+        slug: string;
+        pageTitle: string;
+        fromVersion: number;
+        toVersion: number;
+        summary?: string;
+      }
+    | {
+        kind: 'talk';
+        talkOwnerUid: string;
+        talkTopic: string;
+        excerpt?: string;
+      },
+  userDirectory?: WikiUserDirectoryEntry[]
+): Promise<string[]> {
+  if (!citedNames.length || !actor.email) return [];
+
+  const mergedDirectory = new Map<string, WikiUserDirectoryEntry>();
+  for (const item of userDirectory ?? []) {
+    if (item.uid) mergedDirectory.set(item.uid, item);
+  }
+  const fetchedRoles = await fetchRoleDirectoryEntries();
+  for (const item of fetchedRoles) {
+    if (!mergedDirectory.has(item.uid)) {
+      mergedDirectory.set(item.uid, item);
+    }
+  }
+
+  const recipients = resolveCitedUsersFromDirectory(
+    citedNames,
+    Array.from(mergedDirectory.values())
+  ).filter((target) => {
+    if (target.uid === actor.uid) return false;
+    if (context.kind === 'talk' && target.uid === context.talkOwnerUid) {
+      return false;
+    }
+    return true;
+  });
+
+  if (recipients.length === 0) return [];
+
+  const actorName = getSafeAuthorName(actor);
+  const limitedRecipients = recipients.slice(0, 20);
+  const batch = writeBatch(db);
+
+  for (const target of limitedRecipients) {
+    const messageId = createUniqueMessageId('cit');
+    const talkRef = doc(db, 'user_talks', target.uid, 'messages', messageId);
+
+    const topic =
+      context.kind === 'article'
+        ? clampString(
+            `Citação em artigo: ${context.pageTitle}`,
+            BLUEPRINT_LIMITS.TALK_TOPIC_MAX
+          )
+        : clampString(
+            `Citação em discussão: ${context.talkTopic}`,
+            BLUEPRINT_LIMITS.TALK_TOPIC_MAX
+          );
+
+    const rawBody =
+      context.kind === 'article'
+        ? [
+            `O colaborador **${actorName}** citou você no artigo [[${context.pageTitle}]] (versão v${context.toVersion}).`,
+            `[[Especial:Diff/${context.slug}/${context.fromVersion}/${context.toVersion}|Comparar revisão da citação (v${context.fromVersion} → v${context.toVersion})]]`,
+            context.summary ? `Resumo da edição: ${context.summary}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n\n')
+        : [
+            `O colaborador **${actorName}** citou você no tópico «${context.talkTopic}».`,
+            context.excerpt
+              ? `Trecho citado:\n> ${context.excerpt.replace(/\n+/g, ' ').slice(0, 320)}`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('\n\n');
+
+    const body = clampString(
+      sanitizeRestrictedLinksInText(rawBody).sanitized,
+      BLUEPRINT_LIMITS.TALK_BODY_MAX
+    );
+
+    batch.set(talkRef, {
+      targetUserId: target.uid,
+      authorId: actor.uid,
+      authorName: actorName,
+      topic,
+      body,
+      isVisible: true,
+      messageType: 'comment',
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+    return limitedRecipients.map((r) => r.displayName);
+  } catch (err) {
+    console.warn('[MinimoWiki] Não foi possível notificar usuários citados:', err);
+    return [];
+  }
+}
+
 export async function postUserTalkMessage(
   author: User,
   targetUserId: string,
   rawTopic: string,
-  rawBody: string
+  rawBody: string,
+  options?: {
+    userDirectory?: WikiUserDirectoryEntry[];
+    onUsersCited?: (names: string[]) => void;
+  }
 ): Promise<void> {
   const safeTargetId = assertValidDocId(targetUserId, 'usuário');
   const topic = clampString(
@@ -736,6 +945,24 @@ export async function postUserTalkMessage(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+
+  const citedNames = extractUserCitationsFromText(`${topic}\n${body}`);
+  if (citedNames.length > 0) {
+    const notified = await notifyCitedUsersForAction(
+      author,
+      citedNames,
+      {
+        kind: 'talk',
+        talkOwnerUid: safeTargetId,
+        talkTopic: topic,
+        excerpt: body,
+      },
+      options?.userDirectory
+    );
+    if (notified.length > 0) {
+      options?.onUsersCited?.(notified);
+    }
   }
 }
 
@@ -2113,6 +2340,8 @@ export async function createWikiPage(
     skipAutoBotCheck?: boolean;
     selectedBotIds?: WikiBotRuleId[];
     onBotVerification?: (result: BotPageExecutionResult) => void;
+    userDirectory?: WikiUserDirectoryEntry[];
+    onUsersCited?: (names: string[]) => void;
   }
 ): Promise<string> {
   const title = clampString(rawTitle, BLUEPRINT_LIMITS.TITLE_MAX);
@@ -2205,6 +2434,26 @@ export async function createWikiPage(
     handleFirestoreError(error, OperationType.CREATE, `pages/${slug}`);
   }
 
+  const citedNames = extractUserCitationsFromText(`${content}\n${summary}`);
+  if (citedNames.length > 0) {
+    const notified = await notifyCitedUsersForAction(
+      user,
+      citedNames,
+      {
+        kind: 'article',
+        slug,
+        pageTitle: title,
+        fromVersion: 0,
+        toVersion: 1,
+        summary,
+      },
+      options?.userDirectory
+    );
+    if (notified.length > 0) {
+      options?.onUsersCited?.(notified);
+    }
+  }
+
   if (!options?.skipAutoBotCheck) {
     try {
       const createdPage: WikiPage = {
@@ -2262,7 +2511,11 @@ export async function updateWikiPage(
   rawContent: string,
   rawSummary: string,
   rawLanguage?: string,
-  actionType: 'edit' | 'restore' = 'edit'
+  actionType: 'edit' | 'restore' = 'edit',
+  options?: {
+    userDirectory?: WikiUserDirectoryEntry[];
+    onUsersCited?: (names: string[]) => void;
+  }
 ): Promise<void> {
   const title = clampString(rawTitle, BLUEPRINT_LIMITS.TITLE_MAX);
   const content = sanitizeRestrictedLinksInText(rawContent)
@@ -2331,6 +2584,34 @@ export async function updateWikiPage(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `pages/${page.slug}`);
+  }
+
+  const previousKeys = new Set(
+    extractUserCitationsFromText(page.content).map(normalizeCitationLookup)
+  );
+  const nextContentMentions = extractUserCitationsFromText(content).filter(
+    (name) => !previousKeys.has(normalizeCitationLookup(name))
+  );
+  const summaryMentions = extractUserCitationsFromText(summary);
+  const newlyCited = Array.from(new Set([...nextContentMentions, ...summaryMentions]));
+
+  if (newlyCited.length > 0) {
+    const notified = await notifyCitedUsersForAction(
+      user,
+      newlyCited,
+      {
+        kind: 'article',
+        slug: page.slug,
+        pageTitle: title,
+        fromVersion: page.version,
+        toVersion: nextVersion,
+        summary,
+      },
+      options?.userDirectory
+    );
+    if (notified.length > 0) {
+      options?.onUsersCited?.(notified);
+    }
   }
 }
 

@@ -1,7 +1,10 @@
 import {
   AlertCircle,
   AlertTriangle,
+  AtSign,
   BookOpen,
+  FileText,
+  GitCompareArrows,
   Info,
   MapPin,
   Quote,
@@ -13,7 +16,9 @@ import {
   CHRONUS_DENIED_MESSAGE,
 } from '../lib/wikimediaNetwork';
 import {
+  parseDiffLinkTarget,
   parseInlineTokens,
+  parseUserLinkTarget,
   parseWikiContent,
   resolveWikiLinkPage,
   slugifyWikiTitle,
@@ -21,8 +26,10 @@ import {
   type TextAlign,
 } from '../lib/wikiParser';
 import {
+  getTemplateNamespaceForLang,
   normalizeTemplateKey,
   resolveBuiltInTemplate,
+  resolveLocalTemplatePage,
   type ParsedTemplateCall,
   type ResolvedTemplateModel,
 } from '../lib/wikiTemplates';
@@ -32,15 +39,20 @@ interface WikiRendererProps {
   content: string;
   pagesBySlug: Map<string, WikiPage>;
   currentLang?: string;
+  currentPageSlug?: string;
   pageTitle?: string;
   totalArticlesCount?: number;
   transclusionDepth?: number;
   categoriesEnabled?: boolean;
   templatesEnabled?: boolean;
   canCreateMissingPages?: boolean;
-  onNavigateSlug: (slug: string) => void;
+  referencingPages?: WikiPage[];
+  backlinksHeading?: string;
+  onNavigateSlug: (slug: string, sectionId?: string) => void;
   onCreateMissingPage: (title: string) => void;
   onNavigateCategory?: (categoryName: string) => void;
+  onOpenDiff?: (slug: string, fromVersion: number, toVersion: number) => void;
+  onMentionClick?: (userName: string) => void;
   onQuickAddCategory?: (categoryName: string) => Promise<void>;
   categoriesLabel?: string;
   addCategoryLabel?: string;
@@ -226,15 +238,20 @@ export function WikiRenderer({
   content,
   pagesBySlug,
   currentLang = 'PT',
+  currentPageSlug,
   pageTitle,
   totalArticlesCount,
   transclusionDepth = 0,
   categoriesEnabled = true,
   templatesEnabled = true,
   canCreateMissingPages = true,
+  referencingPages,
+  backlinksHeading = 'Artigos que referenciam este artigo',
   onNavigateSlug,
   onCreateMissingPage,
   onNavigateCategory,
+  onOpenDiff,
+  onMentionClick,
   onQuickAddCategory,
   categoriesLabel = 'Categorias',
   addCategoryLabel = 'Adicionar categoria',
@@ -267,16 +284,137 @@ export function WikiRenderer({
     }
   };
 
+  const scrollToSectionId = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const renderDiffReference = (
+    slug: string | null,
+    fromVer: number,
+    toVer: number,
+    label: string,
+    key?: string | number
+  ) => {
+    const targetSlug = (slug || currentPageSlug || '').trim();
+    if (!targetSlug) {
+      return (
+        <span key={key} className="text-[var(--wiki-text-muted)] font-mono text-[0.92em]">
+          {label}
+        </span>
+      );
+    }
+    const targetPage = pagesBySlug.get(targetSlug);
+    const href = `#/pagina/${encodeURIComponent(targetSlug)}/diff/${fromVer}/${toVer}`;
+    const titleText = targetPage
+      ? `Comparar revisões v${fromVer} → v${toVer} em ${targetPage.title}`
+      : `Comparar revisões v${fromVer} → v${toVer} em ${targetSlug}`;
+
+    if (onOpenDiff) {
+      return (
+        <a
+          key={key}
+          href={href}
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenDiff(targetSlug, fromVer, toVer);
+          }}
+          title={titleText}
+          className="inline-flex items-center gap-1 font-normal text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline underline-offset-2 cursor-pointer"
+        >
+          <GitCompareArrows className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <span>{label}</span>
+        </a>
+      );
+    }
+
+    return (
+      <button
+        key={key}
+        type="button"
+        onClick={() => onNavigateSlug(targetSlug)}
+        title={titleText}
+        className="inline-flex items-center gap-1 font-normal text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline underline-offset-2 cursor-pointer"
+      >
+        <GitCompareArrows className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </button>
+    );
+  };
+
+  const renderUserMention = (
+    username: string,
+    label: string,
+    key?: string | number
+  ) => {
+    const titleText = `Usuário citado: ${username} (notificado na página de discussão)`;
+    if (onMentionClick) {
+      return (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onMentionClick(username)}
+          title={titleText}
+          className="inline-flex items-center gap-0.5 font-medium text-[var(--wiki-accent)] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1 text-[0.92em] hover:border-[var(--wiki-accent)] hover:underline cursor-pointer"
+        >
+          {label}
+        </button>
+      );
+    }
+    return (
+      <span
+        key={key}
+        title={titleText}
+        className="inline-flex items-center gap-0.5 font-medium text-[var(--wiki-accent)] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1 text-[0.92em]"
+      >
+        {label}
+      </span>
+    );
+  };
+
   const renderWikiLinkButton = (
     target: string,
     label: string,
     key?: string | number
   ) => {
-    const { targetSlug, page: resolvedPage } = resolveWikiLinkPage(
-      target,
-      pagesBySlug,
-      currentLang
-    );
+    const diffRef = parseDiffLinkTarget(target, currentPageSlug);
+    if (diffRef) {
+      return renderDiffReference(
+        diffRef.slug,
+        diffRef.from,
+        diffRef.to,
+        label,
+        key
+      );
+    }
+
+    const mentionedUser = parseUserLinkTarget(target);
+    if (mentionedUser) {
+      return renderUserMention(mentionedUser, label, key);
+    }
+
+    const { targetSlug, page: resolvedPage, sectionId, sectionTitle } =
+      resolveWikiLinkPage(target, pagesBySlug, currentLang);
+
+    if (targetSlug === '' && sectionId) {
+      return (
+        <a
+          key={key}
+          href={`#${sectionId}`}
+          onClick={(e) => {
+            e.preventDefault();
+            scrollToSectionId(sectionId);
+          }}
+          title={sectionTitle ? `Ir para a seção: ${sectionTitle}` : undefined}
+          className="inline font-normal text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline underline-offset-2 cursor-pointer"
+        >
+          {label}
+        </a>
+      );
+    }
+
     const exists = resolvedPage !== undefined;
     if (!exists && !canCreateMissingPages) {
       return (
@@ -289,17 +427,22 @@ export function WikiRenderer({
         </span>
       );
     }
+    const cleanCreateTitle = target.split('#')[0].trim() || target;
     return (
       <button
         key={key}
         type="button"
         onClick={() =>
-          exists ? onNavigateSlug(targetSlug) : onCreateMissingPage(target)
+          exists
+            ? onNavigateSlug(targetSlug, sectionId)
+            : onCreateMissingPage(cleanCreateTitle)
         }
         title={
           exists
-            ? `Abrir ${target}`
-            : `${target} (página ainda não existe — clique para criar)`
+            ? sectionTitle
+              ? `Abrir ${resolvedPage.title} — seção ${sectionTitle}`
+              : `Abrir ${resolvedPage.title}`
+            : `${cleanCreateTitle} (página ainda não existe — clique para criar)`
         }
         className={`inline font-normal underline-offset-2 hover:underline cursor-pointer ${
           exists
@@ -441,6 +584,8 @@ export function WikiRenderer({
           );
         case 'wikilink':
           return renderWikiLinkButton(token.target, token.label, idx);
+        case 'mention':
+          return renderUserMention(token.username, token.label, idx);
         case 'template': {
           if (!templatesEnabled) {
             return <Fragment key={idx}>{token.raw}</Fragment>;
@@ -448,6 +593,46 @@ export function WikiRenderer({
           const model = resolveBuiltInTemplate(token.parsed, currentLang);
           if (model?.kind === 'citation') {
             return <Fragment key={idx}>{renderTemplateCitation(model, true)}</Fragment>;
+          }
+          if (model?.kind === 'diff-ref') {
+            return (
+              <Fragment key={idx}>
+                {renderDiffReference(
+                  model.pageTarget || currentPageSlug || null,
+                  model.fromVersion,
+                  model.toVersion,
+                  model.label,
+                  idx
+                )}
+              </Fragment>
+            );
+          }
+          if (model?.kind === 'article-ref') {
+            const artTarget = model.section
+              ? `${model.target}#${model.section}`
+              : model.target;
+            return (
+              <Fragment key={idx}>
+                {renderWikiLinkButton(artTarget, model.label || artTarget, idx)}
+              </Fragment>
+            );
+          }
+          if (model?.kind === 'user-mention') {
+            return (
+              <span key={idx} className="inline-flex flex-wrap items-center gap-1">
+                {model.prefix && (
+                  <span className="text-[var(--wiki-text-muted)]">
+                    {model.prefix}{' '}
+                  </span>
+                )}
+                {model.users.map((u, uIdx) => (
+                  <Fragment key={uIdx}>
+                    {uIdx > 0 && ', '}
+                    {renderUserMention(u, `@${u}`, `inline-mention-${idx}-${uIdx}`)}
+                  </Fragment>
+                ))}
+              </span>
+            );
           }
           if (model?.kind === 'ambox') {
             return (
@@ -544,7 +729,29 @@ export function WikiRenderer({
           if (model?.kind === 'clear') {
             return <span key={idx} className="block clear-both" aria-hidden="true" />;
           }
-          const tplPageTarget = `Predefinição:${token.parsed.name}`;
+          const localInlineTpl = resolveLocalTemplatePage(
+            token.parsed.name,
+            pagesBySlug,
+            currentLang
+          );
+          if (
+            localInlineTpl &&
+            transclusionDepth < 2 &&
+            !localInlineTpl.content.includes('\n')
+          ) {
+            const expandedInline = substituteTemplatePlaceholders(
+              localInlineTpl.content,
+              token.parsed
+            );
+            return (
+              <Fragment key={idx}>
+                {renderInlineTokens(parseInlineTokens(expandedInline))}
+              </Fragment>
+            );
+          }
+          const tplPageTarget =
+            localInlineTpl?.title ??
+            `${getTemplateNamespaceForLang(currentLang)}:${token.parsed.name}`;
           return renderWikiLinkButton(tplPageTarget, token.raw, idx);
         }
       }
@@ -564,51 +771,47 @@ export function WikiRenderer({
     const model = resolveBuiltInTemplate(parsed, currentLang);
 
     if (!model) {
-      // Attempt local Predefinição:... or Template:... page transclusion
-      const candidateNames = [
-        `Predefinição:${parsed.name}`,
-        `Template:${parsed.name}`,
+      const tplPage = resolveLocalTemplatePage(
         parsed.name,
-      ];
-      for (const candidate of candidateNames) {
-        const { page: tplPage } = resolveWikiLinkPage(
-          candidate,
-          pagesBySlug,
-          currentLang
+        pagesBySlug,
+        currentLang
+      );
+      if (tplPage && transclusionDepth < 2) {
+        const expanded = substituteTemplatePlaceholders(tplPage.content, parsed);
+        return (
+          <div
+            key={key}
+            className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 my-3"
+          >
+            <WikiRenderer
+              content={expanded}
+              pagesBySlug={pagesBySlug}
+              currentLang={tplPage.language ?? currentLang}
+              currentPageSlug={currentPageSlug}
+              pageTitle={pageTitle}
+              totalArticlesCount={totalArticlesCount ?? pagesBySlug.size}
+              transclusionDepth={transclusionDepth + 1}
+              categoriesEnabled={false}
+              templatesEnabled={templatesEnabled}
+              canCreateMissingPages={canCreateMissingPages}
+              onNavigateSlug={onNavigateSlug}
+              onCreateMissingPage={onCreateMissingPage}
+              onNavigateCategory={onNavigateCategory}
+              onOpenDiff={onOpenDiff}
+              onMentionClick={onMentionClick}
+            />
+          </div>
         );
-        if (tplPage && transclusionDepth < 2) {
-          const expanded = substituteTemplatePlaceholders(tplPage.content, parsed);
-          return (
-            <div
-              key={key}
-              className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 my-3"
-            >
-              <WikiRenderer
-                content={expanded}
-                pagesBySlug={pagesBySlug}
-                currentLang={currentLang}
-                pageTitle={pageTitle}
-                totalArticlesCount={totalArticlesCount ?? pagesBySlug.size}
-                transclusionDepth={transclusionDepth + 1}
-                categoriesEnabled={false}
-                templatesEnabled={templatesEnabled}
-                canCreateMissingPages={canCreateMissingPages}
-                onNavigateSlug={onNavigateSlug}
-                onCreateMissingPage={onCreateMissingPage}
-                onNavigateCategory={onNavigateCategory}
-              />
-            </div>
-          );
-        }
       }
 
+      const missingPrefix = getTemplateNamespaceForLang(currentLang);
       return (
         <div
           key={key}
           className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3.5 py-2 text-xs text-[var(--wiki-text-muted)] font-mono"
         >
           {renderWikiLinkButton(
-            `Predefinição:${parsed.name}`,
+            `${missingPrefix}:${parsed.name}`,
             parsed.raw,
             `tpl-missing-${key}`
           )}
@@ -1220,6 +1423,92 @@ export function WikiRenderer({
             /{model.transcription}/{model.label ? ` (${model.label})` : ''}
           </p>
         );
+
+      case 'diff-ref': {
+        const resolvedSlug = model.pageTarget || currentPageSlug || null;
+        return (
+          <aside
+            key={key}
+            aria-label={model.label}
+            className="my-3 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {renderDiffReference(
+                resolvedSlug,
+                model.fromVersion,
+                model.toVersion,
+                model.label,
+                `block-diff-${key}`
+              )}
+              {model.note && (
+                <span className="text-[var(--wiki-text-muted)]">— {model.note}</span>
+              )}
+            </div>
+            {resolvedSlug && (
+              <span className="font-mono text-[11px] text-[var(--wiki-text-muted)] tabular-nums">
+                {resolvedSlug} · v{model.fromVersion}→v{model.toVersion}
+              </span>
+            )}
+          </aside>
+        );
+      }
+
+      case 'article-ref': {
+        const fullTarget = model.section
+          ? `${model.target}#${model.section}`
+          : model.target;
+        return (
+          <aside
+            key={key}
+            aria-label={model.label || model.target}
+            className="my-3 border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-2.5 space-y-1 text-sm"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <FileText
+                className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0"
+                aria-hidden="true"
+              />
+              {renderWikiLinkButton(
+                fullTarget,
+                model.label || (model.section ? `${model.target} — ${model.section}` : model.target),
+                `art-ref-${key}`
+              )}
+              {model.note && (
+                <span className="text-xs text-[var(--wiki-text-muted)]">
+                  ({model.note})
+                </span>
+              )}
+            </div>
+            {model.excerpt && (
+              <p className="text-xs text-[var(--wiki-text-muted)] pl-5 leading-relaxed">
+                {renderInlineTokens(parseInlineTokens(model.excerpt))}
+              </p>
+            )}
+          </aside>
+        );
+      }
+
+      case 'user-mention':
+        return (
+          <p
+            key={key}
+            className="my-2 text-sm text-[var(--wiki-text)] flex flex-wrap items-center gap-1.5"
+          >
+            <AtSign
+              className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0"
+              aria-hidden="true"
+            />
+            {model.prefix && (
+              <span className="text-[var(--wiki-text-muted)]">{model.prefix}</span>
+            )}
+            {model.users.map((u, uIdx) => (
+              <Fragment key={uIdx}>
+                {uIdx > 0 && ','}
+                {renderUserMention(u, `@${u}`, `block-mention-${key}-${uIdx}`)}
+              </Fragment>
+            ))}
+          </p>
+        );
     }
   };
 
@@ -1239,6 +1528,10 @@ export function WikiRenderer({
               >
                 <a
                   href={`#${entry.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSectionId(entry.id);
+                  }}
                   className="text-[var(--wiki-accent)] hover:underline"
                 >
                   <span className="text-[var(--wiki-text-muted)] mr-1.5">{idx + 1}.</span>
@@ -1340,10 +1633,40 @@ export function WikiRenderer({
         }
       })}
 
+      {referencingPages && referencingPages.length > 0 && (
+        <section
+          aria-label={backlinksHeading}
+          className="mt-8 clear-both border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-sm space-y-2"
+        >
+          <h2 className="text-xs font-semibold text-[var(--wiki-text)] flex items-center gap-1.5">
+            <FileText className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
+            <span>
+              {backlinksHeading} ({referencingPages.length})
+            </span>
+          </h2>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+            {referencingPages.map((refPage) => (
+              <li key={refPage.slug} className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigateSlug(refPage.slug)}
+                  className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline cursor-pointer"
+                >
+                  {refPage.title}
+                </button>
+                <span className="font-mono text-[10px] text-[var(--wiki-text-muted)]">
+                  ({(refPage.language ?? 'PT').toUpperCase()})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {categoriesEnabled && (categories.length > 0 || onQuickAddCategory) && (
         <nav
           aria-label={categoriesLabel}
-          className="mt-8 clear-both border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-sm space-y-2.5"
+          className="mt-6 clear-both border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-sm space-y-2.5"
         >
           <div className="flex flex-wrap items-center gap-y-1.5">
             <span className="font-semibold text-[var(--wiki-text)] mr-2">

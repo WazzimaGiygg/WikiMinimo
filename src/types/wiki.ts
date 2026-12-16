@@ -187,8 +187,17 @@ export interface WikiExtensionsConfig {
   updatedAt: Timestamp | null;
 }
 
+export type SourceLayoutMode = 'split' | 'code' | 'formatted';
+
+export interface WikiUserDirectoryEntry {
+  uid: string;
+  displayName: string;
+  role?: WikiRoleName;
+}
+
 export type ViewMode =
   | 'read'
+  | 'source'
   | 'create'
   | 'edit'
   | 'history'
