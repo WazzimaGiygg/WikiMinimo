@@ -1,6 +1,8 @@
 import type { User } from 'firebase/auth';
+import { Download } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
+import { downloadAllPagesJsonZip } from '../lib/wikiExport';
 import {
   assignUserRole,
   blockUserForDuration,
@@ -116,6 +118,7 @@ export function WikiAdminPage({
   const [speedyRule, setSpeedyRule] = useState('ER-1');
   const [speedyReason, setSpeedyReason] = useState('');
   const [applyingSpeedy, setApplyingSpeedy] = useState(false);
+  const [exportingZip, setExportingZip] = useState(false);
 
   const [activeTab, setActiveTab] = useState<
     | 'general'
@@ -503,6 +506,28 @@ export function WikiAdminPage({
     }
   };
 
+  const handleDownloadAllPagesZip = () => {
+    if (pages.length === 0 || exportingZip) return;
+    setAdminError(null);
+    setAdminStatus(null);
+    setExportingZip(true);
+    try {
+      const result = downloadAllPagesJsonZip(pages);
+      const kb = (result.byteSize / 1024).toFixed(1).replace('.', ',');
+      setAdminStatus(
+        `Arquivo compactado "${result.filename}" (${kb} KB) gerado com ${result.pageCount} página(s) do MinimoWiki em formato JSON.`
+      );
+    } catch (err) {
+      setAdminError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível gerar o arquivo compactado com as páginas do Wiki.'
+      );
+    } finally {
+      setExportingZip(false);
+    }
+  };
+
   return (
     <div
       className={
@@ -512,13 +537,29 @@ export function WikiAdminPage({
       }
     >
       <header className="space-y-3">
-        <div>
-          <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1.5">
-            Administração do Wiki
-          </h1>
-          <p className="text-xs text-[var(--wiki-text-muted)] mt-1.5">
-            Painel restrito a {ROLE_LABELS[userRole].toLowerCase()}es do MinimoWiki
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--wiki-border-strong)] pb-2">
+          <div>
+            <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
+              Administração do Wiki
+            </h1>
+            <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
+              Painel restrito a {ROLE_LABELS[userRole].toLowerCase()}es do MinimoWiki
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={pages.length === 0 || exportingZip}
+            onClick={handleDownloadAllPagesZip}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+          >
+            <Download className="w-3.5 h-3.5 text-[var(--wiki-accent)]" aria-hidden="true" />
+            <span>
+              {exportingZip
+                ? 'Compactando JSON...'
+                : `Baixar páginas em ZIP (JSON · ${pages.length})`}
+            </span>
+          </button>
         </div>
 
         <nav
