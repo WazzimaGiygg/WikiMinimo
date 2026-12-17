@@ -14,6 +14,8 @@ import {
   subscribeToUserBlocks,
   togglePageLock,
   unblockUser,
+  updateWikiPage,
+  type AdminNoticeDispatchSummary,
 } from '../lib/wikiService';
 import type {
   AccountCheckRecord,
@@ -110,6 +112,10 @@ export function WikiAdminPage({
     null
   );
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const [speedyTarget, setSpeedyTarget] = useState<WikiPage | null>(null);
+  const [speedyRule, setSpeedyRule] = useState('ER-1');
+  const [speedyReason, setSpeedyReason] = useState('');
+  const [applyingSpeedy, setApplyingSpeedy] = useState(false);
 
   const [activeTab, setActiveTab] = useState<
     | 'general'
@@ -391,9 +397,9 @@ export function WikiAdminPage({
     setLockingSlug(page.slug);
     try {
       await togglePageLock(user, userRole, page, !page.isLocked);
-      if (page.authorId && page.authorId !== user.uid) {
+      if (page.authorId) {
         setAdminStatus(
-          `Estado de proteção de "${page.title}" atualizado e notificado na página de discussão do autor.`
+          `Estado de proteção de "${page.title}" atualizado e notificado na página de discussão do criador (${page.authorName}).`
         );
       }
     } catch (err) {
@@ -404,6 +410,55 @@ export function WikiAdminPage({
       );
     } finally {
       setLockingSlug(null);
+    }
+  };
+
+  const handleApplySpeedyDeletion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!speedyTarget) return;
+    setAdminError(null);
+    setAdminStatus(null);
+    setApplyingSpeedy(true);
+    try {
+      const cleanRule = speedyRule.trim() || 'ER-1';
+      const cleanReason =
+        speedyReason.trim() ||
+        'Marcada para eliminação rápida pela moderação administrativa.';
+      const erTag = `{{ER|regra=${cleanRule}|motivo=${cleanReason}}}`;
+      const nextContent = `${erTag}\n\n${speedyTarget.content}`.slice(
+        0,
+        BLUEPRINT_LIMITS.CONTENT_MAX
+      );
+      let dispatchSummary: AdminNoticeDispatchSummary | undefined;
+      await updateWikiPage(
+        user,
+        speedyTarget,
+        speedyTarget.title,
+        nextContent,
+        `Proposta de Eliminação Rápida (${cleanRule}): ${cleanReason}`,
+        speedyTarget.language,
+        'edit',
+        {
+          onAdminNoticesNotified: (summaryData) => {
+            dispatchSummary = summaryData;
+          },
+        }
+      );
+      setAdminStatus(
+        dispatchSummary
+          ? `"${speedyTarget.title}" marcada para Eliminação Rápida e aviso inserido na página de discussão de ${dispatchSummary.targetAuthorName}.`
+          : `"${speedyTarget.title}" marcada para Eliminação Rápida.`
+      );
+      setSpeedyTarget(null);
+      setSpeedyReason('');
+    } catch (err) {
+      setAdminError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível marcar a página para eliminação rápida.'
+      );
+    } finally {
+      setApplyingSpeedy(false);
     }
   };
 
@@ -434,9 +489,9 @@ export function WikiAdminPage({
       });
       await deleteWikiPage(page, revisions, { actor: user, actorRole: userRole });
       setConfirmDeleteSlug(null);
-      if (page.authorId && page.authorId !== user.uid) {
+      if (page.authorId) {
         setAdminStatus(
-          `Página "${page.title}" excluída e decisão registrada permanentemente na página de discussão do autor.`
+          `Página "${page.title}" excluída e decisão registrada permanentemente na página de discussão do criador (${page.authorName}).`
         );
       }
     } catch (err) {
@@ -451,7 +506,7 @@ export function WikiAdminPage({
   return (
     <div
       className={
-        activeTab === 'db-browser'
+        activeTab === 'db-browser' || activeTab === 'extensions'
           ? 'max-w-[1380px] space-y-8'
           : 'max-w-4xl space-y-10'
       }
@@ -1170,6 +1225,19 @@ export function WikiAdminPage({
                             : 'Proteger'}
                       </button>
 
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDeleteSlug(null);
+                          setSpeedyTarget(p);
+                          setSpeedyRule('ER-1');
+                          setSpeedyReason('');
+                        }}
+                        className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
+                      >
+                        Propor ER
+                      </button>
+
                       {confirmDeleteSlug === p.slug ? (
                         <>
                           <button
@@ -1206,6 +1274,73 @@ export function WikiAdminPage({
               </tbody>
             </table>
           </div>
+        )}
+
+        {speedyTarget && (
+          <form
+            onSubmit={(e) => void handleApplySpeedyDeletion(e)}
+            className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl space-y-3"
+          >
+            <div className="flex items-baseline justify-between gap-4">
+              <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
+                Propor Eliminação Rápida: {speedyTarget.title}
+              </h3>
+              <span className="text-xs text-[var(--wiki-text-muted)]">
+                Notifica a discussão de {speedyTarget.authorName}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label
+                  htmlFor="speedy-rule-input"
+                  className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
+                >
+                  Regra de ER
+                </label>
+                <input
+                  id="speedy-rule-input"
+                  type="text"
+                  value={speedyRule}
+                  onChange={(e) => setSpeedyRule(e.target.value)}
+                  placeholder="ER-1, ER-20..."
+                  className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                />
+              </div>
+              <div className="sm:col-span-2 space-y-1">
+                <label
+                  htmlFor="speedy-reason-input"
+                  className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
+                >
+                  Motivo administrativo
+                </label>
+                <input
+                  id="speedy-reason-input"
+                  type="text"
+                  value={speedyReason}
+                  onChange={(e) => setSpeedyReason(e.target.value)}
+                  placeholder="Explique o motivo da marcação de eliminação rápida..."
+                  className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="submit"
+                disabled={applyingSpeedy}
+                className="px-4 py-2 text-sm font-medium bg-[var(--wiki-danger-btn)] text-white hover:bg-[var(--wiki-danger-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {applyingSpeedy ? 'Aplicando ER...' : 'Aplicar ER e notificar criador'}
+              </button>
+              <button
+                type="button"
+                disabled={applyingSpeedy}
+                onClick={() => setSpeedyTarget(null)}
+                className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
         )}
       </section>
         </>

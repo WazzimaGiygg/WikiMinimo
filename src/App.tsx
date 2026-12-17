@@ -81,6 +81,7 @@ import {
   syncUserAccount,
   togglePageLock,
   updateWikiPage,
+  type AdminNoticeDispatchSummary,
   type BotPageExecutionResult,
 } from './lib/wikiService';
 import type {
@@ -1454,6 +1455,7 @@ export default function App() {
     }
     let botResult: BotPageExecutionResult | undefined;
     let citedNames: string[] = [];
+    let adminDispatch: AdminNoticeDispatchSummary | undefined;
     const slug = await createWikiPage(user, title, content, summary, language, {
       skipAutoBotCheck: !botVerificationEnabled,
       userDirectory,
@@ -1463,29 +1465,39 @@ export default function App() {
       onUsersCited: (names) => {
         citedNames = names;
       },
+      onAdminNoticesNotified: (summaryData) => {
+        adminDispatch = summaryData;
+      },
     });
     navigateToSlug(slug);
     const citeNotice =
       citedNames.length > 0
         ? ` Citações notificadas na discussão de: ${citedNames.join(', ')}.`
         : '';
+    const adminNoticeText = adminDispatch
+      ? ` ${
+          adminDispatch.hasSpeedyDeletion
+            ? 'Aviso de eliminação rápida'
+            : 'Informação administrativa'
+        } registrado na página de discussão do criador (${adminDispatch.targetAuthorName}).`
+      : '';
     if (botResult) {
       if (botResult.status === 'updated' && botResult.addedTemplates.length > 0) {
         const talkInfo = botResult.talkNotified
           ? ' Um aviso foi registrado na sua página de discussão.'
           : '';
         setStatusNotice(
-          `Artigo criado e verificado pelos bots: inserida(s) ${botResult.addedTemplates.join(', ')}.${talkInfo}${citeNotice}`
+          `Artigo criado e verificado pelos bots: inserida(s) ${botResult.addedTemplates.join(', ')}.${talkInfo}${adminNoticeText}${citeNotice}`
         );
       } else if (botResult.status === 'clean') {
         setStatusNotice(
-          `Artigo criado e aprovado na verificação automática pelos bots sem pendências.${citeNotice}`
+          `Artigo criado e aprovado na verificação automática pelos bots sem pendências.${adminNoticeText}${citeNotice}`
         );
-      } else if (citeNotice) {
-        setStatusNotice(citeNotice.trim());
+      } else if (adminNoticeText || citeNotice) {
+        setStatusNotice(`${adminNoticeText}${citeNotice}`.trim());
       }
-    } else if (citeNotice) {
-      setStatusNotice(citeNotice.trim());
+    } else if (adminNoticeText || citeNotice) {
+      setStatusNotice(`${adminNoticeText}${citeNotice}`.trim());
     }
   };
 
@@ -1500,6 +1512,7 @@ export default function App() {
       return;
     }
     let citedNames: string[] = [];
+    let adminDispatch: AdminNoticeDispatchSummary | undefined;
     await updateWikiPage(
       user,
       selectedPage,
@@ -1513,13 +1526,29 @@ export default function App() {
         onUsersCited: (names) => {
           citedNames = names;
         },
+        onAdminNoticesNotified: (summaryData) => {
+          adminDispatch = summaryData;
+        },
       }
     );
     setMode('read');
-    if (citedNames.length > 0) {
-      setStatusNotice(
-        `Alterações salvas. Notificação de citação enviada para: ${citedNames.join(', ')}.`
+    const feedbackParts: string[] = [];
+    if (adminDispatch) {
+      feedbackParts.push(
+        `${
+          adminDispatch.hasSpeedyDeletion
+            ? 'Aviso de eliminação rápida'
+            : 'Aviso de informação administrativa'
+        } inserido na discussão do criador (${adminDispatch.targetAuthorName}).`
       );
+    }
+    if (citedNames.length > 0) {
+      feedbackParts.push(
+        `Notificação de citação enviada para: ${citedNames.join(', ')}.`
+      );
+    }
+    if (feedbackParts.length > 0) {
+      setStatusNotice(`Alterações salvas. ${feedbackParts.join(' ')}`);
     }
   };
 
@@ -1529,6 +1558,7 @@ export default function App() {
       return;
     }
     let citedNames: string[] = [];
+    let adminDispatch: AdminNoticeDispatchSummary | undefined;
     await updateWikiPage(
       user,
       selectedPage,
@@ -1542,13 +1572,29 @@ export default function App() {
         onUsersCited: (names) => {
           citedNames = names;
         },
+        onAdminNoticesNotified: (summaryData) => {
+          adminDispatch = summaryData;
+        },
       }
     );
     setMode('read');
-    if (citedNames.length > 0) {
-      setStatusNotice(
-        `Revisão restaurada. Notificação de citação enviada para: ${citedNames.join(', ')}.`
+    const feedbackParts: string[] = [];
+    if (adminDispatch) {
+      feedbackParts.push(
+        `${
+          adminDispatch.hasSpeedyDeletion
+            ? 'Aviso de eliminação rápida'
+            : 'Aviso de informação administrativa'
+        } inserido na discussão do criador (${adminDispatch.targetAuthorName}).`
       );
+    }
+    if (citedNames.length > 0) {
+      feedbackParts.push(
+        `Notificação de citação enviada para: ${citedNames.join(', ')}.`
+      );
+    }
+    if (feedbackParts.length > 0) {
+      setStatusNotice(`Revisão restaurada. ${feedbackParts.join(' ')}`);
     }
   };
 

@@ -45,6 +45,10 @@ import {
   buildWikiPageSlug,
   extractUserCitationsFromText,
 } from './wikiParser';
+import {
+  diffDetectedAdminNotices,
+  type DetectedAdminNotice,
+} from './wikiTemplates';
 import type {
   AccountCheckRecord,
   AdminUserTalkEntry,
@@ -2330,6 +2334,120 @@ export async function runBatchBotVerification(params: {
   };
 }
 
+export interface AdminNoticeDispatchSummary {
+  targetUserId: string;
+  targetAuthorName: string;
+  hasSpeedyDeletion: boolean;
+  notices: DetectedAdminNotice[];
+}
+
+export async function notifyArticleCreatorForAdminNotices(params: {
+  actor: User;
+  targetUserId: string;
+  targetAuthorName: string;
+  slug: string;
+  pageTitle: string;
+  nextContent: string;
+  previousContent?: string;
+  fromVersion: number;
+  toVersion: number;
+  summary?: string;
+}): Promise<AdminNoticeDispatchSummary | null> {
+  const {
+    actor,
+    targetUserId,
+    targetAuthorName,
+    slug,
+    pageTitle,
+    nextContent,
+    previousContent = '',
+    fromVersion,
+    toVersion,
+    summary,
+  } = params;
+
+  if (!targetUserId || !BLUEPRINT_LIMITS.ID_PATTERN.test(targetUserId)) {
+    return null;
+  }
+
+  const detected = diffDetectedAdminNotices(nextContent, previousContent);
+  if (detected.length === 0) return null;
+
+  const hasSpeedyDeletion = detected.some((d) => d.kind === 'speedy-deletion');
+  const actorName = getSafeAuthorName(actor);
+  const messageId = createUniqueMessageId(hasSpeedyDeletion ? 'er' : 'adm');
+  const talkRef = doc(db, 'user_talks', targetUserId, 'messages', messageId);
+
+  const topic = clampString(
+    hasSpeedyDeletion
+      ? `Aviso de eliminação rápida: ${pageTitle}`
+      : `Informação administrativa: ${pageTitle}`,
+    BLUEPRINT_LIMITS.TALK_TOPIC_MAX
+  );
+
+  const noticeLines = detected.slice(0, 8).map((item) => {
+    const tagType =
+      item.kind === 'speedy-deletion'
+        ? 'Eliminação rápida / revisão de remoção'
+        : 'Informação administrativa';
+    const detailSuffix = item.details ? ` — ${item.details}` : '';
+    return `- **${item.templateName}** (${tagType})${detailSuffix}`;
+  });
+
+  const leadText = hasSpeedyDeletion
+    ? `O artigo [[${pageTitle}]], criado por **${targetAuthorName || 'você'}**, recebeu marcação de **eliminação rápida** / revisão administrativa inserida por **${actorName}**.`
+    : `O artigo [[${pageTitle}]], criado por **${targetAuthorName || 'você'}**, recebeu **informação administrativa** inserida por **${actorName}**.`;
+
+  const diffLine =
+    fromVersion >= 1
+      ? `[[Especial:Diff/${slug}/${fromVersion}/${toVersion}|Comparar alteração (v${fromVersion} → v${toVersion})]]`
+      : `[[${pageTitle}|Abrir página marcada (v${toVersion})]]`;
+
+  const summaryLine = summary ? `Resumo informado na edição: ${summary}` : '';
+
+  const templateSummaryBox = `{{Aviso administrativo|título=${
+    hasSpeedyDeletion ? 'Eliminação rápida sinalizada' : 'Informação administrativa no artigo'
+  }|texto=${detected.map((d) => d.label).join(', ')} em [[${pageTitle}]]}}`;
+
+  const body = clampString(
+    [
+      templateSummaryBox,
+      leadText,
+      noticeLines.join('\n'),
+      diffLine,
+      summaryLine,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    BLUEPRINT_LIMITS.TALK_BODY_MAX
+  );
+
+  try {
+    await setDoc(talkRef, {
+      targetUserId,
+      authorId: actor.uid,
+      authorName: actorName,
+      topic,
+      body,
+      isVisible: true,
+      messageType: 'comment',
+      createdAt: serverTimestamp(),
+    });
+    return {
+      targetUserId,
+      targetAuthorName: targetAuthorName || 'Criador da página',
+      hasSpeedyDeletion,
+      notices: detected,
+    };
+  } catch (err) {
+    console.warn(
+      '[MinimoWiki] Falha ao registrar aviso administrativo na discussão do criador:',
+      err
+    );
+    return null;
+  }
+}
+
 export async function createWikiPage(
   user: User,
   rawTitle: string,
@@ -2342,6 +2460,7 @@ export async function createWikiPage(
     onBotVerification?: (result: BotPageExecutionResult) => void;
     userDirectory?: WikiUserDirectoryEntry[];
     onUsersCited?: (names: string[]) => void;
+    onAdminNoticesNotified?: (summary: AdminNoticeDispatchSummary) => void;
   }
 ): Promise<string> {
   const title = clampString(rawTitle, BLUEPRINT_LIMITS.TITLE_MAX);
@@ -2454,6 +2573,22 @@ export async function createWikiPage(
     }
   }
 
+  const adminDispatch = await notifyArticleCreatorForAdminNotices({
+    actor: user,
+    targetUserId: user.uid,
+    targetAuthorName: authorName,
+    slug,
+    pageTitle: title,
+    nextContent: content,
+    previousContent: '',
+    fromVersion: 0,
+    toVersion: 1,
+    summary,
+  });
+  if (adminDispatch) {
+    options?.onAdminNoticesNotified?.(adminDispatch);
+  }
+
   if (!options?.skipAutoBotCheck) {
     try {
       const createdPage: WikiPage = {
@@ -2515,6 +2650,7 @@ export async function updateWikiPage(
   options?: {
     userDirectory?: WikiUserDirectoryEntry[];
     onUsersCited?: (names: string[]) => void;
+    onAdminNoticesNotified?: (summary: AdminNoticeDispatchSummary) => void;
   }
 ): Promise<void> {
   const title = clampString(rawTitle, BLUEPRINT_LIMITS.TITLE_MAX);
@@ -2613,6 +2749,24 @@ export async function updateWikiPage(
       options?.onUsersCited?.(notified);
     }
   }
+
+  if (page.authorId) {
+    const adminDispatch = await notifyArticleCreatorForAdminNotices({
+      actor: user,
+      targetUserId: page.authorId,
+      targetAuthorName: page.authorName,
+      slug: page.slug,
+      pageTitle: title,
+      nextContent: content,
+      previousContent: page.content,
+      fromVersion: page.version,
+      toVersion: nextVersion,
+      summary,
+    });
+    if (adminDispatch) {
+      options?.onAdminNoticesNotified?.(adminDispatch);
+    }
+  }
 }
 
 export async function togglePageLock(
@@ -2632,7 +2786,7 @@ export async function togglePageLock(
     updatedAt: serverTimestamp(),
   });
 
-  if (page.authorId && page.authorId !== actor.uid) {
+  if (page.authorId) {
     const messageId = createUniqueMessageId('dec');
     const talkRef = doc(db, 'user_talks', page.authorId, 'messages', messageId);
     const topic = clampString(
@@ -2675,11 +2829,7 @@ export async function deleteWikiPage(
   }
   batch.delete(doc(db, 'pages', page.slug));
 
-  if (
-    staffContext &&
-    page.authorId &&
-    page.authorId !== staffContext.actor.uid
-  ) {
+  if (staffContext && page.authorId) {
     const actorName = getSafeAuthorName(staffContext.actor);
     const messageId = createUniqueMessageId('dec');
     const talkRef = doc(db, 'user_talks', page.authorId, 'messages', messageId);

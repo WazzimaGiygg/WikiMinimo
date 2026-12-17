@@ -19784,3 +19784,371 @@ function resolveBuiltInTemplateInternal(
 
   return null;
 }
+
+export interface DetectedAdminNotice {
+  signature: string;
+  canonicalKey: string;
+  templateName: string;
+  rawCall: string;
+  kind: 'speedy-deletion' | 'admin-notice';
+  label: string;
+  details: string;
+}
+
+const SPEEDY_DELETION_KEYS = new Set<string>([
+  'er',
+  'eliminacao rapida',
+  'speedy deletion',
+  'speedy delete',
+  'eliminacion rapida',
+  'suppression immediate',
+  'schnellloschantrag',
+  'cancella subito',
+  'db',
+  'csd',
+  'esr',
+  'eliminacao semirapida',
+  'eliminacao semirrápida',
+  'proposta de eliminacao',
+  'prod',
+  'ec',
+  'eliminacao por consenso',
+  'pe',
+  'afd',
+  'eliminado',
+  'deleted',
+  'revisao de eliminacao',
+  'deletion review',
+  'sem conteudo',
+]);
+
+const NON_ALERT_ADMIN_PRESET_KEYS = new Set<string>([
+  'boas vindas',
+  'welcome',
+  'documentacao',
+  'documentation',
+  'pagina de testes',
+  'sandbox',
+  'usuario ativo',
+  'active user',
+]);
+
+const EXTRA_ADMIN_NOTICE_ALIASES: Record<string, string> = {
+  'protected': 'Protegida',
+  'semi protected': 'Semi-protegida',
+  'semi protegida': 'Semi-protegida',
+  'protegida': 'Protegida',
+  'pagina protegida': 'Protegida',
+  'protecao contra criacao': 'Proteção contra criação',
+  'protecao criacao': 'Proteção contra criação',
+  'salted': 'Proteção contra criação',
+  'protecao em cascata': 'Proteção em cascata',
+  'cascading protection': 'Proteção em cascata',
+  'protecao de movimento': 'Proteção de movimento',
+  'protecao de movimentacao': 'Proteção de movimentação',
+  'move protection': 'Proteção de movimento',
+  'protecao estendida': 'Proteção estendida',
+  'extended confirmed': 'Proteção estendida',
+  'protecao permanente': 'Proteção permanente',
+  'protecao temporaria': 'Proteção temporária',
+  'protecao completa': 'Proteção completa',
+  'desprotegida': 'Desprotegida',
+  'unprotected': 'Desprotegida',
+  'aviso administrativo': 'Aviso administrativo',
+  'admin notice': 'Aviso administrativo',
+  'informacao administrativa': 'Informação administrativa',
+  'info administrativa': 'Informação administrativa',
+  'aviso admin': 'Aviso administrativo',
+  'solicitacao administrativa': 'Solicitação administrativa',
+  'admin help': 'Solicitação administrativa',
+  'edit protected': 'Solicitação administrativa',
+  'vda': 'VDA',
+  'copyvio': 'VDA',
+  'aviso vda': 'Aviso VDA',
+  'uw copyright': 'Aviso VDA',
+  'aviso coi': 'Aviso COI',
+  'uw coi': 'Aviso COI',
+  'vandalismo': 'Vandalismo',
+  'uw vandalism': 'Vandalismo',
+  'aviso spam': 'Aviso-spam',
+  'uw spam': 'Aviso-spam',
+  'aviso de remocao': 'Aviso de remoção',
+  'aviso remocao': 'Aviso-remoção',
+  'uw delete': 'Aviso de remoção',
+  'guerra de edicoes': 'Guerra de edições',
+  'edit war': 'Guerra de edições',
+  'bloqueado': 'Bloqueado',
+  'blocked': 'Bloqueado',
+  'bloqueio indefinido': 'Bloqueio indefinido',
+  'indef': 'Bloqueio indefinido',
+  'revisao de bloqueio': 'Revisão de bloqueio',
+  'unblock': 'Revisão de bloqueio',
+  'fantoche': 'Fantoche',
+  'sockpuppet': 'Fantoche',
+  'spi': 'SPI',
+  'checkuser': 'CheckUser',
+  'bpv': 'BPV',
+  'blp': 'BPV',
+  'politica oficial': 'Política oficial',
+  'policy': 'Política oficial',
+  'recomendacao': 'Recomendação',
+  'guideline': 'Recomendação',
+  'mediacao': 'Mediação',
+  'mediation': 'Mediação',
+  'arbitragem': 'Arbitragem',
+  'bot suspenso': 'Bot suspenso',
+  'bot blocked': 'Bot suspenso',
+  'predefinicao protegida': 'Predefinição protegida',
+  'high use': 'Predefinição protegida',
+  'aviso eliminacao': 'Aviso-eliminação',
+  'aviso bloqueio': 'Aviso-bloqueio',
+  'filtro de edicoes': 'Filtro de edições',
+  'abusefilter': 'Filtro de edições',
+  'fusao realizada': 'Fusão realizada',
+  'merged': 'Fusão realizada',
+  'supervisao': 'Supervisão',
+  'oversight': 'Supervisão',
+  'edicao remunerada': 'Edição remunerada',
+  'paid': 'Edição remunerada',
+  'eliminacao rapida': 'ER',
+  'speedy deletion': 'ER',
+  'speedy delete': 'ER',
+  'eliminacion rapida': 'ER',
+  'suppression immediate': 'ER',
+  'schnellloschantrag': 'ER',
+  'cancella subito': 'ER',
+  'db': 'ER',
+  'csd': 'ER',
+  'esr': 'ESR',
+  'prod': 'ESR',
+  'ec': 'EC',
+  'afd': 'EC',
+};
+
+const ADMIN_PRESET_LOOKUP: Map<
+  string,
+  { kind: 'speedy-deletion' | 'admin-notice'; label: string }
+> = (() => {
+  const map = new Map<string, { kind: 'speedy-deletion' | 'admin-notice'; label: string }>();
+
+  for (const preset of WIKIPEDIA_TEMPLATE_PRESETS) {
+    if (preset.category !== 'admin') continue;
+    const ptBare = preset.name.replace(/^\{\{|\}\}$/g, '').trim();
+    const ptNorm = normalizeTemplateKey(ptBare);
+    if (NON_ALERT_ADMIN_PRESET_KEYS.has(ptNorm)) continue;
+
+    const isSpeedy =
+      preset.id === 'er' ||
+      preset.id.startsWith('er-') ||
+      preset.id === 'esr' ||
+      preset.id === 'ec' ||
+      preset.id === 'eliminado' ||
+      SPEEDY_DELETION_KEYS.has(ptNorm) ||
+      ptNorm.startsWith('er ');
+
+    const entry = {
+      kind: (isSpeedy ? 'speedy-deletion' : 'admin-notice') as
+        | 'speedy-deletion'
+        | 'admin-notice',
+      label: ptBare,
+    };
+
+    if (ptNorm) {
+      map.set(ptNorm, entry);
+    }
+
+    const enMatch = /^\{\{([^|}\n]+)/.exec(preset.snippetEn.trim());
+    if (enMatch?.[1]) {
+      const enNorm = normalizeTemplateKey(enMatch[1].trim());
+      if (enNorm && !NON_ALERT_ADMIN_PRESET_KEYS.has(enNorm) && !map.has(enNorm)) {
+        map.set(enNorm, entry);
+      }
+    }
+  }
+
+  for (const [aliasKey, label] of Object.entries(EXTRA_ADMIN_NOTICE_ALIASES)) {
+    const norm = normalizeTemplateKey(aliasKey);
+    const isSpeedy =
+      SPEEDY_DELETION_KEYS.has(norm) ||
+      norm.startsWith('er ') ||
+      norm.startsWith('db ');
+    if (!map.has(norm)) {
+      map.set(norm, {
+        kind: isSpeedy ? 'speedy-deletion' : 'admin-notice',
+        label,
+      });
+    }
+  }
+
+  return map;
+})();
+
+function scanWikitextTemplates(content: string): ParsedTemplateCall[] {
+  const results: ParsedTemplateCall[] = [];
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const cleanLines: string[] = [];
+  let inFencedCode = false;
+
+  for (const line of lines) {
+    if (line.trim().startsWith('```')) {
+      inFencedCode = !inFencedCode;
+      continue;
+    }
+    if (!inFencedCode) {
+      cleanLines.push(line);
+    }
+  }
+
+  const text = cleanLines.join('\n');
+  let i = 0;
+  while (i < text.length - 1) {
+    if (text[i] === '{' && text[i + 1] === '{') {
+      const start = i;
+      let depth = 1;
+      i += 2;
+      while (i < text.length - 1 && depth > 0) {
+        if (text[i] === '{' && text[i + 1] === '{') {
+          depth += 1;
+          i += 2;
+          continue;
+        }
+        if (text[i] === '}' && text[i + 1] === '}') {
+          depth -= 1;
+          i += 2;
+          continue;
+        }
+        i += 1;
+      }
+      if (depth === 0) {
+        const raw = text.slice(start, i);
+        const parsed = parseTemplateCall(raw);
+        if (parsed) {
+          results.push(parsed);
+        }
+      }
+    } else {
+      i += 1;
+    }
+  }
+
+  return results;
+}
+
+export function extractAdministrativeNoticesFromContent(
+  content: string
+): DetectedAdminNotice[] {
+  if (!content.trim()) return [];
+  const calls = scanWikitextTemplates(content);
+  const detected: DetectedAdminNotice[] = [];
+  const seenSignatures = new Set<string>();
+
+  for (const parsed of calls) {
+    const rawNorm = parsed.normalizedName;
+    const canonical =
+      MULTILINGUAL_DIRECT_ALIAS_MAP[rawNorm] ?? rawNorm;
+    if (NON_ALERT_ADMIN_PRESET_KEYS.has(canonical)) continue;
+
+    let match = ADMIN_PRESET_LOOKUP.get(canonical) ?? ADMIN_PRESET_LOOKUP.get(rawNorm);
+
+    if (!match) {
+      if (
+        canonical.startsWith('er ') ||
+        canonical.startsWith('db ') ||
+        canonical.startsWith('eliminacion rapida') ||
+        canonical.startsWith('eliminacao rapida') ||
+        canonical.startsWith('speedy delet')
+      ) {
+        match = {
+          kind: 'speedy-deletion',
+          label: extractTemplateBareName(parsed.name) || parsed.name,
+        };
+      } else if (
+        canonical.startsWith('aviso admin') ||
+        canonical.startsWith('informacao admin') ||
+        canonical.startsWith('info admin') ||
+        canonical.startsWith('admin notice') ||
+        canonical.startsWith('protecao ') ||
+        canonical.startsWith('bloqueio ') ||
+        ((canonical === 'aviso' || canonical === 'notice' || canonical === 'ambox') &&
+          ['alerta', 'alert', 'admin', 'administrativo', 'perigo'].includes(
+            normalizeTemplateKey(
+              pickNamed(parsed, ['tipo', 'type']) ?? ''
+            )
+          ))
+      ) {
+        match = {
+          kind: 'admin-notice',
+          label: extractTemplateBareName(parsed.name) || parsed.name,
+        };
+      }
+    }
+
+    if (!match) continue;
+
+    const rule = pickNamed(parsed, ['regra', 'rule', 'criterio', 'critério']);
+    const reason =
+      pickNamed(parsed, [
+        'motivo',
+        'reason',
+        'texto',
+        'text',
+        'mensagem',
+        'body',
+        'uso',
+        'usage',
+        'resultado',
+        'result',
+        'fonte',
+        'source',
+        'nivel',
+        'nível',
+        'level',
+        'titulo',
+        'título',
+        'title',
+      ]) ||
+      parsed.positional[0] ||
+      '';
+
+    const details = [
+      rule ? `Regra: ${rule}` : '',
+      reason ? reason : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+      .trim();
+
+    const signature = `${match.kind}:${canonical}:${details.toLowerCase()}`;
+    if (seenSignatures.has(signature)) continue;
+    seenSignatures.add(signature);
+
+    detected.push({
+      signature,
+      canonicalKey: canonical,
+      templateName: `{{${extractTemplateBareName(parsed.name) || parsed.name}}}`,
+      rawCall: parsed.raw,
+      kind: match.kind,
+      label: match.label,
+      details,
+    });
+  }
+
+  return detected;
+}
+
+export function diffDetectedAdminNotices(
+  nextContent: string,
+  previousContent = ''
+): DetectedAdminNotice[] {
+  const nextNotices = extractAdministrativeNoticesFromContent(nextContent);
+  if (!previousContent.trim()) return nextNotices;
+
+  const prevSignatures = new Set(
+    extractAdministrativeNoticesFromContent(previousContent).map(
+      (item) => item.signature
+    )
+  );
+
+  return nextNotices.filter((item) => !prevSignatures.has(item.signature));
+}
+
