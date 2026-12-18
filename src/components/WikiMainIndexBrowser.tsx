@@ -369,7 +369,7 @@ export function WikiMainIndexBrowser({
         </div>
 
         {/* 3-Pane Explorer Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[520px] lg:h-[calc(100vh-19rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[380px] lg:h-[calc(100vh-22.5rem)]">
           {/* Left Folder Tree */}
           <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper activeSection="home">

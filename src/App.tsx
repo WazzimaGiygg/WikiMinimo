@@ -308,7 +308,7 @@ function GitHubIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="w-5 h-5 shrink-0 fill-current"
+      className="w-4 h-4 shrink-0 fill-current"
       aria-hidden="true"
     >
       <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
@@ -320,7 +320,7 @@ function AIStudioIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="w-5 h-5 shrink-0 fill-current"
+      className="w-4 h-4 shrink-0 fill-current"
       aria-hidden="true"
     >
       <path d="M12 2c.35 4.95 2.8 7.4 7.75 7.75C14.8 10.1 12.35 12.55 12 17.5c-.35-4.95-2.8-7.4-7.75-7.75C9.2 9.4 11.65 6.95 12 2Zm6.5 13c.2 2.2 1.3 3.3 3.5 3.5-2.2.2-3.3 1.3-3.5 3.5-.2-2.2-1.3-3.3-3.5-3.5 2.2-.2 3.3-1.3 3.5-3.5Z" />
@@ -332,7 +332,7 @@ function NetlifyIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="w-5 h-5 shrink-0 fill-current"
+      className="w-4 h-4 shrink-0 fill-current"
       aria-hidden="true"
     >
       <path d="M16.934 8.519a1.044 1.044 0 0 1 .303.23l2.349 1.045-2.192 2.171-.491-2.954Zm-1.206 6.544 1.883 1.883-2.533 2.533.65-4.416Zm-3.666-7.619 3.635-3.636-1.464 5.107-2.171-1.471Zm-2.55 2.55-3.226-.538L9.66 6.082l-.148 3.912Zm4.415-6.989-2.88 2.88-1.434-4.314a1.05 1.05 0 0 1 .486-.328L12 1.035a1.05 1.05 0 0 1 1.485 0l.442.442v1.528Zm-6.678 1.54L4.23 7.564l-1.91-.854L7.25 4.545ZM1.485 10.955l4.416.65-2.533 2.533-1.883-1.883a1.05 1.05 0 0 1 0-1.3Zm5.78 4.442-.538 3.226L3.353 15.25l3.912.147Zm.786-3.443 3.992-2.966-2.966 3.992-1.026-1.026Zm4.97 1.026 2.966-3.992-3.992 2.966 1.026 1.026Zm2.028 4.455-3.635 3.636 1.464-5.107 2.171 1.471Zm-5.128 3.437L12 22.965a1.05 1.05 0 0 1-1.485 0l-.442-.442v-1.528l2.88-2.88 1.434 4.314a1.05 1.05 0 0 1-.466.443Zm7.574-4.142 3.019-3.019 1.91.854-4.929 2.165Zm4.994-5.775-4.416-.65 2.533-2.533 1.883 1.883c.362.362.362.938 0 1.3Z" />
@@ -344,7 +344,7 @@ function VercelIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="w-5 h-5 shrink-0 fill-current"
+      className="w-4 h-4 shrink-0 fill-current"
       aria-hidden="true"
     >
       <path d="M24 22.525H0l12-21.05 12 21.05z" />
@@ -379,12 +379,12 @@ function WikiFooter({
     <footer className="border-t border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] mt-auto">
       {categories && categories.length > 0 && onSelectCategory && (
         <div className="border-b border-[var(--wiki-border)]">
-          <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+          <div className="w-full px-3 sm:px-5 lg:px-6 py-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
             <span className="font-semibold text-[var(--wiki-text)]">
               {footerCategoriesLabel}:
             </span>
             {categories.map((cat, idx) => (
-              <span key={cat.slug} className="inline-flex items-center gap-3">
+              <span key={cat.slug} className="inline-flex items-center gap-2.5">
                 {idx > 0 && (
                   <span aria-hidden="true" className="text-[var(--wiki-border-strong)]">
                     |
@@ -402,16 +402,16 @@ function WikiFooter({
           </div>
         </div>
       )}
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1.5 max-w-4xl">
-          <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
+      <div className="w-full px-3 sm:px-5 lg:px-6 py-2 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <div className="space-y-0.5 max-w-4xl">
+          <p className="text-[11px] text-[var(--wiki-text-muted)] leading-snug">
             MinimoWiki é um projeto realizado pelo "Fantasma do Trem da Série 1100" para protótipos de Wikis alternativas a MediaWiki, com parceria ao ecossistema WazzimaGiygg. Projeto com aprimorament contínuo, confira as atualizações no GitHub e também em plataformas como Vercel. Όχι, ο Χρόνος δεν είναι ο άρχοντας της γνώσης!
           </p>
-          <p className="text-xs font-medium text-[var(--wiki-text)] leading-relaxed">
+          <p className="text-[11px] font-medium text-[var(--wiki-text)] leading-snug">
             Este Wiki-site é um projeto do ecossitema WazzimaGiygg, wazzimagiygg.com. Don&apos;t play fool, Chronus!
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-start md:self-center">
           <a
             href="https://github.com/WazzimaGiygg/WikiMinimo"
             target="_blank"
@@ -419,7 +419,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Repositório do WikiMinimo no GitHub"
             title="https://github.com/WazzimaGiygg/WikiMinimo"
-            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-1.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <GitHubIcon />
           </a>
@@ -430,7 +430,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Repositório MinimoWiki-D no GitHub"
             title="https://github.com/mafersao1100/MinimoWiki-D"
-            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-1.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <GitHubIcon />
           </a>
@@ -441,7 +441,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Aplicativo MinimoWiki no Google AI Studio"
             title="https://ai.studio/apps/6c89e18f-75c4-4bb9-aac6-f63164033ab8"
-            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-1.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <AIStudioIcon />
           </a>
@@ -452,9 +452,9 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Dossiê WazzimaGiygg"
             title="https://wazzimagiygg.com/averdade/"
-            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-1.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
-            <FileText className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <FileText className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </a>
           <a
             href="https://minimowiki.netlify.app/"
@@ -463,7 +463,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="MinimoWiki no Netlify"
             title="https://minimowiki.netlify.app/"
-            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-1.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <NetlifyIcon />
           </a>
@@ -474,7 +474,7 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="MinimoWiki na Vercel"
             title="https://wikiminimo.vercel.app/"
-            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-1.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
             <VercelIcon />
           </a>
@@ -485,19 +485,19 @@ function WikiFooter({
             referrerPolicy="no-referrer"
             aria-label="Suporte e Contato WazzimaGiygg"
             title="https://support.wazzimagiygg.com/"
-            className="inline-flex items-center justify-center p-2 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
+            className="inline-flex items-center justify-center p-1.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-hover)] transition-colors shrink-0"
           >
-            <LifeBuoy className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <LifeBuoy className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           </a>
         </div>
       </div>
       <div className="border-t border-[var(--wiki-border)]">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-10 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs text-[var(--wiki-text-muted)]">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <div className="w-full px-3 sm:px-5 lg:px-6 py-1.5 flex flex-col xl:flex-row xl:items-center justify-between gap-2 text-[11px] text-[var(--wiki-text-muted)]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <button
               type="button"
               onClick={() => onOpenLegal('privacy')}
-              className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
+              className="text-[var(--wiki-accent)] hover:underline cursor-pointer whitespace-nowrap"
             >
               {msg.privacyPolicyLink}
             </button>
@@ -507,7 +507,7 @@ function WikiFooter({
             <button
               type="button"
               onClick={() => onOpenLegal('terms')}
-              className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
+              className="text-[var(--wiki-accent)] hover:underline cursor-pointer whitespace-nowrap"
             >
               {msg.termsMarcoCivilLink}
             </button>
@@ -517,7 +517,7 @@ function WikiFooter({
             <button
               type="button"
               onClick={() => onOpenLegal('cookies')}
-              className="text-[var(--wiki-accent)] hover:underline cursor-pointer"
+              className="text-[var(--wiki-accent)] hover:underline cursor-pointer whitespace-nowrap"
             >
               {msg.cookiePreferencesLink}
             </button>
@@ -2227,9 +2227,9 @@ export default function App() {
   return (
     <WikiUnifiedBrowserContext.Provider value={unifiedContextValue}>
     <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
-      <div className="flex-1 w-full px-3 sm:px-5 lg:px-6 pt-3.5 pb-5 flex flex-col">
+      <div className="flex-1 w-full px-3 sm:px-5 lg:px-6 pt-3 pb-3 flex flex-col">
         {/* Logotipo do MinimoWiki posicionado diretamente acima do navegador */}
-        <div className="w-full flex items-center justify-between gap-4 pb-3">
+        <div className="w-full flex items-center justify-between gap-4 pb-2.5">
           <button
             type="button"
             onClick={() => navigateToSlug(null)}
@@ -2613,7 +2613,7 @@ export default function App() {
           )}
 
           {mode === 'read' && selectedPage === null && (
-            <div className="w-full space-y-4">
+            <div className="w-full space-y-3">
               <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
                   <h1 className="font-serif text-[1.6rem] leading-tight font-normal text-[var(--wiki-text)]">
@@ -2673,14 +2673,6 @@ export default function App() {
                   onOpenCategory={openCategory}
                 />
               )}
-
-              <EmulatedSurfaceCanvas
-                variant="portal"
-                lang={urlLangState.lang}
-                theme={activeTheme}
-                retryLabel={msg.extensionsRetryBtn}
-                className="w-full"
-              />
             </div>
           )}
 
