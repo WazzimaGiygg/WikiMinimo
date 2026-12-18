@@ -6,6 +6,7 @@ import {
   Copy,
   FileCode2,
   FileText,
+  Folder,
   LifeBuoy,
   Loader2,
   Lock,
@@ -2226,107 +2227,27 @@ export default function App() {
   return (
     <WikiUnifiedBrowserContext.Provider value={unifiedContextValue}>
     <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
-      <header className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
-        <div className="w-full px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
+      <div className="flex-1 w-full px-3 sm:px-5 lg:px-6 pt-3.5 pb-5 flex flex-col">
+        {/* Logotipo do MinimoWiki posicionado diretamente acima do navegador */}
+        <div className="w-full flex items-center justify-between gap-4 pb-3">
           <button
             type="button"
             onClick={() => navigateToSlug(null)}
-            className="flex items-center gap-3 whitespace-nowrap shrink-0 text-[var(--wiki-text)] hover:opacity-85 transition-opacity cursor-pointer"
+            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 text-[var(--wiki-text)] hover:opacity-85 transition-opacity cursor-pointer"
           >
             <WikiLogo className="w-8 h-8 shrink-0" />
-            <span className="font-serif text-[1.35rem] font-normal tracking-tight">
+            <span className="font-serif text-[1.45rem] font-normal tracking-tight">
               MinimoWiki
             </span>
           </button>
 
-          {navigationMenuEnabled && (
-            <nav
-              aria-label={msg.navigationHeading}
-              className="hidden md:flex items-center gap-5 text-sm text-[var(--wiki-text-muted)]"
-            >
-              <button
-                type="button"
-                onClick={openRootDirectory}
-                className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                  mode === 'root-browser' ? 'font-semibold text-[var(--wiki-text)]' : ''
-                }`}
-              >
-                Raiz (/)
-              </button>
-              {canCreatePages && (
-                <button
-                  type="button"
-                  onClick={() => startCreatePage('')}
-                  className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                    mode === 'create' ? 'font-semibold text-[var(--wiki-text)]' : ''
-                  }`}
-                >
-                  {msg.newPage}
-                </button>
-              )}
-              {canCreatePages && (
-                <button
-                  type="button"
-                  onClick={() => openView('import-en')}
-                  className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                    mode === 'import-en' ? 'font-semibold text-[var(--wiki-text)]' : ''
-                  }`}
-                >
-                  {msg.importEnArticles}
-                </button>
-              )}
-              {randomArticleEnabled && (
-                <button
-                  type="button"
-                  onClick={handleRandomArticle}
-                  className="hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {msg.randomArticle}
-                </button>
-              )}
-              {recentArticlesEnabled && (
-                <button
-                  type="button"
-                  onClick={() => openView('recent')}
-                  className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                    mode === 'recent' ? 'font-semibold text-[var(--wiki-text)]' : ''
-                  }`}
-                >
-                  {msg.recentArticles}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() =>
-                  openView('user', userPageFullEnabled ? 'profile' : 'privacy')
-                }
-                className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                  mode === 'user' ? 'font-semibold text-[var(--wiki-text)]' : ''
-                }`}
-              >
-                {userPageFullEnabled ? msg.userPage : msg.privacyDataLgpdLink}
-              </button>
-              {isStaff && (
-                <button
-                  type="button"
-                  onClick={() => openView('admin')}
-                  className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
-                    mode === 'admin' ? 'font-semibold text-[var(--wiki-text)]' : ''
-                  }`}
-                >
-                  {msg.wikiAdmin}
-                </button>
-              )}
-            </nav>
-          )}
-
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <PWAInstallButton lang={urlLangState.lang} />
             {!navigationMenuEnabled && (
               <button
                 type="button"
                 onClick={() => openView('user', 'privacy')}
-                className={`px-3 py-2 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-alt)] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-alt)] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'user'
                     ? 'font-semibold text-[var(--wiki-text)]'
                     : 'text-[var(--wiki-accent)]'
@@ -2339,7 +2260,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openView('admin')}
-                className={`px-3 py-2 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-alt)] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-alt)] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   mode === 'admin'
                     ? 'font-semibold text-[var(--wiki-text)]'
                     : 'text-[var(--wiki-accent)]'
@@ -2351,118 +2272,13 @@ export default function App() {
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {msg.signOut}
             </button>
           </div>
         </div>
-        {navigationMenuEnabled && (
-          <nav
-            aria-label={msg.navigationHeading}
-            className="md:hidden border-t border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-4 py-2 flex items-center gap-4 overflow-x-auto text-xs text-[var(--wiki-text-muted)]"
-          >
-            <button
-              type="button"
-              onClick={openRootDirectory}
-              className={`whitespace-nowrap shrink-0 cursor-pointer ${
-                mode === 'root-browser'
-                  ? 'font-semibold text-[var(--wiki-text)]'
-                  : 'text-[var(--wiki-accent)]'
-              }`}
-            >
-              Raiz (/)
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToSlug(null)}
-              className={`whitespace-nowrap shrink-0 cursor-pointer ${
-                mode === 'read' && selectedPage === null
-                  ? 'font-semibold text-[var(--wiki-text)]'
-                  : 'text-[var(--wiki-accent)]'
-              }`}
-            >
-              {msg.homePage}
-            </button>
-            {canCreatePages && (
-              <button
-                type="button"
-                onClick={() => startCreatePage('')}
-                className={`whitespace-nowrap shrink-0 cursor-pointer ${
-                  mode === 'create'
-                    ? 'font-semibold text-[var(--wiki-text)]'
-                    : 'text-[var(--wiki-accent)]'
-                }`}
-              >
-                {msg.newPage}
-              </button>
-            )}
-            {canCreatePages && (
-              <button
-                type="button"
-                onClick={() => openView('import-en')}
-                className={`whitespace-nowrap shrink-0 cursor-pointer ${
-                  mode === 'import-en'
-                    ? 'font-semibold text-[var(--wiki-text)]'
-                    : 'text-[var(--wiki-accent)]'
-                }`}
-              >
-                {msg.importEnArticles}
-              </button>
-            )}
-            {randomArticleEnabled && (
-              <button
-                type="button"
-                onClick={handleRandomArticle}
-                className="text-[var(--wiki-accent)] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {msg.randomArticle}
-              </button>
-            )}
-            {recentArticlesEnabled && (
-              <button
-                type="button"
-                onClick={() => openView('recent')}
-                className={`whitespace-nowrap shrink-0 cursor-pointer ${
-                  mode === 'recent'
-                    ? 'font-semibold text-[var(--wiki-text)]'
-                    : 'text-[var(--wiki-accent)]'
-                }`}
-              >
-                {msg.recentArticles}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() =>
-                openView('user', userPageFullEnabled ? 'profile' : 'privacy')
-              }
-              className={`whitespace-nowrap shrink-0 cursor-pointer ${
-                mode === 'user'
-                  ? 'font-semibold text-[var(--wiki-text)]'
-                  : 'text-[var(--wiki-accent)]'
-              }`}
-            >
-              {userPageFullEnabled ? msg.userPage : msg.privacyDataLgpdLink}
-            </button>
-            {isStaff && (
-              <button
-                type="button"
-                onClick={() => openView('admin')}
-                className={`whitespace-nowrap shrink-0 cursor-pointer ${
-                  mode === 'admin'
-                    ? 'font-semibold text-[var(--wiki-text)]'
-                    : 'text-[var(--wiki-accent)]'
-                }`}
-              >
-                {msg.wikiAdmin}
-              </button>
-            )}
-          </nav>
-        )}
-      </header>
 
-      <div className="flex-1 w-full px-3 sm:px-5 lg:px-6 py-4 flex flex-col">
         <main className="flex-1 min-w-0 w-full">
           {isBlocked && myBlock && (
             <section
@@ -2535,8 +2351,16 @@ export default function App() {
               <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={openRootDirectory}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Folder className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" />
+                  <span>Raiz (/)</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => navigateToSlug(null)}
-                  className="px-2 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                  className="px-2.5 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   ← {msg.homePage}
                 </button>
@@ -2659,8 +2483,16 @@ export default function App() {
               <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={openRootDirectory}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Folder className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" />
+                  <span>Raiz (/)</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => navigateToSlug(null)}
-                  className="px-2 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                  className="px-2.5 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   ← {msg.homePage}
                 </button>
@@ -2784,10 +2616,10 @@ export default function App() {
             <div className="w-full space-y-4">
               <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
-                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
-                    MinimoWiki
+                  <h1 className="font-serif text-[1.6rem] leading-tight font-normal text-[var(--wiki-text)]">
+                    {msg.homePage}
                   </h1>
-                  <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
+                  <p className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
                     {urlLangState.hasExplicitUrlLang &&
                     urlLangState.lang !== 'PT'
                       ? msg.subtitleFallback
@@ -2860,8 +2692,16 @@ export default function App() {
               <div className="w-full mb-4 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={openRootDirectory}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Folder className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" />
+                  <span>Raiz (/)</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => navigateToSlug(null)}
-                  className="px-2 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                  className="px-2.5 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer whitespace-nowrap shrink-0"
                 >
                   ← {msg.homePage}
                 </button>
