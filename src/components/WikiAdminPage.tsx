@@ -533,7 +533,8 @@ export function WikiAdminPage({
       className={
         activeTab === 'db-browser' ||
         activeTab === 'extensions' ||
-        activeTab === 'bot-check'
+        activeTab === 'bot-check' ||
+        activeTab === 'account-check'
           ? 'max-w-[1380px] space-y-8'
           : 'max-w-4xl space-y-10'
       }

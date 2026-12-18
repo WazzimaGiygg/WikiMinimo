@@ -1,5 +1,21 @@
 import type { User } from 'firebase/auth';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronRight,
+  FileText,
+  Folder,
+  FolderOpen,
+  LayoutGrid,
+  List,
+  Pencil,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  UserCheck,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import {
   analyzeSockpuppetPairs,
@@ -7,12 +23,23 @@ import {
   type AccountComparisonResult,
   type SockpuppetRiskLevel,
 } from '../lib/sockpuppetCheck';
+import { formatBytesCompact } from '../lib/wikiDatabaseBrowser';
 import {
   blockUserForDuration,
   deleteSockpuppetCase,
   saveSockpuppetCase,
   unblockUser,
 } from '../lib/wikiService';
+import {
+  getSockpuppetExplorerParentPath,
+  listSockpuppetExplorerFolder,
+  normalizeSockpuppetExplorerPath,
+  SOCKPUPPET_ALL_ACCOUNTS_PATH,
+  SOCKPUPPET_EVALUATED_PATH,
+  SOCKPUPPET_FOLDERS,
+  type SockpuppetEvaluationStatusKey,
+  type SockpuppetFsItem,
+} from '../lib/wikiSockpuppetBrowser';
 import type {
   AccountCheckRecord,
   SockpuppetCaseRecord,
@@ -37,6 +64,9 @@ interface WikiAccountVerificationProps {
   onError: (message: string) => void;
 }
 
+type ViewLayout = 'details' | 'icons';
+type SortField = 'name' | 'type' | 'score' | 'status' | 'size';
+
 const VERDICT_LABELS: Record<SockpuppetVerdict, string> = {
   investigating: 'Em investigação',
   confirmed: 'Confirmada (fantoche)',
@@ -44,11 +74,13 @@ const VERDICT_LABELS: Record<SockpuppetVerdict, string> = {
   unrelated: 'Sem relação',
 };
 
-const VERDICT_TEXT_CLASS: Record<SockpuppetVerdict, string> = {
+const STATUS_TEXT_CLASS: Record<SockpuppetEvaluationStatusKey, string> = {
   investigating: 'text-[var(--wiki-warn-text)]',
   confirmed: 'text-[var(--wiki-red-link)] font-semibold',
   inconclusive: 'text-[var(--wiki-text-muted)]',
   unrelated: 'text-[var(--wiki-success-text)]',
+  triaging: 'text-[var(--wiki-warn-text)] font-medium',
+  monitored: 'text-[var(--wiki-text-muted)]',
 };
 
 const RISK_LABEL: Record<SockpuppetRiskLevel, string> = {
@@ -92,6 +124,7 @@ export function WikiAccountVerification({
   onError,
 }: WikiAccountVerificationProps) {
   const isAdmin = userRole === 'administrador';
+  const comparatorRef = useRef<HTMLElement | null>(null);
 
   const accountOptions = useMemo(() => {
     const map = new Map<string, WikiRoleRecord>();
@@ -160,6 +193,7 @@ export function WikiAccountVerification({
     [accountOptions, accountChecks, activeBlocks, pages, sockpuppetCases]
   );
 
+  // Comparator & verdict state (preserved exactly)
   const [primaryUid, setPrimaryUid] = useState<string>('');
   const [suspectedUid, setSuspectedUid] = useState<string>('');
   const [verdict, setVerdict] = useState<SockpuppetVerdict>('investigating');
@@ -167,9 +201,9 @@ export function WikiAccountVerification({
   const [notifyConfirmedOnTalk, setNotifyConfirmedOnTalk] = useState(false);
   const [savingCase, setSavingCase] = useState(false);
 
-  const [verdictFilter, setVerdictFilter] = useState<'all' | SockpuppetVerdict>(
-    'all'
-  );
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | SockpuppetEvaluationStatusKey
+  >('all');
   const [confirmDeleteCaseId, setConfirmDeleteCaseId] = useState<string | null>(
     null
   );
@@ -183,6 +217,21 @@ export function WikiAccountVerification({
   const [quickBlockReason, setQuickBlockReason] = useState('');
   const [applyingQuickBlock, setApplyingQuickBlock] = useState(false);
   const [unblockingUid, setUnblockingUid] = useState<string | null>(null);
+
+  // OS File Explorer state
+  const [historyStack, setHistoryStack] = useState<string[]>([
+    SOCKPUPPET_EVALUATED_PATH,
+  ]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const currentPath = historyStack[historyIndex] ?? SOCKPUPPET_EVALUATED_PATH;
+
+  const [selectedFsItemId, setSelectedFsItemId] = useState<string | null>(null);
+  const [viewLayout, setViewLayout] = useState<ViewLayout>('details');
+  const [sortField, setSortField] = useState<SortField>('score');
+  const [sortAsc, setSortAsc] = useState(false);
+  const [fsFilterQuery, setFsFilterQuery] = useState('');
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [addressDraft, setAddressDraft] = useState(SOCKPUPPET_EVALUATED_PATH);
 
   useEffect(() => {
     if (accountOptions.length >= 2 && (!primaryUid || !suspectedUid)) {
@@ -238,6 +287,159 @@ export function WikiAccountVerification({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPairSyncKey]);
 
+  const browserParams = useMemo(
+    () => ({
+      accountOptions,
+      rolesByUid,
+      checksByUid,
+      blocksByUid,
+      suspiciousPairs,
+      sockpuppetCases,
+    }),
+    [
+      accountOptions,
+      rolesByUid,
+      checksByUid,
+      blocksByUid,
+      suspiciousPairs,
+      sockpuppetCases,
+    ]
+  );
+
+  const rootFolderCounts = useMemo(() => {
+    const rootListing = listSockpuppetExplorerFolder('/', browserParams);
+    const map = new Map<string, string>();
+    for (const item of rootListing.items) {
+      const m = item.subtitle.match(/\((\d+)\)$/);
+      if (m) map.set(item.path, m[1]);
+    }
+    return map;
+  }, [browserParams]);
+
+  const fsListing = useMemo(
+    () => listSockpuppetExplorerFolder(currentPath, browserParams),
+    [currentPath, browserParams]
+  );
+
+  const displayedFsItems = useMemo(() => {
+    const q = fsFilterQuery.trim().toLowerCase();
+    const filtered = fsListing.items.filter((item) => {
+      if (item.kind === 'file' && statusFilter !== 'all') {
+        const matchesMain = item.statusKey === statusFilter;
+        const matchesLink = item.links.some((l) => l.statusKey === statusFilter);
+        if (!matchesMain && !matchesLink) return false;
+      }
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.displayName.toLowerCase().includes(q) ||
+        item.subtitle.toLowerCase().includes(q) ||
+        item.classification.typeLabel.toLowerCase().includes(q) ||
+        item.statusLabel.toLowerCase().includes(q) ||
+        (item.uid ?? '').toLowerCase().includes(q)
+      );
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (a.kind !== b.kind) {
+        return a.kind === 'folder' ? -1 : 1;
+      }
+      let cmp = 0;
+      if (sortField === 'name') {
+        cmp = a.name.localeCompare(b.name, 'pt-BR');
+      } else if (sortField === 'type') {
+        cmp = a.classification.typeLabel.localeCompare(
+          b.classification.typeLabel,
+          'pt-BR'
+        );
+      } else if (sortField === 'score') {
+        cmp = a.maxScore - b.maxScore;
+        if (cmp === 0) cmp = a.name.localeCompare(b.name, 'pt-BR');
+      } else if (sortField === 'status') {
+        cmp = a.statusLabel.localeCompare(b.statusLabel, 'pt-BR');
+      } else if (sortField === 'size') {
+        cmp = a.sizeBytes - b.sizeBytes;
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+  }, [fsListing.items, fsFilterQuery, statusFilter, sortField, sortAsc]);
+
+  useEffect(() => {
+    setAddressDraft(currentPath);
+    if (currentPath === '/') {
+      setSelectedFsItemId(null);
+      return;
+    }
+    setSelectedFsItemId((prev) => {
+      if (prev && displayedFsItems.some((i) => i.id === prev)) {
+        return prev;
+      }
+      return displayedFsItems[0]?.id ?? null;
+    });
+  }, [currentPath, displayedFsItems]);
+
+  const selectedFsItem = useMemo(
+    () =>
+      displayedFsItems.find((i) => i.id === selectedFsItemId) ??
+      fsListing.items.find((i) => i.id === selectedFsItemId) ??
+      null,
+    [displayedFsItems, fsListing.items, selectedFsItemId]
+  );
+
+  const navigateToFsPath = (rawTarget: string) => {
+    const next = normalizeSockpuppetExplorerPath(rawTarget);
+    if (next === currentPath) return;
+    setHistoryStack((prev) => {
+      const sliced = prev.slice(0, historyIndex + 1);
+      return [...sliced, next];
+    });
+    setHistoryIndex((idx) => idx + 1);
+  };
+
+  const handleGoBack = () => {
+    if (historyIndex <= 0) return;
+    setHistoryIndex((idx) => idx - 1);
+  };
+
+  const handleGoForward = () => {
+    if (historyIndex >= historyStack.length - 1) return;
+    setHistoryIndex((idx) => idx + 1);
+  };
+
+  const handleGoUp = () => {
+    if (currentPath === '/') return;
+    navigateToFsPath(getSockpuppetExplorerParentPath(currentPath));
+  };
+
+  const handleAddressSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setEditingAddress(false);
+    navigateToFsPath(addressDraft);
+  };
+
+  const toggleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortField(field);
+      setSortAsc(field === 'score' ? false : true);
+    }
+  };
+
+  const sortIndicator = (field: SortField) => {
+    if (sortField !== field) return null;
+    return sortAsc ? ' ▲' : ' ▼';
+  };
+
+  const pathSegments = useMemo(() => {
+    if (currentPath === '/') return [];
+    const parts = currentPath.split('/').filter(Boolean);
+    return parts.map((label, idx) => ({
+      label,
+      path: `/${parts.slice(0, idx + 1).join('/')}`,
+    }));
+  }, [currentPath]);
+
   const canModerateAccount = (target: WikiRoleRecord | null): boolean => {
     if (!target || target.uid === user.uid) return false;
     return isAdmin
@@ -245,10 +447,49 @@ export function WikiAccountVerification({
       : target.role === 'editor';
   };
 
-  const handleLoadPair = (uidA: string, uidB: string) => {
+  const handleLoadPair = (uidA: string, uidB: string, scroll = true) => {
     setPrimaryUid(uidA);
     setSuspectedUid(uidB);
     setQuickBlockTarget(null);
+    if (scroll && comparatorRef.current) {
+      comparatorRef.current.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+  };
+
+  const handleOpenFsItem = (item: SockpuppetFsItem) => {
+    if (item.kind === 'folder') {
+      navigateToFsPath(item.path);
+      return;
+    }
+    if (!item.uid) return;
+    if (item.links.length > 0) {
+      const topLink = item.links[0];
+      const uidA =
+        topLink.roleInEvaluation === 'verificada'
+          ? topLink.otherUid
+          : item.uid;
+      const uidB =
+        topLink.roleInEvaluation === 'verificada'
+          ? item.uid
+          : topLink.otherUid;
+      handleLoadPair(uidA, uidB, true);
+      onNotify(
+        `Arquivo "${item.name}" carregado no comparador com ${topLink.otherName}.`
+      );
+      return;
+    }
+    const fallbackOther = accountOptions.find((opt) => opt.uid !== item.uid);
+    if (fallbackOther) {
+      handleLoadPair(item.uid, fallbackOther.uid, true);
+      onNotify(
+        `Arquivo "${item.name}" definido como Conta A no comparador.`
+      );
+    } else {
+      setPrimaryUid(item.uid);
+    }
   };
 
   const handleSwapPair = () => {
@@ -313,7 +554,10 @@ export function WikiAccountVerification({
     e.preventDefault();
     if (!quickBlockTarget) return;
     onError('');
-    const presets: Record<'24h' | '3d' | '7d' | '30d', { ms: number; label: string }> = {
+    const presets: Record<
+      '24h' | '3d' | '7d' | '30d',
+      { ms: number; label: string }
+    > = {
       '24h': { ms: 24 * 60 * 60 * 1000, label: '24 horas' },
       '3d': { ms: 3 * 24 * 60 * 60 * 1000, label: '3 dias' },
       '7d': { ms: 7 * 24 * 60 * 60 * 1000, label: '7 dias' },
@@ -363,11 +607,6 @@ export function WikiAccountVerification({
     }
   };
 
-  const filteredCases = useMemo(() => {
-    if (verdictFilter === 'all') return sockpuppetCases;
-    return sockpuppetCases.filter((c) => c.verdict === verdictFilter);
-  }, [sockpuppetCases, verdictFilter]);
-
   const confirmedCount = sockpuppetCases.filter(
     (c) => c.verdict === 'confirmed'
   ).length;
@@ -382,144 +621,891 @@ export function WikiAccountVerification({
           Sistema de Verificação de Contas (Detecção de Contas Fantoches)
         </p>
         <p className="text-[var(--wiki-text-muted)] leading-relaxed">
-          Em conformidade com a LGPD, o Marco Civil da Internet e o GDPR, este módulo compara exclusivamente identificadores criptográficos irreversíveis (SHA-256), parâmetros técnicos agregados de navegador e sobreposições editoriais públicas, sem armazenar nem exibir endereços IP ou e-mails privados.
+          Em conformidade com a LGPD, o Marco Civil da Internet e o GDPR, este módulo compara exclusivamente identificadores criptográficos irreversíveis (SHA-256), parâmetros técnicos agregados de navegador e sobreposições editoriais públicas, sem armazenar nem exibir endereços IP ou e-mails privados. Todos os usuários em avaliação são exibidos abaixo como <strong className="text-[var(--wiki-text)]">Arquivos</strong> no navegador de arquivos.
         </p>
       </div>
 
       <section className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Contas com sinais ativos</p>
+          <p className="text-xs text-[var(--wiki-text-muted)]">
+            Contas com sinais ativos
+          </p>
           <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {accountChecks.length}
           </p>
         </div>
         <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Pares com indícios</p>
+          <p className="text-xs text-[var(--wiki-text-muted)]">
+            Pares com indícios
+          </p>
           <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {suspiciousPairs.length}
           </p>
         </div>
         <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Fantoches confirmadas</p>
+          <p className="text-xs text-[var(--wiki-text-muted)]">
+            Fantoches confirmadas
+          </p>
           <p className="font-serif text-2xl text-[var(--wiki-red-link)] mt-1 tabular-nums">
             {confirmedCount}
           </p>
         </div>
         <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Casos em investigação</p>
+          <p className="text-xs text-[var(--wiki-text-muted)]">
+            Casos em investigação
+          </p>
           <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
             {investigatingCount}
           </p>
         </div>
       </section>
 
-      <section className="space-y-4">
-        <div className="border-b border-[var(--wiki-border)] pb-1">
-          <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
-            Triagem automática de possíveis contas fantoches
-          </h2>
-          <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
-            Pares classificados automaticamente por coincidência de hash local de dispositivo, assinatura de ambiente, edições sobrepostas e tentativa de evasão de bloqueio.
-          </p>
+      {/* OS File Explorer for users evaluated as sockpuppets */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--wiki-border)] pb-2">
+          <div>
+            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
+              Navegador de arquivos — Usuários avaliados como contas fantoches
+            </h2>
+            <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
+              Cada usuário em triagem automática ou avaliação administrativa é classificado como <strong className="text-[var(--wiki-text)]">Arquivo</strong> (<code className="font-mono text-[11px]">.arq</code>), mantendo todas as regras, filtros e comparador originais.
+            </p>
+          </div>
+          <span className="text-xs text-[var(--wiki-text-muted)]">
+            Dica: clique duplo em um Arquivo para carregá-lo no comparador.
+          </span>
         </div>
 
-        {loading ? (
-          <p className="text-sm text-[var(--wiki-text-muted)]">
-            Analisando registros técnicos das contas...
-          </p>
-        ) : suspiciousPairs.length === 0 ? (
-          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4 text-sm text-[var(--wiki-text-muted)]">
-            Nenhum par com indícios automáticos de conta fantoche detectado até o momento. Contas antigas passam a registrar hash técnico no próximo login.
-          </div>
-        ) : (
-          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
-                  <th className="py-2.5 px-4">Par de contas</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Correlação</th>
-                  <th className="py-2.5 px-4">Sinais detectados</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Veredito atual</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--wiki-border)]">
-                {suspiciousPairs.map((pair) => {
-                  const key = `${pair.uidA}__${pair.uidB}`;
-                  return (
-                    <tr key={key} className="hover:bg-[var(--wiki-surface-alt)]">
-                      <td className="py-2.5 px-4 text-[var(--wiki-text)]">
-                        <div className="font-medium">
-                          {pair.nameA} ↔ {pair.nameB}
-                        </div>
-                        <div className="font-mono text-[11px] text-[var(--wiki-text-muted)] tabular-nums">
-                          {pair.uidA.slice(0, 8)}… / {pair.uidB.slice(0, 8)}…
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-4 whitespace-nowrap">
-                        <div className="font-mono text-sm tabular-nums text-[var(--wiki-text)]">
-                          {pair.score}%
-                        </div>
-                        <div className={`text-xs ${RISK_TEXT_CLASS[pair.riskLevel]}`}>
-                          {RISK_LABEL[pair.riskLevel]}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-4 text-xs text-[var(--wiki-text-muted)]">
-                        {pair.signals.length > 0 ? (
-                          <ul className="list-disc pl-4 space-y-0.5">
-                            {pair.signals.map((sig) => (
-                              <li key={sig.code}>
-                                <span className="text-[var(--wiki-text)] font-medium">
-                                  {sig.label}
-                                </span>{' '}
-                                (+{sig.weight}%)
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <span>Caso registrado manualmente</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-4 text-xs whitespace-nowrap">
-                        {pair.existingCase ? (
-                          <span
-                            className={
-                              VERDICT_TEXT_CLASS[pair.existingCase.verdict]
-                            }
-                          >
-                            {VERDICT_LABELS[pair.existingCase.verdict]}
-                          </span>
-                        ) : (
-                          <span className="text-[var(--wiki-text-muted)]">Não verificado</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+          {/* OS Navigation Toolbar */}
+          <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleGoBack}
+                disabled={historyIndex <= 0}
+                title="Voltar"
+                aria-label="Voltar para pasta anterior"
+                className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleGoForward}
+                disabled={historyIndex >= historyStack.length - 1}
+                title="Avançar"
+                aria-label="Avançar"
+                className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleGoUp}
+                disabled={currentPath === '/'}
+                title="Subir um nível"
+                aria-label="Subir um nível"
+                className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex-1 min-w-[200px]">
+              {editingAddress ? (
+                <form onSubmit={handleAddressSubmit}>
+                  <input
+                    type="text"
+                    value={addressDraft}
+                    onChange={(e) => setAddressDraft(e.target.value)}
+                    onBlur={() => setEditingAddress(false)}
+                    autoFocus
+                    aria-label="Caminho no navegador de contas"
+                    className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
+                  />
+                </form>
+              ) : (
+                <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
+                  <div className="flex items-center gap-1 flex-wrap overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => navigateToFsPath('/')}
+                      className="flex items-center gap-1 text-[var(--wiki-accent)] hover:underline cursor-pointer shrink-0"
+                    >
+                      <Folder className="w-3.5 h-3.5" />
+                      <span>Raiz</span>
+                    </button>
+                    {pathSegments.map((seg) => (
+                      <span
+                        key={seg.path}
+                        className="flex items-center gap-1 min-w-0"
+                      >
+                        <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
                         <button
                           type="button"
-                          onClick={() => handleLoadPair(pair.uidA, pair.uidB)}
-                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
+                          onClick={() => navigateToFsPath(seg.path)}
+                          className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
                         >
-                          Comparar
+                          {seg.label}
                         </button>
-                      </td>
-                    </tr>
+                      </span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddressDraft(currentPath);
+                      setEditingAddress(true);
+                    }}
+                    title="Editar caminho manualmente"
+                    aria-label="Editar caminho"
+                    className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Filtrar arquivos por situação"
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value as 'all' | SockpuppetEvaluationStatusKey
+                  )
+                }
+                className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+              >
+                <option value="all">
+                  Todas as situações ({sockpuppetCases.length} casos)
+                </option>
+                <option value="confirmed">Confirmadas</option>
+                <option value="investigating">Em investigação</option>
+                <option value="triaging">Em triagem automática</option>
+                <option value="inconclusive">Inconclusivas</option>
+                <option value="unrelated">Sem relação</option>
+              </select>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[var(--wiki-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={fsFilterQuery}
+                  onChange={(e) => setFsFilterQuery(e.target.value)}
+                  placeholder="Filtrar usuário..."
+                  aria-label="Filtrar arquivos de usuários"
+                  className="w-40 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] pl-8 pr-2.5 py-1 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                />
+              </div>
+
+              <div className="flex border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)]">
+                <button
+                  type="button"
+                  onClick={() => setViewLayout('details')}
+                  title="Lista com detalhes"
+                  aria-label="Visualização em detalhes"
+                  className={`p-1.5 cursor-pointer ${
+                    viewLayout === 'details'
+                      ? 'bg-[var(--wiki-accent-btn)] text-white'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewLayout('icons')}
+                  title="Ícones grandes"
+                  aria-label="Visualização em ícones"
+                  className={`p-1.5 border-l border-[var(--wiki-border-strong)] cursor-pointer ${
+                    viewLayout === 'icons'
+                      ? 'bg-[var(--wiki-accent-btn)] text-white'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-1.5 text-xs text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2">
+            <span>{fsListing.description}</span>
+            <span className="text-[11px]">
+              Classificação padrão dos usuários:{' '}
+              <strong className="text-[var(--wiki-text)]">Arquivo</strong>
+            </span>
+          </div>
+
+          {/* 3-Pane Explorer Body */}
+          <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_370px] min-h-[430px]">
+            {/* Left Folder Tree */}
+            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[540px]">
+              <button
+                type="button"
+                onClick={() => navigateToFsPath('/')}
+                className={`w-full flex items-center gap-1.5 px-2 py-1 text-left cursor-pointer ${
+                  currentPath === '/'
+                    ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                    : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Sistema de Arquivos</span>
+              </button>
+
+              <div className="pl-3 space-y-0.5">
+                {SOCKPUPPET_FOLDERS.map((folder) => {
+                  const isActive = currentPath === folder.path;
+                  const countStr = rootFolderCounts.get(folder.path) ?? '0';
+                  return (
+                    <button
+                      key={folder.id}
+                      type="button"
+                      onClick={() => navigateToFsPath(folder.path)}
+                      className={`w-full flex items-center justify-between gap-2 px-2 py-1 text-left cursor-pointer ${
+                        isActive
+                          ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                          : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <Folder className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate font-mono">{folder.name}</span>
+                      </span>
+                      <span
+                        className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                          isActive
+                            ? 'text-white/90'
+                            : 'text-[var(--wiki-text-muted)]'
+                        }`}
+                      >
+                        {countStr}
+                      </span>
+                    </button>
                   );
                 })}
-              </tbody>
-            </table>
+              </div>
+            </aside>
+
+            {/* Center File / Folder View */}
+            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[540px]">
+              {loading ? (
+                <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)]">
+                  Carregando arquivos de contas em avaliação...
+                </div>
+              ) : displayedFsItems.length === 0 ? (
+                <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)] space-y-3">
+                  <p>
+                    {currentPath === SOCKPUPPET_EVALUATED_PATH
+                      ? 'Nenhum usuário com indícios automáticos ou caso de conta fantoche registrado nesta pasta no momento.'
+                      : 'Nenhum arquivo encontrado nesta pasta com o filtro atual.'}
+                  </p>
+                  {currentPath !== SOCKPUPPET_ALL_ACCOUNTS_PATH && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateToFsPath(SOCKPUPPET_ALL_ACCOUNTS_PATH)
+                      }
+                      className="px-3 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                    >
+                      Abrir pasta todas-as-contas ({accountOptions.length})
+                    </button>
+                  )}
+                </div>
+              ) : viewLayout === 'details' ? (
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] z-10">
+                    <tr className="text-[var(--wiki-text-muted)] font-semibold">
+                      <th className="py-2 px-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort('name')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Nome{sortIndicator('name')}
+                        </button>
+                      </th>
+                      <th className="py-2 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort('type')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Tipo{sortIndicator('type')}
+                        </button>
+                      </th>
+                      <th className="py-2 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort('score')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Correlação{sortIndicator('score')}
+                        </button>
+                      </th>
+                      <th className="py-2 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort('status')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Situação{sortIndicator('status')}
+                        </button>
+                      </th>
+                      <th className="py-2 px-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort('size')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Tamanho{sortIndicator('size')}
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--wiki-border)]">
+                    {displayedFsItems.map((item) => {
+                      const isSelected = selectedFsItemId === item.id;
+                      return (
+                        <tr
+                          key={item.id}
+                          onClick={() => setSelectedFsItemId(item.id)}
+                          onDoubleClick={() => handleOpenFsItem(item)}
+                          className={`cursor-pointer select-none ${
+                            isSelected
+                              ? 'bg-[var(--wiki-accent-btn)] text-white'
+                              : 'hover:bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)]'
+                          }`}
+                        >
+                          <td className="py-2 px-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {item.kind === 'folder' ? (
+                                <Folder
+                                  className={`w-4 h-4 shrink-0 ${
+                                    isSelected
+                                      ? 'text-white'
+                                      : 'text-[var(--wiki-accent)]'
+                                  }`}
+                                />
+                              ) : (
+                                <FileText
+                                  className={`w-4 h-4 shrink-0 ${
+                                    isSelected
+                                      ? 'text-white'
+                                      : 'text-[var(--wiki-text-muted)]'
+                                  }`}
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <div className="font-mono font-medium truncate">
+                                  {item.name}
+                                </div>
+                                <div
+                                  className={`text-[11px] truncate ${
+                                    isSelected
+                                      ? 'text-white/85'
+                                      : 'text-[var(--wiki-text-muted)]'
+                                  }`}
+                                >
+                                  {item.kind === 'folder'
+                                    ? item.subtitle
+                                    : `${item.displayName} · ${item.subtitle}`}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td
+                            className={`py-2 px-3 whitespace-nowrap ${
+                              isSelected
+                                ? 'text-white/90'
+                                : 'text-[var(--wiki-text-muted)]'
+                            }`}
+                          >
+                            {item.classification.typeLabel}
+                          </td>
+                          <td className="py-2 px-3 whitespace-nowrap font-mono tabular-nums">
+                            {item.kind === 'folder' ? (
+                              <span
+                                className={
+                                  isSelected
+                                    ? 'text-white/80'
+                                    : 'text-[var(--wiki-text-muted)]'
+                                }
+                              >
+                                —
+                              </span>
+                            ) : (
+                              <span
+                                className={
+                                  isSelected
+                                    ? 'text-white font-semibold'
+                                    : RISK_TEXT_CLASS[item.riskLevel]
+                                }
+                              >
+                                {item.maxScore}%
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 whitespace-nowrap">
+                            {item.kind === 'folder' ? (
+                              <span
+                                className={
+                                  isSelected
+                                    ? 'text-white/80'
+                                    : 'text-[var(--wiki-text-muted)]'
+                                }
+                              >
+                                Pasta
+                              </span>
+                            ) : (
+                              <span
+                                className={
+                                  isSelected
+                                    ? 'text-white font-medium'
+                                    : STATUS_TEXT_CLASS[item.statusKey]
+                                }
+                              >
+                                {item.statusLabel}
+                              </span>
+                            )}
+                          </td>
+                          <td
+                            className={`py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap ${
+                              isSelected
+                                ? 'text-white/90'
+                                : 'text-[var(--wiki-text-muted)]'
+                            }`}
+                          >
+                            {item.kind === 'folder'
+                              ? '—'
+                              : formatBytesCompact(item.sizeBytes)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="p-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                  {displayedFsItems.map((item) => {
+                    const isSelected = selectedFsItemId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedFsItemId(item.id)}
+                        onDoubleClick={() => handleOpenFsItem(item)}
+                        className={`flex flex-col items-center text-center p-3 border transition-colors cursor-pointer select-none ${
+                          isSelected
+                            ? 'bg-[var(--wiki-accent-btn)] text-white border-[var(--wiki-accent)]'
+                            : 'bg-[var(--wiki-surface)] text-[var(--wiki-text)] border-[var(--wiki-border)] hover:bg-[var(--wiki-surface-alt)]'
+                        }`}
+                      >
+                        {item.kind === 'folder' ? (
+                          <Folder
+                            className={`w-8 h-8 mb-1.5 ${
+                              isSelected
+                                ? 'text-white'
+                                : 'text-[var(--wiki-accent)]'
+                            }`}
+                          />
+                        ) : (
+                          <FileText
+                            className={`w-8 h-8 mb-1.5 ${
+                              isSelected
+                                ? 'text-white'
+                                : 'text-[var(--wiki-text-muted)]'
+                            }`}
+                          />
+                        )}
+                        <span className="font-mono text-xs font-medium break-all line-clamp-1">
+                          {item.name}
+                        </span>
+                        <span
+                          className={`text-[10px] mt-0.5 line-clamp-1 ${
+                            isSelected
+                              ? 'text-white/85'
+                              : 'text-[var(--wiki-text-muted)]'
+                          }`}
+                        >
+                          {item.classification.typeLabel}
+                          {item.kind === 'file' ? ` · ${item.maxScore}%` : ''}
+                        </span>
+                        {item.kind === 'file' && (
+                          <span
+                            className={`text-[10px] mt-0.5 line-clamp-1 ${
+                              isSelected
+                                ? 'text-white/95'
+                                : STATUS_TEXT_CLASS[item.statusKey]
+                            }`}
+                          >
+                            {item.statusLabel}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right Inspector Pane ("Propriedades do Arquivo") */}
+            <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto max-h-[540px]">
+              {!selectedFsItem ? (
+                <div className="space-y-2 text-[var(--wiki-text-muted)]">
+                  <p className="font-semibold text-[var(--wiki-text)]">
+                    Propriedades do item
+                  </p>
+                  <p>
+                    Selecione um usuário classificado como{' '}
+                    <strong className="text-[var(--wiki-text)]">Arquivo</strong>{' '}
+                    ou uma pasta para visualizar os sinais técnicos, correlações e ações disponíveis.
+                  </p>
+                </div>
+              ) : selectedFsItem.kind === 'folder' ? (
+                <div className="space-y-3">
+                  <div className="flex items-start gap-2.5 border-b border-[var(--wiki-border)] pb-3">
+                    <Folder className="w-6 h-6 text-[var(--wiki-accent)] shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="font-mono font-semibold text-sm text-[var(--wiki-text)] break-all">
+                        {selectedFsItem.name}
+                      </div>
+                      <div className="text-[var(--wiki-text-muted)]">
+                        Tipo: Pasta do sistema
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-[var(--wiki-text-muted)] leading-relaxed">
+                    {selectedFsItem.subtitle}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigateToFsPath(selectedFsItem.path)}
+                    className="w-full px-3 py-2 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors cursor-pointer"
+                  >
+                    Abrir pasta
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  <div className="flex items-start gap-2.5 border-b border-[var(--wiki-border)] pb-3">
+                    <FileText className="w-6 h-6 text-[var(--wiki-accent)] shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-mono font-semibold text-sm text-[var(--wiki-text)] break-all">
+                        {selectedFsItem.name}
+                      </div>
+                      <div className="text-[var(--wiki-text)] font-medium">
+                        {selectedFsItem.displayName}
+                      </div>
+                      <div className="text-[11px] text-[var(--wiki-text-muted)] mt-0.5">
+                        Tipo: <strong>{selectedFsItem.classification.typeLabel}</strong> ·{' '}
+                        {formatBytesCompact(selectedFsItem.sizeBytes)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Metadata & Technical Fingerprint */}
+                  <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-2.5 space-y-1.5">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">UID:</span>
+                      <span className="font-mono text-[11px] text-[var(--wiki-text)] truncate">
+                        {selectedFsItem.uid}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Cargo / Estado:</span>
+                      <span className="text-[var(--wiki-text)] text-right">
+                        {selectedFsItem.roleRecord?.role ?? 'editor'} ·{' '}
+                        {selectedFsItem.activeBlock ? (
+                          <span className="text-[var(--wiki-red-link)] font-medium">
+                            Bloqueada ({selectedFsItem.activeBlock.durationLabel})
+                          </span>
+                        ) : (
+                          'Ativa'
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Situação:</span>
+                      <span className={STATUS_TEXT_CLASS[selectedFsItem.statusKey]}>
+                        {selectedFsItem.statusLabel}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Correlação máx.:</span>
+                      <span
+                        className={`font-mono tabular-nums ${RISK_TEXT_CLASS[selectedFsItem.riskLevel]}`}
+                      >
+                        {selectedFsItem.maxScore}% ({RISK_LABEL[selectedFsItem.riskLevel]})
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Hash dispositivo:</span>
+                      <span className="font-mono text-[11px] text-[var(--wiki-text)]">
+                        {shortHash(selectedFsItem.accountCheck?.deviceTokenHash)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Hash ambiente:</span>
+                      <span className="font-mono text-[11px] text-[var(--wiki-text)]">
+                        {shortHash(selectedFsItem.accountCheck?.environmentHash)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Navegador / SO:</span>
+                      <span className="text-[11px] text-[var(--wiki-text)] text-right truncate">
+                        {selectedFsItem.accountCheck?.userAgentSummary ?? 'Aguardando login'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Último sinal:</span>
+                      <span className="text-[11px] text-[var(--wiki-text)] tabular-nums">
+                        {formatDateTime(selectedFsItem.accountCheck?.lastSeenAt ?? null)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Quick Comparator Role Buttons */}
+                  {selectedFsItem.uid && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!selectedFsItem.uid) return;
+                          setPrimaryUid(selectedFsItem.uid);
+                          onNotify(
+                            `${selectedFsItem.displayName} selecionada como Conta A no comparador.`
+                          );
+                        }}
+                        className="px-2.5 py-1.5 text-[11px] font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <UserCheck className="w-3 h-3 text-[var(--wiki-accent)]" />
+                        <span>Definir Conta A</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!selectedFsItem.uid) return;
+                          setSuspectedUid(selectedFsItem.uid);
+                          onNotify(
+                            `${selectedFsItem.displayName} selecionada como Conta B no comparador.`
+                          );
+                        }}
+                        className="px-2.5 py-1.5 text-[11px] font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <UserCheck className="w-3 h-3 text-[var(--wiki-accent)]" />
+                        <span>Definir Conta B</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Quick Block / Unblock from Inspector */}
+                  {canModerateAccount(selectedFsItem.roleRecord ?? null) &&
+                    selectedFsItem.roleRecord && (
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const targetRole = selectedFsItem.roleRecord;
+                            if (!targetRole) return;
+                            const topPeer = selectedFsItem.links[0]?.otherName;
+                            setQuickBlockTarget(targetRole);
+                            setQuickBlockReason(
+                              topPeer
+                                ? `Bloqueio preventivo após verificação de possível conta fantoche vinculada a ${topPeer}.`
+                                : 'Bloqueio preventivo após análise técnica de conta.'
+                            );
+                            if (comparatorRef.current) {
+                              comparatorRef.current.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'end',
+                              });
+                            }
+                          }}
+                          className="flex-1 px-2.5 py-1.5 text-[11px] font-medium border border-[var(--wiki-alert-border)] bg-[var(--wiki-surface)] text-[var(--wiki-red-link)] hover:bg-[var(--wiki-alert-bg)] cursor-pointer flex items-center justify-center gap-1"
+                        >
+                          <ShieldAlert className="w-3 h-3" />
+                          <span>
+                            {selectedFsItem.activeBlock
+                              ? 'Alterar bloqueio'
+                              : 'Bloquear conta'}
+                          </span>
+                        </button>
+                        {selectedFsItem.activeBlock && (
+                          <button
+                            type="button"
+                            disabled={
+                              unblockingUid === selectedFsItem.roleRecord.uid
+                            }
+                            onClick={() =>
+                              selectedFsItem.roleRecord &&
+                              void handleUnblock(selectedFsItem.roleRecord)
+                            }
+                            className="px-2.5 py-1.5 text-[11px] font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1"
+                          >
+                            <ShieldCheck className="w-3 h-3" />
+                            <span>
+                              {unblockingUid === selectedFsItem.roleRecord.uid
+                                ? 'Desbloqueando...'
+                                : 'Desbloquear'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                  {/* Linked sockpuppet evaluations / cases for this user */}
+                  <div className="space-y-2">
+                    <div className="font-semibold text-[var(--wiki-text)]">
+                      Avaliações e vínculos ({selectedFsItem.links.length})
+                    </div>
+                    {selectedFsItem.links.length === 0 ? (
+                      <p className="text-[var(--wiki-text-muted)]">
+                        Nenhuma correlação suspeita ou caso registrado para este usuário ainda.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {selectedFsItem.links.map((link) => {
+                          const uidA =
+                            link.roleInEvaluation === 'verificada'
+                              ? link.otherUid
+                              : selectedFsItem.uid || '';
+                          const uidB =
+                            link.roleInEvaluation === 'verificada'
+                              ? selectedFsItem.uid || ''
+                              : link.otherUid;
+                          const c = link.existingCase;
+                          return (
+                            <div
+                              key={link.id}
+                              className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-2.5 space-y-1.5"
+                            >
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="font-medium text-[var(--wiki-text)]">
+                                  ↔ {link.otherName}
+                                </span>
+                                <span
+                                  className={`font-mono tabular-nums ${RISK_TEXT_CLASS[link.riskLevel]}`}
+                                >
+                                  {link.score}%
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 text-[11px]">
+                                <span className={STATUS_TEXT_CLASS[link.statusKey]}>
+                                  {link.statusLabel}
+                                </span>
+                                {c && (
+                                  <span className="text-[var(--wiki-text-muted)]">
+                                    por {c.checkedByName}
+                                  </span>
+                                )}
+                              </div>
+                              {link.pair && link.pair.signals.length > 0 && (
+                                <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[var(--wiki-text-muted)]">
+                                  {link.pair.signals.map((sig) => (
+                                    <li key={sig.code}>
+                                      <span className="text-[var(--wiki-text)]">
+                                        {sig.label}
+                                      </span>{' '}
+                                      (+{sig.weight}%)
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                              {c?.evidenceSummary && (
+                                <p className="text-[11px] text-[var(--wiki-text-muted)] line-clamp-2">
+                                  {c.evidenceSummary}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--wiki-border)]">
+                                <button
+                                  type="button"
+                                  onClick={() => handleLoadPair(uidA, uidB, true)}
+                                  className="text-[11px] font-medium text-[var(--wiki-accent)] hover:underline cursor-pointer"
+                                >
+                                  Comparar no comparador
+                                </button>
+                                {isAdmin &&
+                                  c &&
+                                  (confirmDeleteCaseId === c.caseId ? (
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        disabled={deletingCaseId === c.caseId}
+                                        onClick={() =>
+                                          void handleDeleteCase(c.caseId)
+                                        }
+                                        className="text-[11px] font-medium text-[var(--wiki-red-link)] hover:underline disabled:opacity-50 cursor-pointer"
+                                      >
+                                        {deletingCaseId === c.caseId
+                                          ? 'Excluindo...'
+                                          : 'Confirmar'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setConfirmDeleteCaseId(null)
+                                        }
+                                        className="text-[11px] text-[var(--wiki-text-muted)] hover:underline cursor-pointer"
+                                      >
+                                        Cancelar
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setConfirmDeleteCaseId(c.caseId)
+                                      }
+                                      className="text-[11px] text-[var(--wiki-red-link)] hover:underline cursor-pointer"
+                                    >
+                                      Excluir registro
+                                    </button>
+                                  ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="border-t border-[var(--wiki-border)] pt-2 text-[11px] text-[var(--wiki-text-muted)]">
+                Pasta atual: <code className="font-mono">{currentPath}</code>
+              </div>
+            </aside>
           </div>
-        )}
+
+          {/* OS Status Bar */}
+          <div className="border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <span>
+              {displayedFsItems.length}{' '}
+              {displayedFsItems.length === 1 ? 'item' : 'itens'} exibido(s) ·{' '}
+              {sockpuppetCases.length} caso(s) salvo(s)
+            </span>
+            <span>
+              {selectedFsItem
+                ? `Selecionado: ${selectedFsItem.name} (${selectedFsItem.classification.typeLabel})`
+                : 'Nenhum arquivo selecionado'}
+            </span>
+          </div>
+        </div>
       </section>
 
-      <section className="space-y-4">
+      {/* Preserved Normal Comparator & Verdict Configuration */}
+      <section ref={comparatorRef} className="space-y-4">
         <div className="border-b border-[var(--wiki-border)] pb-1">
           <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
             Comparador de contas e emissão de veredito
           </h2>
           <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
-            Selecione duas contas para comparar sinais técnicos, artigos em comum e registrar formalmente a verificação.
+            Selecione duas contas (ou dê duplo clique em um Arquivo acima) para comparar sinais técnicos, artigos em comum e registrar formalmente a verificação.
           </p>
         </div>
 
@@ -653,7 +1639,9 @@ export function WikiAccountVerification({
                               Idêntico (+60%)
                             </span>
                           ) : (
-                            <span className="text-[var(--wiki-text-muted)]">Distinto</span>
+                            <span className="text-[var(--wiki-text-muted)]">
+                              Distinto
+                            </span>
                           )}
                         </td>
                       </tr>
@@ -674,7 +1662,9 @@ export function WikiAccountVerification({
                               Idêntico (+25%)
                             </span>
                           ) : (
-                            <span className="text-[var(--wiki-text-muted)]">Distinto</span>
+                            <span className="text-[var(--wiki-text-muted)]">
+                              Distinto
+                            </span>
                           )}
                         </td>
                       </tr>
@@ -906,7 +1896,8 @@ export function WikiAccountVerification({
                   >
                     <div className="flex items-baseline justify-between gap-4">
                       <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
-                        Bloqueio temporário rápido para {quickBlockTarget.displayName}
+                        Bloqueio temporário rápido para{' '}
+                        {quickBlockTarget.displayName}
                       </h3>
                       <span className="text-xs text-[var(--wiki-text-muted)]">
                         Registrado na discussão do usuário
@@ -968,125 +1959,6 @@ export function WikiAccountVerification({
                 )}
               </div>
             )}
-          </div>
-        )}
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--wiki-border)] pb-2">
-          <div>
-            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
-              Histórico de verificações registradas
-            </h2>
-            <p className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
-              Casos documentados pela administração e burocracia do MinimoWiki.
-            </p>
-          </div>
-          <select
-            aria-label="Filtrar casos por veredito"
-            value={verdictFilter}
-            onChange={(e) =>
-              setVerdictFilter(e.target.value as 'all' | SockpuppetVerdict)
-            }
-            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-1.5 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
-          >
-            <option value="all">Todos os vereditos ({sockpuppetCases.length})</option>
-            <option value="confirmed">Confirmadas</option>
-            <option value="investigating">Em investigação</option>
-            <option value="inconclusive">Inconclusivas</option>
-            <option value="unrelated">Sem relação</option>
-          </select>
-        </div>
-
-        {filteredCases.length === 0 ? (
-          <p className="text-sm text-[var(--wiki-text-muted)]">
-            Nenhum registro de verificação encontrado para o filtro selecionado.
-          </p>
-        ) : (
-          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
-                  <th className="py-2.5 px-4">Contas verificadas</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Veredito</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Índice</th>
-                  <th className="py-2.5 px-4">Resumo</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Verificador</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--wiki-border)]">
-                {filteredCases.map((c) => (
-                  <tr key={c.caseId} className="hover:bg-[var(--wiki-surface-alt)]">
-                    <td className="py-2.5 px-4 text-[var(--wiki-text)]">
-                      <div className="font-medium">
-                        {c.primaryName} → {c.suspectedName}
-                      </div>
-                      <div className="font-mono text-[11px] text-[var(--wiki-text-muted)] tabular-nums">
-                        {formatDateTime(c.updatedAt)}
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-4 text-xs whitespace-nowrap">
-                      <span className={VERDICT_TEXT_CLASS[c.verdict]}>
-                        {VERDICT_LABELS[c.verdict]}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-4 font-mono text-xs text-[var(--wiki-text)] tabular-nums whitespace-nowrap">
-                      {c.confidenceScore}%
-                    </td>
-                    <td className="py-2.5 px-4 text-xs text-[var(--wiki-text-muted)] max-w-xs">
-                      <p className="line-clamp-2">{c.evidenceSummary}</p>
-                    </td>
-                    <td className="py-2.5 px-4 text-xs text-[var(--wiki-text-muted)] whitespace-nowrap">
-                      {c.checkedByName}
-                    </td>
-                    <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleLoadPair(c.primaryUid, c.suspectedUid)
-                        }
-                        className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
-                      >
-                        Abrir
-                      </button>
-                      {isAdmin &&
-                        (confirmDeleteCaseId === c.caseId ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled={deletingCaseId === c.caseId}
-                              onClick={() => void handleDeleteCase(c.caseId)}
-                              className="text-xs font-medium text-[var(--wiki-red-link)] hover:underline disabled:opacity-50 cursor-pointer"
-                            >
-                              {deletingCaseId === c.caseId
-                                ? 'Excluindo...'
-                                : 'Confirmar'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteCaseId(null)}
-                              className="text-xs text-[var(--wiki-text-muted)] hover:underline cursor-pointer"
-                            >
-                              Cancelar
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteCaseId(c.caseId)}
-                            className="text-xs text-[var(--wiki-red-link)] hover:underline cursor-pointer"
-                          >
-                            Excluir
-                          </button>
-                        ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         )}
       </section>
