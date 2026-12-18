@@ -12,7 +12,6 @@ import {
   FolderOpen,
   LayoutGrid,
   List,
-  Pencil,
   Play,
   RotateCw,
   Search,
@@ -23,10 +22,9 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 import {
   ALL_BOT_RULE_IDS,
   ARTICLE_QUEUE_PRESETS,
@@ -127,10 +125,6 @@ export function WikiBotVerification({
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [fsFilterQuery, setFsFilterQuery] = useState('');
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(
-    `${sectionPrefix}${BOTS_FOLDER_PATH}`
-  );
   const [expandedSystem, setExpandedSystem] = useState(true);
   const [expandedExtensionsParent, setExpandedExtensionsParent] =
     useState(true);
@@ -151,7 +145,6 @@ export function WikiBotVerification({
   }, [unified]);
 
   useEffect(() => {
-    setAddressDraft(fullDisplayPath);
     if (currentPath === BOTS_FOLDER_PATH) {
       setSelectedFsItemId((prev) =>
         prev && (prev.startsWith('runner-') || prev.startsWith('bot-'))
@@ -161,7 +154,7 @@ export function WikiBotVerification({
     } else {
       setSelectedFsItemId(null);
     }
-  }, [currentPath, fullDisplayPath]);
+  }, [currentPath]);
 
   const inspectedRows = useMemo(() => {
     const now = Date.now();
@@ -367,13 +360,6 @@ export function WikiBotVerification({
       return;
     }
     navigateToFsPath(getBotExplorerParentPath(currentPath));
-  };
-
-  const handleAddressSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditingAddress(false);
-    if (unified.navigateUnifiedPath(addressDraft)) return;
-    navigateToFsPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const handleToggleSort = (field: SortField) => {
@@ -841,7 +827,7 @@ export function WikiBotVerification({
           })}
         </div>
 
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* OS Navigation Toolbar */}
           <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
@@ -877,58 +863,17 @@ export function WikiBotVerification({
               </button>
             </div>
 
-            <div className="flex-1 min-w-[220px]">
-              {editingAddress ? (
-                <form onSubmit={handleAddressSubmit}>
-                  <input
-                    type="text"
-                    value={addressDraft}
-                    onChange={(e) => setAddressDraft(e.target.value)}
-                    onBlur={() => setEditingAddress(false)}
-                    autoFocus
-                    aria-label="Caminho no sistema"
-                    className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                  />
-                </form>
-              ) : (
-                <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                  <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                    <WikiUnifiedBreadcrumbPrefix
-                      sectionSlug="administracao"
-                      adminSubSlug="verificacao-bots"
-                      onResetLocalRoot={() => navigateToFsPath('/')}
-                    />
-                    {pathSegments.map((seg) => (
-                      <span
-                        key={seg.path}
-                        className="flex items-center gap-1 min-w-0"
-                      >
-                        <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
-                        <button
-                          type="button"
-                          onClick={() => navigateToFsPath(seg.path)}
-                          className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
-                        >
-                          {seg.label}
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddressDraft(fullDisplayPath);
-                      setEditingAddress(true);
-                    }}
-                    title="Editar caminho manualmente"
-                    aria-label="Editar caminho"
-                    className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-            </div>
+            <WikiUnifiedAddressBar
+              sectionSlug="administracao"
+              adminSubSlug="verificacao-bots"
+              pathSegments={pathSegments}
+              fullDisplayPath={fullDisplayPath}
+              sectionPrefix={sectionPrefix}
+              onResetLocalRoot={() => navigateToFsPath('/')}
+              onSelectLocalSegment={navigateToFsPath}
+              onSubmitLocalPath={navigateToFsPath}
+              ariaLabel="Caminho no sistema"
+            />
 
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -986,9 +931,9 @@ export function WikiBotVerification({
           </div>
 
           {/* 3-Pane Explorer Body */}
-          <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_360px] min-h-[430px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_380px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
             {/* Left Tree Sidebar */}
-            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[540px]">
+            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
               <WikiUnifiedTreeWrapper
                 activeSection="admin"
                 activeAdminTab="bot-check"
@@ -1111,7 +1056,7 @@ export function WikiBotVerification({
             </aside>
 
             {/* Center File List / Icons Grid */}
-            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] overflow-auto max-h-[540px]">
+            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] overflow-auto min-h-0">
               {displayedFsItems.length === 0 ? (
                 <div className="p-8 text-center text-xs text-[var(--wiki-text-muted)]">
                   Nenhum item corresponde ao filtro atual.
@@ -1321,7 +1266,7 @@ export function WikiBotVerification({
             </div>
 
             {/* Right Pane: Executable / Folder Inspector */}
-            <aside className="bg-[var(--wiki-surface-alt)] p-3.5 flex flex-col justify-between gap-3 max-h-[540px] overflow-y-auto">
+            <aside className="bg-[var(--wiki-surface-alt)] p-3.5 flex flex-col justify-between gap-3 overflow-y-auto min-h-0">
               {!selectedFsItem ? (
                 <div className="space-y-3 text-xs text-[var(--wiki-text-muted)] my-auto py-8">
                   <p className="font-medium text-[var(--wiki-text)]">

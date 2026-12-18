@@ -7,12 +7,14 @@ import {
   FolderOpen,
   LayoutGrid,
   List,
-  Pencil,
   Search,
   Zap,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useUnifiedBrowser } from '../context/WikiUnifiedBrowserContext';
+import {
+  useUnifiedBrowser,
+  WikiUnifiedSidebarExtras,
+} from '../context/WikiUnifiedBrowserContext';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { downloadAllPagesJsonZip } from '../lib/wikiExport';
 import type { AdminSubSectionId, UnifiedAdminFolderItem } from '../lib/wikiRootNavigation';
@@ -51,6 +53,7 @@ import { WikiAdminUserTalks } from './WikiAdminUserTalks';
 import { WikiBotVerification } from './WikiBotVerification';
 import { WikiEnglishImporter } from './WikiEnglishImporter';
 import { WikiExtensionsPanel } from './WikiExtensionsPanel';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 
 interface WikiAdminPageProps {
   user: User;
@@ -156,8 +159,6 @@ export function WikiAdminPage({
     'details'
   );
   const [overviewSearch, setOverviewSearch] = useState('');
-  const [overviewEditingAddr, setOverviewEditingAddr] = useState(false);
-  const [overviewAddrDraft, setOverviewAddrDraft] = useState('/administracao');
 
   const templatesEnabled = extensionsConfig.templates;
   const botVerificationEnabled = extensionsConfig.botVerification;
@@ -584,7 +585,7 @@ export function WikiAdminPage({
   };
 
   return (
-    <div className="max-w-[1380px] space-y-8">
+    <div className="w-full space-y-6">
       <header className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--wiki-border-strong)] pb-2">
           <div>
@@ -737,7 +738,7 @@ export function WikiAdminPage({
       )}
 
       {activeTab === 'overview' ? (
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* Toolbar */}
           <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
             <button
@@ -750,56 +751,12 @@ export function WikiAdminPage({
               <ArrowUp className="w-3.5 h-3.5" />
             </button>
 
-            <div className="flex-1 min-w-[200px]">
-              {overviewEditingAddr ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setOverviewEditingAddr(false);
-                    unified.navigateUnifiedPath(overviewAddrDraft);
-                  }}
-                >
-                  <input
-                    type="text"
-                    value={overviewAddrDraft}
-                    onChange={(e) => setOverviewAddrDraft(e.target.value)}
-                    onBlur={() => setOverviewEditingAddr(false)}
-                    autoFocus
-                    aria-label="Caminho da administração"
-                    className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                  />
-                </form>
-              ) : (
-                <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                  <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => unified.openRootDirectory()}
-                      className="flex items-center gap-1 text-[var(--wiki-accent)] hover:underline cursor-pointer shrink-0"
-                    >
-                      <Folder className="w-3.5 h-3.5" />
-                      <span>Raiz</span>
-                    </button>
-                    <span className="text-[var(--wiki-text-muted)] px-0.5">/</span>
-                    <span className="font-mono font-semibold text-[var(--wiki-text)]">
-                      administracao
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOverviewAddrDraft('/administracao');
-                      setOverviewEditingAddr(true);
-                    }}
-                    title="Editar caminho"
-                    aria-label="Editar caminho"
-                    className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-            </div>
+            <WikiUnifiedAddressBar
+              sectionSlug="administracao"
+              fullDisplayPath="/administracao"
+              onResetLocalRoot={() => selectTab('overview')}
+              ariaLabel="Caminho da administração"
+            />
 
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -845,9 +802,9 @@ export function WikiAdminPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_360px] min-h-[420px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_400px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
             {/* Left Unified Root Tree */}
-            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-0.5 overflow-y-auto max-h-[560px]">
+            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-0.5 overflow-y-auto min-h-0">
               <button
                 type="button"
                 onClick={() => unified.openRootDirectory()}
@@ -901,10 +858,11 @@ export function WikiAdminPage({
                   );
                 })}
               </div>
+              <WikiUnifiedSidebarExtras />
             </aside>
 
             {/* Center Module Folder List */}
-            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[560px]">
+            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto min-h-0">
               {overviewFolders.length === 0 ? (
                 <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)]">
                   Nenhum módulo encontrado para "{overviewSearch}".
@@ -1013,7 +971,7 @@ export function WikiAdminPage({
             </div>
 
             {/* Right Inspector */}
-            <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4">
+            <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4 overflow-y-auto min-h-0">
               {selectedOverviewFolder ? (
                 <div className="space-y-3.5">
                   <div className="flex items-start gap-2.5 border-b border-[var(--wiki-border)] pb-2.5">

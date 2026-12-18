@@ -25,10 +25,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 import {
   classifyJsonAsTextFile,
   createDatabaseTextDocument,
@@ -109,9 +108,6 @@ export function WikiAdminDatabaseBrowser({
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
 
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(sectionPrefix);
-
   const [expandedRoots, setExpandedRoots] = useState<Record<string, boolean>>({
     pages: true,
     user_talks: false,
@@ -187,13 +183,12 @@ export function WikiAdminDatabaseBrowser({
   }, [unified]);
 
   useEffect(() => {
-    setAddressDraft(fullDisplayPath);
     setSelectedItemId(null);
     setConfirmDeleteId(null);
     setIsEditingText(false);
     setCreatingNewFile(false);
     void loadPath(currentPath, false);
-  }, [currentPath, fullDisplayPath, loadPath]);
+  }, [currentPath, loadPath]);
 
   const navigateToPath = useCallback(
     (rawTarget: string) => {
@@ -238,13 +233,6 @@ export function WikiAdminDatabaseBrowser({
     folderCacheRef.current.delete(currentPath);
     setLocalPreviewItem(null);
     void loadPath(currentPath, true);
-  };
-
-  const handleAddressSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditingAddress(false);
-    if (unified.navigateUnifiedPath(addressDraft)) return;
-    navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const treeTalkUsers = useMemo(() => {
@@ -646,7 +634,7 @@ export function WikiAdminDatabaseBrowser({
       </div>
 
       {/* OS File Explorer Window */}
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] overflow-hidden">
+      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] overflow-visible">
         {/* Window Top Titlebar & Navigation Toolbar */}
         <div className="border-b border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -754,68 +742,18 @@ export function WikiAdminDatabaseBrowser({
               </button>
             </div>
 
-            {/* Address / Breadcrumb Bar */}
-            <div className="flex-1 min-w-[220px] border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs flex items-center justify-between gap-2">
-              {editingAddress ? (
-                <form onSubmit={handleAddressSubmit} className="flex-1 flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={addressDraft}
-                    onChange={(e) => setAddressDraft(e.target.value)}
-                    onBlur={() => setEditingAddress(false)}
-                    autoFocus
-                    aria-label="Caminho da pasta no banco"
-                    className="w-full font-mono text-xs text-[var(--wiki-text)] bg-transparent focus:outline-none"
-                    placeholder="/administracao/banco-de-dados/pages"
-                  />
-                </form>
-              ) : (
-                <div
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement).closest('button')) return;
-                    setAddressDraft(fullDisplayPath);
-                    setEditingAddress(true);
-                  }}
-                  className="flex-1 flex items-center gap-1 overflow-x-auto whitespace-nowrap cursor-text"
-                  title="Clique para digitar um caminho diretamente (ex.: /administracao/banco-de-dados/pages)"
-                >
-                  <WikiUnifiedBreadcrumbPrefix
-                    sectionSlug="administracao"
-                    adminSubSlug="banco-de-dados"
-                    onResetLocalRoot={() => navigateToPath('/')}
-                  />
-                  {breadcrumbs.map((crumb, idx) => (
-                    <span key={`${crumb.path}-${idx}`} className="inline-flex items-center gap-1">
-                      <ChevronRight
-                        className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0"
-                        aria-hidden="true"
-                      />
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigateToPath(crumb.path);
-                        }}
-                        className="hover:underline text-[var(--wiki-text)] font-medium cursor-pointer"
-                      >
-                        {crumb.label}
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setAddressDraft(fullDisplayPath);
-                  setEditingAddress((v) => !v);
-                }}
-                className="text-[11px] font-mono text-[var(--wiki-text-muted)] hover:text-[var(--wiki-accent)] shrink-0 cursor-pointer"
-                title="Alternar barra de endereço"
-              >
-                {editingAddress ? 'OK' : 'Caminho'}
-              </button>
-            </div>
+            {/* Address / Breadcrumb Bar & Omnibox Search */}
+            <WikiUnifiedAddressBar
+              sectionSlug="administracao"
+              adminSubSlug="banco-de-dados"
+              pathSegments={breadcrumbs}
+              fullDisplayPath={fullDisplayPath}
+              sectionPrefix={sectionPrefix}
+              onResetLocalRoot={() => navigateToPath('/')}
+              onSelectLocalSegment={navigateToPath}
+              onSubmitLocalPath={navigateToPath}
+              ariaLabel="Caminho da pasta no banco"
+            />
 
             {/* Search Inside Current Folder */}
             <div className="relative w-full sm:w-56">
@@ -880,11 +818,11 @@ export function WikiAdminDatabaseBrowser({
         </div>
 
         {/* Explorer 3-Pane Workspace */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[480px]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[520px] lg:h-[calc(100vh-20rem)]">
           {/* Left Pane: Folder Tree */}
           <aside
             aria-label="Árvore de pastas do banco de dados"
-            className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 space-y-1 max-h-[540px] overflow-y-auto"
+            className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 space-y-1 min-h-0 overflow-y-auto"
           >
             <WikiUnifiedTreeWrapper
               activeSection="admin"
@@ -1030,7 +968,7 @@ export function WikiAdminDatabaseBrowser({
           </aside>
 
           {/* Center Pane: Folder Contents */}
-          <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] flex flex-col max-h-[540px]">
+          <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] flex flex-col min-h-0">
             {listing?.readOnlyNotice && (
               <div className="px-3 py-2 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] text-[11px] text-[var(--wiki-text-muted)]">
                 {listing.readOnlyNotice}
@@ -1228,7 +1166,7 @@ export function WikiAdminDatabaseBrowser({
           </div>
 
           {/* Right Pane: Inspector / Text File Reader & Editor */}
-          <div className="lg:col-span-4 flex flex-col max-h-[540px] bg-[var(--wiki-surface)]">
+          <div className="lg:col-span-4 flex flex-col min-h-0 bg-[var(--wiki-surface)]">
             {creatingNewFile ? (
               <div className="flex-1 flex flex-col p-3.5 space-y-3 overflow-auto">
                 <div className="border-b border-[var(--wiki-border)] pb-2 flex items-center justify-between gap-2">

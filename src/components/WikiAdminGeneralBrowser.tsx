@@ -11,7 +11,6 @@ import {
   FolderOpen,
   LayoutGrid,
   List,
-  Pencil,
   Search,
   Settings,
   User as UserIcon,
@@ -19,11 +18,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 import {
   GENERAL_CONFIG_PATH,
   GENERAL_PAGES_LOCKED_PATH,
@@ -191,10 +189,6 @@ export function WikiAdminGeneralBrowser({
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(
-    `${sectionPrefix}${GENERAL_CONFIG_PATH}`
-  );
 
   useEffect(() => {
     const pendingSub = unified.consumePendingSubPath('admin', 'general');
@@ -271,7 +265,6 @@ export function WikiAdminGeneralBrowser({
   }, [listing.items, searchQuery, sortField, sortAsc]);
 
   useEffect(() => {
-    setAddressDraft(fullDisplayPath);
     if (currentPath === '/') {
       setSelectedItemId(null);
       return;
@@ -320,13 +313,6 @@ export function WikiAdminGeneralBrowser({
       return;
     }
     navigateToPath(getGeneralExplorerParentPath(currentPath));
-  };
-
-  const handleAddressSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditingAddress(false);
-    if (unified.navigateUnifiedPath(addressDraft)) return;
-    navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const toggleSort = (field: SortField) => {
@@ -444,7 +430,7 @@ export function WikiAdminGeneralBrowser({
           </span>
         </div>
 
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* OS Toolbar */}
           <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
@@ -484,58 +470,17 @@ export function WikiAdminGeneralBrowser({
               </button>
             </div>
 
-            <div className="flex-1 min-w-[200px]">
-              {editingAddress ? (
-                <form onSubmit={handleAddressSubmit}>
-                  <input
-                    type="text"
-                    value={addressDraft}
-                    onChange={(e) => setAddressDraft(e.target.value)}
-                    onBlur={() => setEditingAddress(false)}
-                    autoFocus
-                    aria-label="Caminho em Gestão Geral"
-                    className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                  />
-                </form>
-              ) : (
-                <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                  <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                    <WikiUnifiedBreadcrumbPrefix
-                      sectionSlug="administracao"
-                      adminSubSlug="gestao-geral"
-                      onResetLocalRoot={() => navigateToPath('/')}
-                    />
-                    {pathSegments.map((seg) => (
-                      <span
-                        key={seg.path}
-                        className="flex items-center gap-1 min-w-0"
-                      >
-                        <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
-                        <button
-                          type="button"
-                          onClick={() => navigateToPath(seg.path)}
-                          className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
-                        >
-                          {seg.label}
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddressDraft(fullDisplayPath);
-                      setEditingAddress(true);
-                    }}
-                    title="Editar caminho manualmente"
-                    aria-label="Editar caminho"
-                    className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-            </div>
+            <WikiUnifiedAddressBar
+              sectionSlug="administracao"
+              adminSubSlug="gestao-geral"
+              pathSegments={pathSegments}
+              fullDisplayPath={fullDisplayPath}
+              sectionPrefix={sectionPrefix}
+              onResetLocalRoot={() => navigateToPath('/')}
+              onSelectLocalSegment={navigateToPath}
+              onSubmitLocalPath={navigateToPath}
+              ariaLabel="Caminho em Gestão Geral"
+            />
 
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -589,9 +534,9 @@ export function WikiAdminGeneralBrowser({
           </div>
 
           {/* 3-Pane Explorer Body */}
-          <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_390px] min-h-[450px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
             {/* Left Folder Tree */}
-            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[580px]">
+            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
               <WikiUnifiedTreeWrapper
                 activeSection="admin"
                 activeAdminTab="general"
@@ -742,7 +687,7 @@ export function WikiAdminGeneralBrowser({
             </aside>
 
             {/* Center File / Folder List */}
-            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[580px]">
+            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto min-h-0">
               {rolesLoading &&
               (currentPath === GENERAL_USERS_PATH ||
                 currentPath === GENERAL_USERS_BLOCKED_PATH) ? (
@@ -910,7 +855,7 @@ export function WikiAdminGeneralBrowser({
             </div>
 
             {/* Right Inspector Pane (Keeps ALL normal settings & actions!) */}
-            <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto max-h-[580px]">
+            <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto min-h-0">
               {currentPath === GENERAL_CONFIG_PATH ||
               selectedItem?.kind === 'config-file' ? (
                 <form

@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  ChevronRight,
   Download,
   ExternalLink,
   FileCheck2,
@@ -16,7 +15,6 @@ import {
   LayoutGrid,
   List,
   MessageSquare,
-  Pencil,
   Search,
   Settings,
   ShieldCheck,
@@ -26,13 +24,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { getLocaleForLang, type TranslationMessages } from '../lib/i18n';
 import { formatBytesCompact } from '../lib/wikiDatabaseBrowser';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 import {
   CHRONUS_DENIED_MESSAGE,
   sanitizeRestrictedLinksInText,
@@ -172,8 +169,6 @@ export function WikiUserPage({
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(`${sectionPrefix}${initialPath}`);
 
   const [account, setAccount] = useState<UserAccount | null>(null);
   const [userEdits, setUserEdits] = useState<UserEditRecord[]>([]);
@@ -413,7 +408,6 @@ export function WikiUserPage({
   }, [listing.items, searchQuery, sortField, sortAsc, currentPath, locale]);
 
   useEffect(() => {
-    setAddressDraft(currentPath);
     if (currentPath !== '/') {
       const nextTab = userPathToTab(currentPath, onlyPrivacyMode);
       setActiveTab(nextTab);
@@ -456,12 +450,6 @@ export function WikiUserPage({
   const handleGoUp = () => {
     if (currentPath === '/') return;
     navigateToPath(getUserExplorerParentPath(currentPath, onlyPrivacyMode));
-  };
-
-  const handleAddressSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditingAddress(false);
-    navigateToPath(addressDraft);
   };
 
   const toggleSort = (field: SortField) => {
@@ -761,7 +749,7 @@ export function WikiUserPage({
     (currentPath === USER_EDITS_PATH && !editsLoaded);
 
   return (
-    <div className="max-w-[1380px] space-y-6">
+    <div className="w-full space-y-5">
       <header className="space-y-3">
         <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
           <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
@@ -882,7 +870,7 @@ export function WikiUserPage({
           )}
         </div>
 
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* OS Toolbar */}
           <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
@@ -930,64 +918,16 @@ export function WikiUserPage({
               </button>
             </div>
 
-            <div className="flex-1 min-w-[200px]">
-              {editingAddress ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setEditingAddress(false);
-                    if (unified.navigateUnifiedPath(addressDraft)) return;
-                    navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
-                  }}
-                >
-                  <input
-                    type="text"
-                    value={addressDraft}
-                    onChange={(e) => setAddressDraft(e.target.value)}
-                    onBlur={() => setEditingAddress(false)}
-                    autoFocus
-                    aria-label="Caminho na Página do Usuário"
-                    className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                  />
-                </form>
-              ) : (
-                <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                  <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                    <WikiUnifiedBreadcrumbPrefix
-                      sectionSlug="pagina-do-usuario"
-                      onResetLocalRoot={() => navigateToPath('/')}
-                    />
-                    {pathSegments.map((seg) => (
-                      <span
-                        key={seg.path}
-                        className="flex items-center gap-1 min-w-0"
-                      >
-                        <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
-                        <button
-                          type="button"
-                          onClick={() => navigateToPath(seg.path)}
-                          className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
-                        >
-                          {seg.label}
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddressDraft(fullDisplayPath);
-                      setEditingAddress(true);
-                    }}
-                    title="Editar caminho manualmente"
-                    aria-label="Editar caminho"
-                    className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-            </div>
+            <WikiUnifiedAddressBar
+              sectionSlug="pagina-do-usuario"
+              pathSegments={pathSegments}
+              fullDisplayPath={fullDisplayPath}
+              sectionPrefix={sectionPrefix}
+              onResetLocalRoot={() => navigateToPath('/')}
+              onSelectLocalSegment={navigateToPath}
+              onSubmitLocalPath={navigateToPath}
+              ariaLabel="Caminho na Página do Usuário"
+            />
 
             <div className="flex items-center gap-2">
               <div className="relative">
@@ -1043,9 +983,9 @@ export function WikiUserPage({
           </div>
 
           {/* 3-Pane Explorer Body */}
-          <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_430px] min-h-[480px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_440px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
             {/* Left Folder Tree (All User Tabs) */}
-            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[640px]">
+            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
               <WikiUnifiedTreeWrapper activeSection="user">
               <button
                 type="button"
@@ -1141,7 +1081,7 @@ export function WikiUserPage({
             </aside>
 
             {/* Center File / Folder List */}
-            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[640px]">
+            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto min-h-0">
               {isLoadingCenterPane ? (
                 <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)]">
                   {msg.loading}
@@ -1309,7 +1249,7 @@ export function WikiUserPage({
             </div>
 
             {/* Right Inspector Pane (All normal user settings & actions preserved) */}
-            <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4 overflow-y-auto max-h-[640px]">
+            <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4 overflow-y-auto min-h-0">
               {!selectedItem ? (
                 <div className="space-y-2 text-[var(--wiki-text-muted)]">
                   <p className="font-semibold text-[var(--wiki-text)]">

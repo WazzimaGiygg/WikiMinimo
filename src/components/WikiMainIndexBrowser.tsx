@@ -9,18 +9,16 @@ import {
   FolderOpen,
   LayoutGrid,
   List,
-  Pencil,
   Search,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
 import type { TranslationMessages } from '../lib/i18n';
 import { formatBytesCompact } from '../lib/wikiDatabaseBrowser';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 import {
   getMainIndexCategoryBuckets,
   getMainIndexLanguageBuckets,
@@ -76,10 +74,6 @@ export function WikiMainIndexBrowser({
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(
-    `${sectionPrefix}${INDEX_ALL_PATH}`
-  );
   const [expandedCatTree, setExpandedCatTree] = useState(false);
   const [expandedLangTree, setExpandedLangTree] = useState(false);
 
@@ -161,7 +155,6 @@ export function WikiMainIndexBrowser({
   }, [listing.items, searchQuery, sortField, sortAsc, currentPath, locale]);
 
   useEffect(() => {
-    setAddressDraft(fullDisplayPath);
     setSelectedItemId((prev) => {
       if (prev && displayedItems.some((item) => item.id === prev)) {
         return prev;
@@ -206,13 +199,6 @@ export function WikiMainIndexBrowser({
       return;
     }
     navigateToPath(getMainIndexParentPath(currentPath));
-  };
-
-  const handleAddressSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditingAddress(false);
-    if (unified.navigateUnifiedPath(addressDraft)) return;
-    navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const toggleSort = (field: SortField) => {
@@ -278,7 +264,7 @@ export function WikiMainIndexBrowser({
         )}
       </div>
 
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
         {/* OS Explorer Toolbar */}
         <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
@@ -318,57 +304,16 @@ export function WikiMainIndexBrowser({
             </button>
           </div>
 
-          <div className="flex-1 min-w-[200px]">
-            {editingAddress ? (
-              <form onSubmit={handleAddressSubmit}>
-                <input
-                  type="text"
-                  value={addressDraft}
-                  onChange={(e) => setAddressDraft(e.target.value)}
-                  onBlur={() => setEditingAddress(false)}
-                  autoFocus
-                  aria-label="Caminho no Índice de artigos"
-                  className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                />
-              </form>
-            ) : (
-              <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                  <WikiUnifiedBreadcrumbPrefix
-                    sectionSlug="pagina-principal"
-                    onResetLocalRoot={() => navigateToPath('/')}
-                  />
-                  {pathSegments.map((seg) => (
-                    <span
-                      key={seg.path}
-                      className="flex items-center gap-1 min-w-0"
-                    >
-                      <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
-                      <button
-                        type="button"
-                        onClick={() => navigateToPath(seg.path)}
-                        className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
-                      >
-                        {seg.label}
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAddressDraft(fullDisplayPath);
-                    setEditingAddress(true);
-                  }}
-                  title="Editar caminho manualmente"
-                  aria-label="Editar caminho"
-                  className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                >
-                  <Pencil className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
+          <WikiUnifiedAddressBar
+            sectionSlug="pagina-principal"
+            pathSegments={pathSegments}
+            fullDisplayPath={fullDisplayPath}
+            sectionPrefix={sectionPrefix}
+            onResetLocalRoot={() => navigateToPath('/')}
+            onSelectLocalSegment={navigateToPath}
+            onSubmitLocalPath={navigateToPath}
+            ariaLabel="Caminho no Índice de artigos"
+          />
 
           <div className="flex items-center gap-2">
             <div className="relative">
@@ -424,9 +369,9 @@ export function WikiMainIndexBrowser({
         </div>
 
         {/* 3-Pane Explorer Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_390px] min-h-[450px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[520px] lg:h-[calc(100vh-19rem)]">
           {/* Left Folder Tree */}
-          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[580px]">
+          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper activeSection="home">
             <button
               type="button"
@@ -608,7 +553,7 @@ export function WikiMainIndexBrowser({
           </aside>
 
           {/* Center File / Folder List */}
-          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[580px]">
+          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto min-h-0">
             {displayedItems.length === 0 ? (
               <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)]">
                 Nenhum artigo ou pasta encontrado nesta visualização.
@@ -786,7 +731,7 @@ export function WikiMainIndexBrowser({
           </div>
 
           {/* Right Inspector Pane (All normal metadata, excerpt & article link preserved) */}
-          <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4 overflow-y-auto max-h-[580px]">
+          <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4 overflow-y-auto min-h-0">
             {!selectedItem ? (
               <div className="space-y-2 text-[var(--wiki-text-muted)]">
                 <p className="font-semibold text-[var(--wiki-text)]">

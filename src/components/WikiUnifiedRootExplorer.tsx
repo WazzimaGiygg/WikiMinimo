@@ -4,14 +4,17 @@ import {
   FolderOpen,
   LayoutGrid,
   List,
-  Pencil,
   Search,
   Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useUnifiedBrowser } from '../context/WikiUnifiedBrowserContext';
+import {
+  useUnifiedBrowser,
+  WikiUnifiedSidebarExtras,
+} from '../context/WikiUnifiedBrowserContext';
 import type { TranslationMessages } from '../lib/i18n';
 import type { UnifiedNavItem } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 
 type ViewLayout = 'details' | 'icons';
 type SortField = 'name' | 'type' | 'status';
@@ -29,8 +32,6 @@ export function WikiUnifiedRootExplorer({ msg }: WikiUnifiedRootExplorerProps) {
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState('/');
 
   const displayedItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -91,12 +92,6 @@ export function WikiUnifiedRootExplorer({ msg }: WikiUnifiedRootExplorerProps) {
     return sortAsc ? ' ▲' : ' ▼';
   };
 
-  const handleAddressSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditingAddress(false);
-    unified.navigateUnifiedPath(addressDraft);
-  };
-
   const renderItemIcon = (item: UnifiedNavItem, selected: boolean, lg = false) => {
     const cls = `${lg ? 'w-8 h-8 mb-1.5' : 'w-4 h-4 shrink-0'} ${
       selected ? 'text-white' : 'text-[var(--wiki-accent)]'
@@ -106,19 +101,19 @@ export function WikiUnifiedRootExplorer({ msg }: WikiUnifiedRootExplorerProps) {
   };
 
   return (
-    <div className="max-w-[1380px] space-y-6">
+    <div className="w-full space-y-4">
       <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
             Diretório Raiz — {msg.navigationHeading}
           </h1>
           <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
-            Todos os navegadores unificados sob o diretório raiz (/). Selecione qualquer pasta ou atalho de navegação para abrir diretamente a página correspondente.
+            Todos os navegadores unificados sob o diretório raiz (/). Selecione qualquer pasta, página, categoria ou clique no endereço para pesquisar no MinimoWiki.
           </p>
         </div>
       </div>
 
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
         {/* Toolbar */}
         <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
@@ -134,45 +129,11 @@ export function WikiUnifiedRootExplorer({ msg }: WikiUnifiedRootExplorerProps) {
             </button>
           </div>
 
-          <div className="flex-1 min-w-[200px]">
-            {editingAddress ? (
-              <form onSubmit={handleAddressSubmit}>
-                <input
-                  type="text"
-                  value={addressDraft}
-                  onChange={(e) => setAddressDraft(e.target.value)}
-                  onBlur={() => setEditingAddress(false)}
-                  autoFocus
-                  aria-label="Caminho unificado no MinimoWiki"
-                  className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                />
-              </form>
-            ) : (
-              <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                <div className="flex items-center gap-1">
-                  <FolderOpen className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" />
-                  <span className="font-semibold text-[var(--wiki-text)]">
-                    Raiz ({msg.navigationHeading})
-                  </span>
-                  <span className="font-mono text-[var(--wiki-text-muted)] ml-1">
-                    /
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAddressDraft('/');
-                    setEditingAddress(true);
-                  }}
-                  title="Digitar caminho de destino (ex.: /artigos-recentes/novos)"
-                  aria-label="Editar caminho"
-                  className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                >
-                  <Pencil className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
+          <WikiUnifiedAddressBar
+            sectionSlug="root"
+            fullDisplayPath="/"
+            ariaLabel="Endereço ou pesquisa no MinimoWiki"
+          />
 
           <div className="flex items-center gap-2">
             <div className="relative">
@@ -219,9 +180,9 @@ export function WikiUnifiedRootExplorer({ msg }: WikiUnifiedRootExplorerProps) {
         </div>
 
         {/* 3-Pane Explorer Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_390px] min-h-[460px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_400px] min-h-[520px] lg:h-[calc(100vh-17rem)]">
           {/* Left Root Tree */}
-          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[600px]">
+          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <div className="w-full flex items-center gap-1.5 px-2 py-1 bg-[var(--wiki-accent-btn)] text-white font-medium">
               <FolderOpen className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Raiz ({msg.navigationHeading})</span>
@@ -243,10 +204,11 @@ export function WikiUnifiedRootExplorer({ msg }: WikiUnifiedRootExplorerProps) {
                 </button>
               ))}
             </div>
+            <WikiUnifiedSidebarExtras />
           </aside>
 
           {/* Center Folder List */}
-          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[600px]">
+          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto min-h-0">
             {displayedItems.length === 0 ? (
               <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)]">
                 Nenhum destino encontrado na navegação.
@@ -386,7 +348,7 @@ export function WikiUnifiedRootExplorer({ msg }: WikiUnifiedRootExplorerProps) {
           </div>
 
           {/* Right Inspector Pane */}
-          <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4 overflow-y-auto max-h-[600px]">
+          <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4 overflow-y-auto min-h-0">
             {!selectedItem ? (
               <div className="space-y-2 text-[var(--wiki-text-muted)]">
                 <p className="font-semibold text-[var(--wiki-text)]">

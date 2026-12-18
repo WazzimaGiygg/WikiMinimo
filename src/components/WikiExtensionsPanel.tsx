@@ -12,17 +12,15 @@ import {
   LayoutGrid,
   List,
   Lock,
-  Pencil,
   Search,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
 import { formatBytesCompact } from '../lib/wikiDatabaseBrowser';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 import {
   buildExtensionConfigSource,
   EXTENSIONS_FOLDER_PATH,
@@ -149,10 +147,6 @@ export function WikiExtensionsPanel({
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortAsc, setSortAsc] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(
-    `${sectionPrefix}${EXTENSIONS_FOLDER_PATH}`
-  );
 
   useEffect(() => {
     const pendingSub = unified.consumePendingSubPath('admin', 'extensions');
@@ -192,7 +186,6 @@ export function WikiExtensionsPanel({
   }, [extensionsConfig]);
 
   useEffect(() => {
-    setAddressDraft(fullDisplayPath);
     setEditingAppSource(false);
     setAppSourceError(null);
     if (currentPath === EXTENSIONS_FOLDER_PATH) {
@@ -296,13 +289,6 @@ export function WikiExtensionsPanel({
       return;
     }
     navigateToPath(getExtensionParentPath(currentPath));
-  };
-
-  const handleAddressSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditingAddress(false);
-    if (unified.navigateUnifiedPath(addressDraft)) return;
-    navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const handleToggleSort = (field: SortField) => {
@@ -462,7 +448,7 @@ export function WikiExtensionsPanel({
       </div>
 
       {/* OS-Style File Explorer Window */}
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
         {/* Top OS Toolbar & Address Bar */}
         <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
@@ -503,58 +489,17 @@ export function WikiExtensionsPanel({
           </div>
 
           {/* Clickable OS Breadcrumb / Path Bar */}
-          <div className="flex-1 min-w-[220px]">
-            {editingAddress ? (
-              <form onSubmit={handleAddressSubmit} className="flex gap-1">
-                <input
-                  type="text"
-                  value={addressDraft}
-                  onChange={(e) => setAddressDraft(e.target.value)}
-                  onBlur={() => setEditingAddress(false)}
-                  autoFocus
-                  aria-label="Caminho do sistema"
-                  className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                />
-              </form>
-            ) : (
-              <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                  <WikiUnifiedBreadcrumbPrefix
-                    sectionSlug="administracao"
-                    adminSubSlug="extensoes"
-                    onResetLocalRoot={() => navigateToPath('/')}
-                  />
-                  {pathSegments.map((seg) => (
-                    <span
-                      key={seg.path}
-                      className="flex items-center gap-1 min-w-0"
-                    >
-                      <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
-                      <button
-                        type="button"
-                        onClick={() => navigateToPath(seg.path)}
-                        className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
-                      >
-                        {seg.label}
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAddressDraft(fullDisplayPath);
-                    setEditingAddress(true);
-                  }}
-                  title="Editar caminho manualmente"
-                  aria-label="Editar caminho"
-                  className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                >
-                  <Pencil className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
+          <WikiUnifiedAddressBar
+            sectionSlug="administracao"
+            adminSubSlug="extensoes"
+            pathSegments={pathSegments}
+            fullDisplayPath={fullDisplayPath}
+            sectionPrefix={sectionPrefix}
+            onResetLocalRoot={() => navigateToPath('/')}
+            onSelectLocalSegment={navigateToPath}
+            onSubmitLocalPath={navigateToPath}
+            ariaLabel="Caminho do sistema"
+          />
 
           {/* Search & Layout View Switcher */}
           <div className="flex items-center gap-2">
@@ -629,9 +574,9 @@ export function WikiExtensionsPanel({
         </div>
 
         {/* 3-Pane Explorer Workspace: Tree Sidebar + File Pane + Application Editor/Inspector */}
-        <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_360px] min-h-[470px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_400px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
           {/* Left Tree Pane */}
-          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[580px]">
+          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper
               activeSection="admin"
               activeAdminTab="extensions"
@@ -744,7 +689,7 @@ export function WikiExtensionsPanel({
           </aside>
 
           {/* Center File List / Icons Grid */}
-          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] overflow-auto max-h-[580px]">
+          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] overflow-auto min-h-0">
             {displayedItems.length === 0 ? (
               <div className="p-8 text-center text-xs text-[var(--wiki-text-muted)]">
                 Nenhum item corresponde ao filtro nesta pasta.
@@ -927,7 +872,7 @@ export function WikiExtensionsPanel({
           </div>
 
           {/* Right Pane: Application Inspector & Editable Config */}
-          <aside className="bg-[var(--wiki-surface-alt)] p-3.5 flex flex-col justify-between gap-3 max-h-[580px] overflow-y-auto">
+          <aside className="bg-[var(--wiki-surface-alt)] p-3.5 flex flex-col justify-between gap-3 overflow-y-auto min-h-0">
             {!selectedItem ? (
               <div className="space-y-3 text-xs text-[var(--wiki-text-muted)] my-auto py-8">
                 <p className="font-medium text-[var(--wiki-text)]">

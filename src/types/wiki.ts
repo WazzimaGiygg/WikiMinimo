@@ -206,4 +206,5 @@ export type ViewMode =
   | 'user'
   | 'admin'
   | 'import-en'
-  | 'root-browser';
+  | 'root-browser'
+  | 'search-browser';

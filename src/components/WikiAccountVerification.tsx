@@ -3,13 +3,11 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  ChevronRight,
   FileText,
   Folder,
   FolderOpen,
   LayoutGrid,
   List,
-  Pencil,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -18,11 +16,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 import {
   analyzeSockpuppetPairs,
   compareTwoAccounts,
@@ -238,10 +235,6 @@ export function WikiAccountVerification({
   const [sortField, setSortField] = useState<SortField>('score');
   const [sortAsc, setSortAsc] = useState(false);
   const [fsFilterQuery, setFsFilterQuery] = useState('');
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(
-    `${sectionPrefix}${SOCKPUPPET_EVALUATED_PATH}`
-  );
   const fullDisplayPath = `${sectionPrefix}${
     currentPath === '/' ? '' : currentPath
   }`;
@@ -388,7 +381,6 @@ export function WikiAccountVerification({
   }, [fsListing.items, fsFilterQuery, statusFilter, sortField, sortAsc]);
 
   useEffect(() => {
-    setAddressDraft(fullDisplayPath);
     if (currentPath === '/') {
       setSelectedFsItemId(null);
       return;
@@ -399,7 +391,7 @@ export function WikiAccountVerification({
       }
       return displayedFsItems[0]?.id ?? null;
     });
-  }, [currentPath, fullDisplayPath, displayedFsItems]);
+  }, [currentPath, displayedFsItems]);
 
   const selectedFsItem = useMemo(
     () =>
@@ -437,13 +429,6 @@ export function WikiAccountVerification({
       return;
     }
     navigateToFsPath(getSockpuppetExplorerParentPath(currentPath));
-  };
-
-  const handleAddressSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditingAddress(false);
-    if (unified.navigateUnifiedPath(addressDraft)) return;
-    navigateToFsPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const toggleSort = (field: SortField) => {
@@ -705,7 +690,7 @@ export function WikiAccountVerification({
           </span>
         </div>
 
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* OS Navigation Toolbar */}
           <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
@@ -741,58 +726,17 @@ export function WikiAccountVerification({
               </button>
             </div>
 
-            <div className="flex-1 min-w-[200px]">
-              {editingAddress ? (
-                <form onSubmit={handleAddressSubmit}>
-                  <input
-                    type="text"
-                    value={addressDraft}
-                    onChange={(e) => setAddressDraft(e.target.value)}
-                    onBlur={() => setEditingAddress(false)}
-                    autoFocus
-                    aria-label="Caminho no navegador de contas"
-                    className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                  />
-                </form>
-              ) : (
-                <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                  <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                    <WikiUnifiedBreadcrumbPrefix
-                      sectionSlug="administracao"
-                      adminSubSlug="verificacao-contas"
-                      onResetLocalRoot={() => navigateToFsPath('/')}
-                    />
-                    {pathSegments.map((seg) => (
-                      <span
-                        key={seg.path}
-                        className="flex items-center gap-1 min-w-0"
-                      >
-                        <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
-                        <button
-                          type="button"
-                          onClick={() => navigateToFsPath(seg.path)}
-                          className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
-                        >
-                          {seg.label}
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddressDraft(fullDisplayPath);
-                      setEditingAddress(true);
-                    }}
-                    title="Editar caminho manualmente"
-                    aria-label="Editar caminho"
-                    className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-            </div>
+            <WikiUnifiedAddressBar
+              sectionSlug="administracao"
+              adminSubSlug="verificacao-contas"
+              pathSegments={pathSegments}
+              fullDisplayPath={fullDisplayPath}
+              sectionPrefix={sectionPrefix}
+              onResetLocalRoot={() => navigateToFsPath('/')}
+              onSelectLocalSegment={navigateToFsPath}
+              onSubmitLocalPath={navigateToFsPath}
+              ariaLabel="Caminho no navegador de contas"
+            />
 
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -867,9 +811,9 @@ export function WikiAccountVerification({
           </div>
 
           {/* 3-Pane Explorer Body */}
-          <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_370px] min-h-[430px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_380px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
             {/* Left Folder Tree */}
-            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[540px]">
+            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
               <WikiUnifiedTreeWrapper
                 activeSection="admin"
                 activeAdminTab="account-check"
@@ -923,7 +867,7 @@ export function WikiAccountVerification({
             </aside>
 
             {/* Center File / Folder View */}
-            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[540px]">
+            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto min-h-0">
               {loading ? (
                 <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)]">
                   Carregando arquivos de contas em avaliação...
@@ -1185,7 +1129,7 @@ export function WikiAccountVerification({
             </div>
 
             {/* Right Inspector Pane ("Propriedades do Arquivo") */}
-            <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto max-h-[540px]">
+            <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto min-h-0">
               {!selectedFsItem ? (
                 <div className="space-y-2 text-[var(--wiki-text-muted)]">
                   <p className="font-semibold text-[var(--wiki-text)]">

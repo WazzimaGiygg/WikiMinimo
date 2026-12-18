@@ -294,7 +294,7 @@ export function adminSlugToTab(slug: string): AdminSubSectionId | null {
 }
 
 export interface ResolvedUnifiedPath {
-  target: 'root' | UnifiedNavSectionId;
+  target: 'root' | 'search' | UnifiedNavSectionId;
   adminTab?: AdminSubSectionId;
   subPath: string;
 }
@@ -324,6 +324,10 @@ export function resolveUnifiedPath(
   const head = (parts[0] ?? '').toLowerCase();
   const rest = parts.length > 1 ? `/${parts.slice(1).join('/')}` : '/';
 
+  if (head === 'pesquisa' || head === 'buscar' || head === 'search') {
+    const queryPart = parts.slice(1).join(' ');
+    return { target: 'search', subPath: decodeURIComponent(queryPart) };
+  }
   if (
     head === 'pagina-principal' ||
     head === 'página-principal' ||

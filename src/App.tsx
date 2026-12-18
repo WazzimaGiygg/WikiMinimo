@@ -37,10 +37,13 @@ import { WikiLogo } from './components/WikiLogo';
 import { WikiMainIndexBrowser } from './components/WikiMainIndexBrowser';
 import { WikiRecentArticlesBrowser } from './components/WikiRecentArticlesBrowser';
 import { WikiRenderer } from './components/WikiRenderer';
+import { WikiSearchExplorer } from './components/WikiSearchExplorer';
+import { WikiUnifiedAddressBar } from './components/WikiUnifiedAddressBar';
 import { WikiUnifiedRootExplorer } from './components/WikiUnifiedRootExplorer';
 import { WikiUserPage, type UserTab } from './components/WikiUserPage';
 import {
   WikiUnifiedBrowserContext,
+  type UnifiedCategorySummary,
   type WikiUnifiedBrowserContextValue,
 } from './context/WikiUnifiedBrowserContext';
 import {
@@ -66,7 +69,6 @@ import {
   getHtmlLangForCode,
   getLocaleForLang,
   getMessages,
-  SUPPORTED_LANGUAGES,
   type TranslationMessages,
   type UrlLanguageState,
 } from './lib/i18n';
@@ -610,7 +612,7 @@ export default function App() {
   const [draftInitialLanguage, setDraftInitialLanguage] = useState<string | null>(
     null
   );
-  const [searchQuery, setSearchQuery] = useState('');
+  const [unifiedSearchQuery, setUnifiedSearchQuery] = useState('');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showFirstWelcome, setShowFirstWelcome] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -1207,16 +1209,7 @@ export default function App() {
     }
   }, [selectedPage, activeCategoryEntry, msg.categoryPrefix, msg.categorySubtitlePrefix, urlLangState.lang]);
 
-  const filteredPages = useMemo(() => {
-    if (!searchBoxEnabled) return languageScopedPages;
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return languageScopedPages;
-    return languageScopedPages.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.content.toLowerCase().includes(q)
-    );
-  }, [languageScopedPages, searchBoxEnabled, searchQuery]);
+  const filteredPages = languageScopedPages;
 
   const recentPages = useMemo(() => {
     return [...languageScopedPages].sort((a, b) => {
@@ -1257,6 +1250,16 @@ export default function App() {
   const unifiedAdminFolders = useMemo(
     () => buildAdminRootFolders(botVerificationEnabled),
     [botVerificationEnabled]
+  );
+
+  const unifiedCategories = useMemo<UnifiedCategorySummary[]>(
+    () =>
+      categoriesIndex.map((c) => ({
+        name: c.name,
+        slug: c.slug,
+        count: c.pages.length,
+      })),
+    [categoriesIndex]
   );
 
   const handleLanguageSwitch = (nextLangCode: string | null) => {
@@ -2061,6 +2064,19 @@ export default function App() {
     }
   };
 
+  const openSearchExplorer = (query: string) => {
+    if (mode !== 'search-browser' && mode !== 'root-browser') {
+      lastNonRootRef.current = {
+        mode,
+        slug: selectedSlug,
+        userTab: requestedUserTab,
+        adminTab: requestedAdminTab,
+      };
+    }
+    setUnifiedSearchQuery(query);
+    openView('search-browser');
+  };
+
   const openAdminSection = (tab: AdminSubSectionId, subPath = '/') => {
     if (!isStaff) return;
     setRequestedAdminTab(tab);
@@ -2089,6 +2105,10 @@ export default function App() {
     if (!resolved) return false;
     if (resolved.target === 'root') {
       openRootDirectory();
+      return true;
+    }
+    if (resolved.target === 'search') {
+      openSearchExplorer(resolved.subPath === '/' ? '' : resolved.subPath.replace(/^\/+/, ''));
       return true;
     }
     if (resolved.target === 'create') {
@@ -2157,20 +2177,22 @@ export default function App() {
     return cur.subPath;
   };
 
-  const activeUnifiedSection: UnifiedNavSectionId | 'root' =
+  const activeUnifiedSection: UnifiedNavSectionId | 'root' | 'search' =
     mode === 'root-browser'
       ? 'root'
-      : mode === 'admin'
-        ? 'admin'
-        : mode === 'user'
-          ? 'user'
-          : mode === 'recent'
-            ? 'recent'
-            : mode === 'import-en'
-              ? 'import-en'
-              : mode === 'create'
-                ? 'create'
-                : 'home';
+      : mode === 'search-browser'
+        ? 'search'
+        : mode === 'admin'
+          ? 'admin'
+          : mode === 'user'
+            ? 'user'
+            : mode === 'recent'
+              ? 'recent'
+              : mode === 'import-en'
+                ? 'import-en'
+                : mode === 'create'
+                  ? 'create'
+                  : 'home';
 
   const unifiedContextValue: WikiUnifiedBrowserContextValue = {
     isAvailable: true,
@@ -2179,18 +2201,33 @@ export default function App() {
     activeSection: activeUnifiedSection,
     activeAdminTab: requestedAdminTab,
     canNavigateBackHistory: lastNonRootRef.current !== null,
+    pages: filteredPages,
+    categories: unifiedCategories,
+    activeSearchQuery: unifiedSearchQuery,
+    searchBoxEnabled,
+    sidebarPagesEnabled,
+    sidebarCategoriesEnabled,
+    sidebarLanguagesEnabled,
+    activeLang: urlLangState.lang,
+    hasExplicitUrlLang: urlLangState.hasExplicitUrlLang,
+    msg,
     openRootDirectory,
     navigateUnifiedPath,
     openAdminSection,
     navigateBackFromRoot,
     consumePendingSubPath,
+    onChangeLanguage: handleLanguageSwitch,
+    onNavigateSlug: navigateToSlug,
+    onOpenCategory: openCategory,
+    openSearchExplorer,
+    extractExcerpt,
   };
 
   return (
     <WikiUnifiedBrowserContext.Provider value={unifiedContextValue}>
     <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
       <header className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
+        <div className="w-full px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
           <button
             type="button"
             onClick={() => navigateToSlug(null)}
@@ -2205,8 +2242,17 @@ export default function App() {
           {navigationMenuEnabled && (
             <nav
               aria-label={msg.navigationHeading}
-              className="hidden md:flex items-center gap-6 text-sm text-[var(--wiki-text-muted)]"
+              className="hidden md:flex items-center gap-5 text-sm text-[var(--wiki-text-muted)]"
             >
+              <button
+                type="button"
+                onClick={openRootDirectory}
+                className={`hover:text-[var(--wiki-text)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer ${
+                  mode === 'root-browser' ? 'font-semibold text-[var(--wiki-text)]' : ''
+                }`}
+              >
+                Raiz (/)
+              </button>
               {canCreatePages && (
                 <button
                   type="button"
@@ -2318,6 +2364,17 @@ export default function App() {
           >
             <button
               type="button"
+              onClick={openRootDirectory}
+              className={`whitespace-nowrap shrink-0 cursor-pointer ${
+                mode === 'root-browser'
+                  ? 'font-semibold text-[var(--wiki-text)]'
+                  : 'text-[var(--wiki-accent)]'
+              }`}
+            >
+              Raiz (/)
+            </button>
+            <button
+              type="button"
               onClick={() => navigateToSlug(null)}
               className={`whitespace-nowrap shrink-0 cursor-pointer ${
                 mode === 'read' && selectedPage === null
@@ -2405,301 +2462,8 @@ export default function App() {
         )}
       </header>
 
-      <div className="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-10 py-8 flex flex-col lg:flex-row gap-10">
-        <aside className="lg:w-64 shrink-0 space-y-6">
-          {searchBoxEnabled && (
-            <div className="space-y-2">
-              <label
-                htmlFor="wiki-search-input"
-                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
-              >
-                {msg.searchLabel}
-              </label>
-              <input
-                id="wiki-search-input"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={msg.searchPlaceholder}
-                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-1.5 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
-              />
-              {urlLangState.hasExplicitUrlLang && (
-                <p className="text-xs text-[var(--wiki-text-muted)]">
-                  {msg.filteringByLanguage}:{' '}
-                  <strong className="font-mono text-[var(--wiki-text)]">
-                    {urlLangState.lang}
-                  </strong>
-                </p>
-              )}
-            </div>
-          )}
-
-          {navigationMenuEnabled ? (
-            <nav
-              aria-label={msg.navigationHeading}
-              className={`${searchBoxEnabled ? 'border-t border-[var(--wiki-border)] pt-4' : ''} space-y-2`}
-            >
-              <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)] mb-2">
-                {msg.navigationHeading}
-              </h2>
-              <ul className="space-y-1.5 text-sm">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigateToSlug(null)}
-                    className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
-                      mode === 'read' && selectedPage === null
-                        ? 'font-semibold text-[var(--wiki-text)]'
-                        : 'text-[var(--wiki-accent)]'
-                    }`}
-                  >
-                    {msg.homePage}
-                  </button>
-                </li>
-                {canCreatePages && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => startCreatePage('')}
-                      className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
-                        mode === 'create'
-                          ? 'font-semibold text-[var(--wiki-text)]'
-                          : 'text-[var(--wiki-accent)]'
-                      }`}
-                    >
-                      {msg.newPage}
-                    </button>
-                  </li>
-                )}
-                {canCreatePages && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => openView('import-en')}
-                      className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
-                        mode === 'import-en'
-                          ? 'font-semibold text-[var(--wiki-text)]'
-                          : 'text-[var(--wiki-accent)]'
-                      }`}
-                    >
-                      {msg.importEnArticles}
-                    </button>
-                  </li>
-                )}
-                {randomArticleEnabled && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={handleRandomArticle}
-                      className="text-left text-[var(--wiki-accent)] hover:underline whitespace-nowrap cursor-pointer"
-                    >
-                      {msg.randomArticle}
-                    </button>
-                  </li>
-                )}
-                {recentArticlesEnabled && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => openView('recent')}
-                      className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
-                        mode === 'recent'
-                          ? 'font-semibold text-[var(--wiki-text)]'
-                          : 'text-[var(--wiki-accent)]'
-                      }`}
-                    >
-                      {msg.recentArticles}
-                    </button>
-                  </li>
-                )}
-                <li>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openView(
-                        'user',
-                        userPageFullEnabled ? 'profile' : 'privacy'
-                      )
-                    }
-                    className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
-                      mode === 'user'
-                        ? 'font-semibold text-[var(--wiki-text)]'
-                        : 'text-[var(--wiki-accent)]'
-                    }`}
-                  >
-                    {userPageFullEnabled ? msg.userPage : msg.privacyDataLgpdLink}
-                  </button>
-                </li>
-                {isStaff && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => openView('admin')}
-                      className={`text-left hover:underline whitespace-nowrap cursor-pointer ${
-                        mode === 'admin'
-                          ? 'font-semibold text-[var(--wiki-text)]'
-                          : 'text-[var(--wiki-accent)]'
-                      }`}
-                    >
-                      {msg.wikiAdmin}
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </nav>
-          ) : (
-            <div
-              className={`${searchBoxEnabled ? 'border-t border-[var(--wiki-border)] pt-4' : ''} space-y-2`}
-            >
-              <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)] mb-2">
-                {msg.privacyDataLgpdLink}
-              </h2>
-              <ul className="space-y-1.5 text-sm">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => openView('user', 'privacy')}
-                    className={`text-left hover:underline cursor-pointer ${
-                      mode === 'user'
-                        ? 'font-semibold text-[var(--wiki-text)]'
-                        : 'text-[var(--wiki-accent)]'
-                    }`}
-                  >
-                    {msg.privacyDataLgpdLink}
-                  </button>
-                </li>
-                {isStaff && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => openView('admin')}
-                      className={`text-left hover:underline cursor-pointer ${
-                        mode === 'admin'
-                          ? 'font-semibold text-[var(--wiki-text)]'
-                          : 'text-[var(--wiki-accent)]'
-                      }`}
-                    >
-                      {msg.wikiAdmin}
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
-
-          {sidebarLanguagesEnabled && (
-            <div className="border-t border-[var(--wiki-border)] pt-4 space-y-2">
-              <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)]">
-                {msg.languageHeading}
-              </h2>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => handleLanguageSwitch(null)}
-                  className={`hover:underline whitespace-nowrap cursor-pointer ${
-                    !urlLangState.hasExplicitUrlLang
-                      ? 'font-semibold text-[var(--wiki-text)]'
-                      : 'text-[var(--wiki-accent)]'
-                  }`}
-                >
-                  {msg.allLanguages}
-                </button>
-                {SUPPORTED_LANGUAGES.map((l) => (
-                  <button
-                    key={l.code}
-                    type="button"
-                    onClick={() => handleLanguageSwitch(l.code)}
-                    className={`font-mono hover:underline whitespace-nowrap cursor-pointer ${
-                      urlLangState.hasExplicitUrlLang &&
-                      urlLangState.lang === l.code
-                        ? 'font-semibold text-[var(--wiki-text)]'
-                        : 'text-[var(--wiki-accent)]'
-                    }`}
-                  >
-                    {l.code}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {sidebarPagesEnabled && (
-            <div className="border-t border-[var(--wiki-border)] pt-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)] tabular-nums">
-                  {msg.pagesHeading} ({filteredPages.length})
-                </h2>
-              </div>
-
-              {!pagesLoaded ? (
-                <p className="text-xs text-[var(--wiki-text-muted)]">{msg.loading}</p>
-              ) : filteredPages.length === 0 ? (
-                <p className="text-xs text-[var(--wiki-text-muted)]">
-                  {languageScopedPages.length === 0
-                    ? msg.noPagesYet
-                    : msg.noPagesFound}
-                </p>
-              ) : (
-                <ul className="space-y-1.5 text-sm">
-                  {filteredPages.map((p) => {
-                    const isActive =
-                      selectedSlug === p.slug &&
-                      (mode === 'read' ||
-                        mode === 'source' ||
-                        mode === 'edit' ||
-                        mode === 'history');
-                    return (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          onClick={() => navigateToSlug(p.slug)}
-                          className={`text-left w-full truncate hover:underline cursor-pointer ${
-                            isActive
-                              ? 'font-semibold text-[var(--wiki-text)]'
-                              : 'text-[var(--wiki-accent)]'
-                          }`}
-                        >
-                          {p.title}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
-
-          {sidebarCategoriesEnabled && categoriesIndex.length > 0 && (
-            <div className="border-t border-[var(--wiki-border)] pt-4 space-y-2.5">
-              <h2 className="text-xs font-semibold text-[var(--wiki-text-muted)] tabular-nums">
-                {msg.categoriesLabel} ({categoriesIndex.length})
-              </h2>
-              <ul className="space-y-1.5 text-sm">
-                {categoriesIndex.map((cat) => {
-                  const isActive =
-                    mode === 'category' && selectedCategorySlug === cat.slug;
-                  return (
-                    <li key={cat.slug}>
-                      <button
-                        type="button"
-                        onClick={() => openCategory(cat.name)}
-                        className={`text-left w-full truncate hover:underline cursor-pointer tabular-nums ${
-                          isActive
-                            ? 'font-semibold text-[var(--wiki-text)]'
-                            : 'text-[var(--wiki-accent)]'
-                        }`}
-                      >
-                        {cat.name} ({cat.pages.length})
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </aside>
-
-        <main className="flex-1 min-w-0">
+      <div className="flex-1 w-full px-3 sm:px-5 lg:px-6 py-4 flex flex-col">
+        <main className="flex-1 min-w-0 w-full">
           {isBlocked && myBlock && (
             <section
               role="alert"
@@ -2767,24 +2531,40 @@ export default function App() {
           )}
 
           {mode === 'create' && canCreatePages && (
-            <WikiEditor
-              mode="create"
-              initialTitle={draftInitialTitle}
-              initialCategory={draftInitialCategory}
-              activeLang={draftInitialLanguage ?? urlLangState.lang}
-              msg={msg}
-              pagesBySlug={pagesBySlug}
-              userDirectory={userDirectory}
-              categoriesEnabled={categoriesEnabled}
-              templatesEnabled={templatesEnabled}
-              canCreateMissingPages={canCreatePages}
-              onSave={handleCreateSave}
-              onCancel={() => navigateToSlug(null)}
-              onNavigateSlug={navigateToSlug}
-              onCreateMissingPage={startCreatePage}
-              onNavigateCategory={openCategory}
-              onOpenDiff={openPageDiff}
-            />
+            <div className="w-full space-y-4">
+              <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigateToSlug(null)}
+                  className="px-2 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                >
+                  ← {msg.homePage}
+                </button>
+                <WikiUnifiedAddressBar
+                  sectionSlug="nova-pagina"
+                  fullDisplayPath="/nova-pagina"
+                  onResetLocalRoot={() => startCreatePage('')}
+                />
+              </div>
+              <WikiEditor
+                mode="create"
+                initialTitle={draftInitialTitle}
+                initialCategory={draftInitialCategory}
+                activeLang={draftInitialLanguage ?? urlLangState.lang}
+                msg={msg}
+                pagesBySlug={pagesBySlug}
+                userDirectory={userDirectory}
+                categoriesEnabled={categoriesEnabled}
+                templatesEnabled={templatesEnabled}
+                canCreateMissingPages={canCreatePages}
+                onSave={handleCreateSave}
+                onCancel={() => navigateToSlug(null)}
+                onNavigateSlug={navigateToSlug}
+                onCreateMissingPage={startCreatePage}
+                onNavigateCategory={openCategory}
+                onOpenDiff={openPageDiff}
+              />
+            </div>
           )}
 
           {mode === 'user' && (
@@ -2834,6 +2614,10 @@ export default function App() {
             <WikiUnifiedRootExplorer msg={msg} />
           )}
 
+          {mode === 'search-browser' && (
+            <WikiSearchExplorer query={unifiedSearchQuery} msg={msg} />
+          )}
+
           {mode === 'admin' && isStaff && (
             <WikiAdminPage
               user={user}
@@ -2871,7 +2655,23 @@ export default function App() {
           )}
 
           {mode === 'category' && categoriesEnabled && activeCategoryEntry !== null && (
-            <div className="max-w-4xl space-y-6">
+            <div className="w-full space-y-5">
+              <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigateToSlug(null)}
+                  className="px-2 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                >
+                  ← {msg.homePage}
+                </button>
+                <WikiUnifiedAddressBar
+                  sectionSlug="pagina-principal"
+                  customSectionLabel={`${msg.categoryPrefix}:${activeCategoryEntry.name}`}
+                  fullDisplayPath={`/pagina-principal/por-categoria/${activeCategoryEntry.slug}`}
+                  onResetLocalRoot={() => navigateToSlug(null)}
+                />
+              </div>
+              <div className="max-w-5xl space-y-6">
               <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
                   <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
@@ -2976,11 +2776,12 @@ export default function App() {
                   })}
                 </div>
               )}
+              </div>
             </div>
           )}
 
           {mode === 'read' && selectedPage === null && (
-            <div className="max-w-[1380px] space-y-6">
+            <div className="w-full space-y-4">
               <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
                   <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
@@ -3005,18 +2806,10 @@ export default function App() {
               </div>
 
               {wikiConfig.welcomeNotice.trim() && (
-                <aside className="max-w-4xl border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-5 py-4 text-sm text-[var(--wiki-text)] leading-relaxed">
+                <aside className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-5 py-3 text-sm text-[var(--wiki-text)] leading-relaxed">
                   {sanitizeRestrictedLinksInText(wikiConfig.welcomeNotice).sanitized}
                 </aside>
               )}
-
-              <EmulatedSurfaceCanvas
-                variant="portal"
-                lang={urlLangState.lang}
-                theme={activeTheme}
-                retryLabel={msg.extensionsRetryBtn}
-                className="max-w-2xl"
-              />
 
               {!pagesLoaded ? (
                 <p className="text-sm text-[var(--wiki-text-muted)]">{msg.loadingPages}</p>
@@ -3048,11 +2841,41 @@ export default function App() {
                   onOpenCategory={openCategory}
                 />
               )}
+
+              <EmulatedSurfaceCanvas
+                variant="portal"
+                lang={urlLangState.lang}
+                theme={activeTheme}
+                retryLabel={msg.extensionsRetryBtn}
+                className="w-full"
+              />
             </div>
           )}
 
+          {selectedPage !== null &&
+            (mode === 'read' ||
+              mode === 'source' ||
+              mode === 'edit' ||
+              mode === 'history') && (
+              <div className="w-full mb-4 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigateToSlug(null)}
+                  className="px-2 py-1 text-xs border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                >
+                  ← {msg.homePage}
+                </button>
+                <WikiUnifiedAddressBar
+                  sectionSlug="pagina-principal"
+                  customSectionLabel={selectedPage.title}
+                  fullDisplayPath={`/pagina-principal/${selectedPage.slug}`}
+                  onResetLocalRoot={() => navigateToSlug(null)}
+                />
+              </div>
+            )}
+
           {mode === 'read' && selectedPage !== null && (
-            <article className="max-w-4xl space-y-5">
+            <article className="max-w-5xl space-y-5">
               <header className="space-y-3">
                 <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1.5">
                   {selectedPage.title}

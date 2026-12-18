@@ -11,7 +11,6 @@ import {
   LayoutGrid,
   List,
   MessageSquare,
-  Pencil,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -19,12 +18,10 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { getLocaleForLang } from '../lib/i18n';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
 import {
   CHRONUS_DENIED_MESSAGE,
   sanitizeRestrictedLinksInText,
@@ -47,6 +44,7 @@ import type {
   WikiRoleRecord,
 } from '../types/wiki';
 import { WikiRenderer } from './WikiRenderer';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 
 interface WikiAdminUserTalksProps {
   user: User;
@@ -192,10 +190,6 @@ export function WikiAdminUserTalks({
   const [viewLayout, setViewLayout] = useState<ViewLayout>('details');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortAsc, setSortAsc] = useState(true);
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(
-    `${sectionPrefix}${initialPath}`
-  );
   const [expandedUsersFolder, setExpandedUsersFolder] = useState(true);
 
   const locale = getLocaleForLang(activeLang);
@@ -555,7 +549,6 @@ export function WikiAdminUserTalks({
   }, [fsItems, sortField, sortAsc]);
 
   useEffect(() => {
-    setAddressDraft(fullDisplayPath);
     if (currentPath === '/') {
       setSelectedFsId(null);
       return;
@@ -566,7 +559,7 @@ export function WikiAdminUserTalks({
       }
       return sortedFsItems[0]?.id ?? null;
     });
-  }, [currentPath, fullDisplayPath, sortedFsItems]);
+  }, [currentPath, sortedFsItems]);
 
   const selectedFsItem = useMemo(
     () => sortedFsItems.find((i) => i.id === selectedFsId) ?? null,
@@ -795,7 +788,7 @@ export function WikiAdminUserTalks({
       </section>
 
       {/* OS File Explorer */}
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
         <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <button
@@ -834,65 +827,17 @@ export function WikiAdminUserTalks({
             </button>
           </div>
 
-          <div className="flex-1 min-w-[180px]">
-            {editingAddress ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setEditingAddress(false);
-                  if (unified.navigateUnifiedPath(addressDraft)) return;
-                  navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
-                }}
-              >
-                <input
-                  type="text"
-                  value={addressDraft}
-                  onChange={(e) => setAddressDraft(e.target.value)}
-                  onBlur={() => setEditingAddress(false)}
-                  autoFocus
-                  aria-label="Caminho nas discussões"
-                  className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                />
-              </form>
-            ) : (
-              <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                  <WikiUnifiedBreadcrumbPrefix
-                    sectionSlug="administracao"
-                    adminSubSlug="discussoes"
-                    onResetLocalRoot={() => navigateToPath('/')}
-                  />
-                  {pathSegments.map((seg) => (
-                    <span
-                      key={seg.path}
-                      className="flex items-center gap-1 min-w-0"
-                    >
-                      <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
-                      <button
-                        type="button"
-                        onClick={() => navigateToPath(seg.path)}
-                        className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
-                      >
-                        {seg.label}
-                      </button>
-                    </span>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAddressDraft(fullDisplayPath);
-                    setEditingAddress(true);
-                  }}
-                  title="Editar caminho"
-                  aria-label="Editar caminho"
-                  className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                >
-                  <Pencil className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
+          <WikiUnifiedAddressBar
+            sectionSlug="administracao"
+            adminSubSlug="discussoes"
+            pathSegments={pathSegments}
+            fullDisplayPath={fullDisplayPath}
+            sectionPrefix={sectionPrefix}
+            onResetLocalRoot={() => navigateToPath('/')}
+            onSelectLocalSegment={navigateToPath}
+            onSubmitLocalPath={navigateToPath}
+            ariaLabel="Caminho nas discussões"
+          />
 
           <div className="flex flex-wrap items-center gap-2">
             {currentPath === '/usuarios' ? (
@@ -978,9 +923,9 @@ export function WikiAdminUserTalks({
         </div>
 
         {/* 3-Pane Explorer Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[245px_minmax(0,1fr)_410px] min-h-[450px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
           {/* Left Tree */}
-          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[580px]">
+          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper
               activeSection="admin"
               activeAdminTab="user-talks"
@@ -1087,7 +1032,7 @@ export function WikiAdminUserTalks({
           </aside>
 
           {/* Center File List */}
-          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[580px]">
+          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto min-h-0">
             {(currentPath === '/panorama' && overviewLoading && !overviewLoaded) ||
             (activeUserUid && messagesLoading) ? (
               <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)]">
@@ -1287,7 +1232,7 @@ export function WikiAdminUserTalks({
           </div>
 
           {/* Right Inspector Pane */}
-          <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto max-h-[580px]">
+          <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto min-h-0">
             {!selectedFsItem ? (
               <div className="space-y-2 text-[var(--wiki-text-muted)]">
                 <p className="font-semibold text-[var(--wiki-text)]">

@@ -5,7 +5,6 @@ import {
   ArrowUp,
   BookOpen,
   Check,
-  ChevronRight,
   ExternalLink,
   Eye,
   FileCode2,
@@ -18,7 +17,6 @@ import {
   Link2,
   List,
   Loader2,
-  Pencil,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -26,10 +24,9 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   useUnifiedBrowser,
-  WikiUnifiedBreadcrumbPrefix,
   WikiUnifiedTreeWrapper,
 } from '../context/WikiUnifiedBrowserContext';
-import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import { WikiUnifiedAddressBar } from './WikiUnifiedAddressBar';
 import {
   buildWikiMarkdownFromImportedArticle,
   CURATED_POPULAR_EN_ARTICLES,
@@ -213,10 +210,6 @@ export function WikiEnglishImporter({
   const [viewLayout, setViewLayout] = useState<ViewLayout>('details');
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortAsc, setSortAsc] = useState(true);
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(
-    `${sectionPrefix}/mais-lidos-ao-vivo`
-  );
 
   useEffect(() => {
     const pendingSub = inAdmin
@@ -840,7 +833,6 @@ export function WikiEnglishImporter({
   }, [fsItems, sortField, sortAsc]);
 
   useEffect(() => {
-    setAddressDraft(fullDisplayPath);
     if (currentPath === '/') {
       setSelectedFsId(null);
       return;
@@ -851,7 +843,7 @@ export function WikiEnglishImporter({
       }
       return sortedFsItems[0]?.id ?? null;
     });
-  }, [fullDisplayPath, currentPath, sortedFsItems]);
+  }, [currentPath, sortedFsItems]);
 
   const selectedFsItem = useMemo(
     () => sortedFsItems.find((i) => i.id === selectedFsId) ?? null,
@@ -898,7 +890,7 @@ export function WikiEnglishImporter({
     : undefined;
 
   return (
-    <div className="max-w-[1380px] space-y-6">
+    <div className="w-full space-y-5">
       <header className="space-y-3">
         <div className="border-b border-[var(--wiki-border-strong)] pb-2 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -1199,7 +1191,7 @@ export function WikiEnglishImporter({
       )}
 
       {/* OS File Explorer */}
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
         {/* OS Toolbar */}
         <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
@@ -1256,58 +1248,21 @@ export function WikiEnglishImporter({
             </button>
           </div>
 
-          <div className="flex-1 min-w-[200px]">
-            {editingAddress ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setEditingAddress(false);
-                  if (unified.navigateUnifiedPath(addressDraft)) return;
-                  navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
-                }}
-              >
-                <input
-                  type="text"
-                  value={addressDraft}
-                  onChange={(e) => setAddressDraft(e.target.value)}
-                  onBlur={() => setEditingAddress(false)}
-                  autoFocus
-                  aria-label="Caminho no importador"
-                  className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
-                />
-              </form>
-            ) : (
-              <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
-                <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                  <WikiUnifiedBreadcrumbPrefix
-                    sectionSlug="importar-artigos"
-                    adminSubSlug={inAdmin ? 'importar-artigos' : undefined}
-                    onResetLocalRoot={() => navigateToPath('/')}
-                  />
-                  {currentPath !== '/' && (
-                    <span className="flex items-center gap-1 min-w-0">
-                      <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
-                      <span className="font-mono text-[var(--wiki-text)] truncate">
-                        {currentPath.slice(1)}
-                      </span>
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAddressDraft(fullDisplayPath);
-                    setEditingAddress(true);
-                  }}
-                  title="Editar caminho"
-                  aria-label="Editar caminho"
-                  className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
-                >
-                  <Pencil className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
+          <WikiUnifiedAddressBar
+            sectionSlug={inAdmin ? 'administracao' : 'importar-artigos'}
+            adminSubSlug={inAdmin ? 'importar-artigos' : undefined}
+            pathSegments={
+              currentPath === '/'
+                ? []
+                : [{ label: currentPath.slice(1), path: currentPath }]
+            }
+            fullDisplayPath={fullDisplayPath}
+            sectionPrefix={sectionPrefix}
+            onResetLocalRoot={() => navigateToPath('/')}
+            onSelectLocalSegment={navigateToPath}
+            onSubmitLocalPath={navigateToPath}
+            ariaLabel="Caminho no importador"
+          />
 
           <div className="flex flex-wrap items-center gap-2">
             {currentPath === '/mais-lidos-ao-vivo' && (
@@ -1469,9 +1424,9 @@ export function WikiEnglishImporter({
         )}
 
         {/* 3-Pane Explorer Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_390px] min-h-[440px]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[520px] lg:h-[calc(100vh-19rem)]">
           {/* Left Tree */}
-          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[560px]">
+          <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper
               activeSection={inAdmin ? 'admin' : 'import-en'}
               activeAdminTab={inAdmin ? 'import-en' : undefined}
@@ -1546,7 +1501,7 @@ export function WikiEnglishImporter({
           </aside>
 
           {/* Center File List */}
-          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[560px]">
+          <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto min-h-0">
             {currentPath === '/mais-lidos-ao-vivo' && loadingLive ? (
               <div className="p-8 flex items-center justify-center gap-2.5 text-sm text-[var(--wiki-text-muted)]">
                 <Loader2 className="w-4 h-4 animate-spin text-[var(--wiki-accent)]" />
@@ -1790,7 +1745,7 @@ export function WikiEnglishImporter({
           </div>
 
           {/* Right Inspector Pane */}
-          <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto max-h-[560px]">
+          <aside className="bg-[var(--wiki-surface-alt)] p-3.5 text-xs flex flex-col justify-between gap-4 overflow-y-auto min-h-0">
             {currentPath === '/importar-por-url' ? (
               <div className="space-y-3.5">
                 <div className="flex items-start gap-2.5 border-b border-[var(--wiki-border)] pb-2.5">
