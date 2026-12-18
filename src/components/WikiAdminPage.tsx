@@ -1,8 +1,21 @@
 import type { User } from 'firebase/auth';
-import { Download } from 'lucide-react';
+import {
+  ArrowUp,
+  Download,
+  ExternalLink,
+  Folder,
+  FolderOpen,
+  LayoutGrid,
+  List,
+  Pencil,
+  Search,
+  Zap,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useUnifiedBrowser } from '../context/WikiUnifiedBrowserContext';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
 import { downloadAllPagesJsonZip } from '../lib/wikiExport';
+import type { AdminSubSectionId, UnifiedAdminFolderItem } from '../lib/wikiRootNavigation';
 import {
   assignUserRole,
   blockUserForDuration,
@@ -33,6 +46,7 @@ import type {
 import { getMessages, type TranslationMessages } from '../lib/i18n';
 import { WikiAccountVerification } from './WikiAccountVerification';
 import { WikiAdminDatabaseBrowser } from './WikiAdminDatabaseBrowser';
+import { WikiAdminGeneralBrowser } from './WikiAdminGeneralBrowser';
 import { WikiAdminUserTalks } from './WikiAdminUserTalks';
 import { WikiBotVerification } from './WikiBotVerification';
 import { WikiEnglishImporter } from './WikiEnglishImporter';
@@ -49,6 +63,8 @@ interface WikiAdminPageProps {
   categoriesEnabled?: boolean;
   activeLang?: string;
   msg?: TranslationMessages;
+  requestedTab?: AdminSubSectionId;
+  onTabChange?: (tab: AdminSubSectionId) => void;
   onNavigateSlug: (slug: string, sectionId?: string) => void;
   onCreateMissingPage?: (title: string, category?: string, lang?: string) => void;
   onNavigateCategory?: (category: string) => void;
@@ -72,11 +88,14 @@ export function WikiAdminPage({
   categoriesEnabled = true,
   activeLang = 'EN',
   msg,
+  requestedTab,
+  onTabChange,
   onNavigateSlug,
   onCreateMissingPage,
   onNavigateCategory,
   onOpenDiff,
 }: WikiAdminPageProps) {
+  const unified = useUnifiedBrowser();
   const [roles, setRoles] = useState<WikiRoleRecord[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
   const [updatingRoleUid, setUpdatingRoleUid] = useState<string | null>(null);
@@ -120,15 +139,9 @@ export function WikiAdminPage({
   const [applyingSpeedy, setApplyingSpeedy] = useState(false);
   const [exportingZip, setExportingZip] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<
-    | 'general'
-    | 'extensions'
-    | 'user-talks'
-    | 'account-check'
-    | 'bot-check'
-    | 'import-en'
-    | 'db-browser'
-  >('general');
+  const [activeTab, setActiveTab] = useState<AdminSubSectionId>(
+    requestedTab ?? 'general'
+  );
   const [selectedTalkUid, setSelectedTalkUid] = useState<string | null>(null);
   const [accountChecks, setAccountChecks] = useState<AccountCheckRecord[]>([]);
   const [sockpuppetCases, setSockpuppetCases] = useState<
@@ -136,8 +149,33 @@ export function WikiAdminPage({
   >([]);
   const [checksLoading, setChecksLoading] = useState(true);
 
+  const [overviewSelectedId, setOverviewSelectedId] = useState<string | null>(
+    'general'
+  );
+  const [overviewLayout, setOverviewLayout] = useState<'details' | 'icons'>(
+    'details'
+  );
+  const [overviewSearch, setOverviewSearch] = useState('');
+  const [overviewEditingAddr, setOverviewEditingAddr] = useState(false);
+  const [overviewAddrDraft, setOverviewAddrDraft] = useState('/administracao');
+
   const templatesEnabled = extensionsConfig.templates;
   const botVerificationEnabled = extensionsConfig.botVerification;
+
+  const selectTab = useCallback(
+    (tab: AdminSubSectionId) => {
+      setActiveTab(tab);
+      onTabChange?.(tab);
+      setAdminError(null);
+    },
+    [onTabChange]
+  );
+
+  useEffect(() => {
+    if (requestedTab) {
+      setActiveTab(requestedTab);
+    }
+  }, [requestedTab]);
 
   const handleTalkNotify = useCallback((message: string) => {
     setAdminStatus(message);
@@ -149,9 +187,9 @@ export function WikiAdminPage({
 
   useEffect(() => {
     if (activeTab === 'bot-check' && !botVerificationEnabled) {
-      setActiveTab('general');
+      selectTab('general');
     }
-  }, [activeTab, botVerificationEnabled]);
+  }, [activeTab, botVerificationEnabled, selectTab]);
 
   useEffect(() => {
     setSiteSubtitle(wikiConfig.siteSubtitle);
@@ -224,8 +262,25 @@ export function WikiAdminPage({
 
   const effectiveMsg = useMemo(() => msg ?? getMessages('PT'), [msg]);
 
-  const isAdmin = userRole === 'administrador';
-  const lockedPagesCount = pages.filter((p) => p.isLocked).length;
+  const overviewFolders = useMemo<UnifiedAdminFolderItem[]>(() => {
+    const q = overviewSearch.trim().toLowerCase();
+    return unified.adminFolders.filter((mod) => {
+      if (!q) return true;
+      return (
+        mod.name.toLowerCase().includes(q) ||
+        mod.label.toLowerCase().includes(q) ||
+        mod.description.toLowerCase().includes(q)
+      );
+    });
+  }, [unified.adminFolders, overviewSearch]);
+
+  const selectedOverviewFolder = useMemo<UnifiedAdminFolderItem | null>(
+    () =>
+      overviewFolders.find((f) => f.id === overviewSelectedId) ??
+      overviewFolders[0] ??
+      null,
+    [overviewFolders, overviewSelectedId]
+  );
 
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -529,16 +584,7 @@ export function WikiAdminPage({
   };
 
   return (
-    <div
-      className={
-        activeTab === 'db-browser' ||
-        activeTab === 'extensions' ||
-        activeTab === 'bot-check' ||
-        activeTab === 'account-check'
-          ? 'max-w-[1380px] space-y-8'
-          : 'max-w-4xl space-y-10'
-      }
-    >
+    <div className="max-w-[1380px] space-y-8">
       <header className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--wiki-border-strong)] pb-2">
           <div>
@@ -571,10 +617,18 @@ export function WikiAdminPage({
         >
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('general');
-              setAdminError(null);
-            }}
+            onClick={() => selectTab('overview')}
+            className={`px-3 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+              activeTab === 'overview'
+                ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
+                : 'border-transparent text-[var(--wiki-accent)] hover:bg-[var(--wiki-surface-alt)]'
+            }`}
+          >
+            Diretório (/administracao)
+          </button>
+          <button
+            type="button"
+            onClick={() => selectTab('general')}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'general'
                 ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
@@ -585,10 +639,7 @@ export function WikiAdminPage({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('extensions');
-              setAdminError(null);
-            }}
+            onClick={() => selectTab('extensions')}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'extensions'
                 ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
@@ -601,8 +652,7 @@ export function WikiAdminPage({
             type="button"
             onClick={() => {
               setSelectedTalkUid(null);
-              setActiveTab('user-talks');
-              setAdminError(null);
+              selectTab('user-talks');
             }}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'user-talks'
@@ -614,10 +664,7 @@ export function WikiAdminPage({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('account-check');
-              setAdminError(null);
-            }}
+            onClick={() => selectTab('account-check')}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'account-check'
                 ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
@@ -629,10 +676,7 @@ export function WikiAdminPage({
           {botVerificationEnabled && (
             <button
               type="button"
-              onClick={() => {
-                setActiveTab('bot-check');
-                setAdminError(null);
-              }}
+              onClick={() => selectTab('bot-check')}
               className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                 activeTab === 'bot-check'
                   ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
@@ -644,10 +688,7 @@ export function WikiAdminPage({
           )}
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('import-en');
-              setAdminError(null);
-            }}
+            onClick={() => selectTab('import-en')}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'import-en'
                 ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
@@ -658,10 +699,7 @@ export function WikiAdminPage({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setActiveTab('db-browser');
-              setAdminError(null);
-            }}
+            onClick={() => selectTab('db-browser')}
             className={`px-4 py-2 text-sm border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'db-browser'
                 ? 'border-[var(--wiki-accent)] text-[var(--wiki-text)] font-medium bg-[var(--wiki-surface-alt)]'
@@ -698,7 +736,334 @@ export function WikiAdminPage({
         </div>
       )}
 
-      {activeTab === 'extensions' ? (
+      {activeTab === 'overview' ? (
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+          {/* Toolbar */}
+          <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => unified.openRootDirectory()}
+              title="Subir para o diretório raiz (/)"
+              aria-label="Subir para raiz"
+              className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+            >
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="flex-1 min-w-[200px]">
+              {overviewEditingAddr ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setOverviewEditingAddr(false);
+                    unified.navigateUnifiedPath(overviewAddrDraft);
+                  }}
+                >
+                  <input
+                    type="text"
+                    value={overviewAddrDraft}
+                    onChange={(e) => setOverviewAddrDraft(e.target.value)}
+                    onBlur={() => setOverviewEditingAddr(false)}
+                    autoFocus
+                    aria-label="Caminho da administração"
+                    className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
+                  />
+                </form>
+              ) : (
+                <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
+                  <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => unified.openRootDirectory()}
+                      className="flex items-center gap-1 text-[var(--wiki-accent)] hover:underline cursor-pointer shrink-0"
+                    >
+                      <Folder className="w-3.5 h-3.5" />
+                      <span>Raiz</span>
+                    </button>
+                    <span className="text-[var(--wiki-text-muted)] px-0.5">/</span>
+                    <span className="font-mono font-semibold text-[var(--wiki-text)]">
+                      administracao
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOverviewAddrDraft('/administracao');
+                      setOverviewEditingAddr(true);
+                    }}
+                    title="Editar caminho"
+                    aria-label="Editar caminho"
+                    className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[var(--wiki-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={overviewSearch}
+                  onChange={(e) => setOverviewSearch(e.target.value)}
+                  placeholder="Filtrar módulos..."
+                  aria-label="Filtrar módulos administrativos"
+                  className="w-40 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] pl-8 pr-2.5 py-1 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                />
+              </div>
+
+              <div className="flex border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)]">
+                <button
+                  type="button"
+                  onClick={() => setOverviewLayout('details')}
+                  title="Lista com detalhes"
+                  aria-label="Visualização em detalhes"
+                  className={`p-1.5 cursor-pointer ${
+                    overviewLayout === 'details'
+                      ? 'bg-[var(--wiki-accent-btn)] text-white'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOverviewLayout('icons')}
+                  title="Ícones grandes"
+                  aria-label="Visualização em ícones"
+                  className={`p-1.5 border-l border-[var(--wiki-border-strong)] cursor-pointer ${
+                    overviewLayout === 'icons'
+                      ? 'bg-[var(--wiki-accent-btn)] text-white'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_360px] min-h-[420px]">
+            {/* Left Unified Root Tree */}
+            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-0.5 overflow-y-auto max-h-[560px]">
+              <button
+                type="button"
+                onClick={() => unified.openRootDirectory()}
+                className="w-full flex items-center gap-1.5 px-2 py-1 text-left text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer font-semibold"
+              >
+                <FolderOpen className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" />
+                <span className="truncate">Raiz (Navegação)</span>
+              </button>
+              <div className="pl-2.5 space-y-0.5 border-l border-[var(--wiki-border)] ml-2">
+                {unified.rootItems.map((item) => {
+                  if (item.id !== 'admin') {
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => unified.navigateUnifiedPath(item.path)}
+                        className="w-full flex items-center justify-between gap-1.5 px-2 py-1 text-left text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          {item.kind === 'shortcut' ? (
+                            <Zap className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" />
+                          ) : (
+                            <Folder className="w-3.5 h-3.5 text-[var(--wiki-text-muted)] shrink-0" />
+                          )}
+                          <span className="truncate font-mono">{item.name}</span>
+                        </span>
+                        <ExternalLink className="w-2.5 h-2.5 opacity-45 shrink-0" />
+                      </button>
+                    );
+                  }
+                  return (
+                    <div key={item.id} className="space-y-0.5">
+                      <div className="w-full flex items-center gap-1.5 px-2 py-1 bg-[var(--wiki-accent-btn)] text-white font-medium">
+                        <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate font-mono">{item.name}</span>
+                      </div>
+                      <div className="pl-2.5 space-y-0.5 border-l border-[var(--wiki-border)] ml-2">
+                        {unified.adminFolders.map((mod) => (
+                          <button
+                            key={mod.id}
+                            type="button"
+                            onClick={() => selectTab(mod.id)}
+                            className="w-full flex items-center gap-1.5 px-2 py-1 text-left text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] cursor-pointer"
+                          >
+                            <Folder className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" />
+                            <span className="truncate font-mono">{mod.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* Center Module Folder List */}
+            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-auto max-h-[560px]">
+              {overviewFolders.length === 0 ? (
+                <div className="p-8 text-center text-sm text-[var(--wiki-text-muted)]">
+                  Nenhum módulo encontrado para "{overviewSearch}".
+                </div>
+              ) : overviewLayout === 'details' ? (
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] z-10">
+                    <tr className="text-[var(--wiki-text-muted)] font-semibold">
+                      <th className="py-2 px-3">Nome</th>
+                      <th className="py-2 px-3 whitespace-nowrap">Tipo</th>
+                      <th className="py-2 px-3 whitespace-nowrap">Caminho</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--wiki-border)]">
+                    {overviewFolders.map((mod) => {
+                      const isSel = selectedOverviewFolder?.id === mod.id;
+                      return (
+                        <tr
+                          key={mod.id}
+                          onClick={() => setOverviewSelectedId(mod.id)}
+                          onDoubleClick={() => selectTab(mod.id)}
+                          className={`cursor-pointer select-none ${
+                            isSel
+                              ? 'bg-[var(--wiki-accent-btn)] text-white'
+                              : 'hover:bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)]'
+                          }`}
+                        >
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Folder
+                                className={`w-4 h-4 shrink-0 ${
+                                  isSel ? 'text-white' : 'text-[var(--wiki-accent)]'
+                                }`}
+                              />
+                              <div className="min-w-0">
+                                <div className="font-mono font-medium truncate">
+                                  {mod.name}
+                                </div>
+                                <div
+                                  className={`text-[11px] truncate ${
+                                    isSel
+                                      ? 'text-white/85'
+                                      : 'text-[var(--wiki-text-muted)]'
+                                  }`}
+                                >
+                                  {mod.label} — {mod.description}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 whitespace-nowrap ${
+                              isSel ? 'text-white/90' : 'text-[var(--wiki-text-muted)]'
+                            }`}
+                          >
+                            Pasta administrativa
+                          </td>
+                          <td
+                            className={`py-2.5 px-3 font-mono whitespace-nowrap ${
+                              isSel ? 'text-white' : 'text-[var(--wiki-text-muted)]'
+                            }`}
+                          >
+                            {mod.path}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="p-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {overviewFolders.map((mod) => {
+                    const isSel = selectedOverviewFolder?.id === mod.id;
+                    return (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        onClick={() => setOverviewSelectedId(mod.id)}
+                        onDoubleClick={() => selectTab(mod.id)}
+                        className={`flex flex-col items-center text-center p-3 border transition-colors cursor-pointer select-none ${
+                          isSel
+                            ? 'bg-[var(--wiki-accent-btn)] text-white border-[var(--wiki-accent)]'
+                            : 'bg-[var(--wiki-surface)] text-[var(--wiki-text)] border-[var(--wiki-border)] hover:bg-[var(--wiki-surface-alt)]'
+                        }`}
+                      >
+                        <Folder
+                          className={`w-8 h-8 mb-1.5 ${
+                            isSel ? 'text-white' : 'text-[var(--wiki-accent)]'
+                          }`}
+                        />
+                        <span className="font-mono text-xs font-medium break-all line-clamp-1">
+                          {mod.name}
+                        </span>
+                        <span
+                          className={`text-[10px] mt-0.5 line-clamp-1 ${
+                            isSel ? 'text-white/85' : 'text-[var(--wiki-text-muted)]'
+                          }`}
+                        >
+                          {mod.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right Inspector */}
+            <aside className="bg-[var(--wiki-surface-alt)] p-4 text-xs flex flex-col justify-between gap-4">
+              {selectedOverviewFolder ? (
+                <div className="space-y-3.5">
+                  <div className="flex items-start gap-2.5 border-b border-[var(--wiki-border)] pb-2.5">
+                    <Folder className="w-5 h-5 text-[var(--wiki-accent)] shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="font-mono font-semibold text-sm text-[var(--wiki-text)]">
+                        {selectedOverviewFolder.name}
+                      </div>
+                      <div className="text-[11px] text-[var(--wiki-text-muted)]">
+                        {selectedOverviewFolder.label}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[var(--wiki-text)] leading-relaxed">
+                    {selectedOverviewFolder.description}
+                  </p>
+                  <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] p-2.5 space-y-1.5">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Caminho:</span>
+                      <span className="font-mono text-[var(--wiki-text)]">
+                        {selectedOverviewFolder.path}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--wiki-text-muted)]">Tipo:</span>
+                      <span className="text-[var(--wiki-text)]">Pasta administrativa</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectTab(selectedOverviewFolder.id)}
+                    className="w-full px-3 py-2 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors cursor-pointer"
+                  >
+                    Abrir {selectedOverviewFolder.label}
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[var(--wiki-text-muted)]">
+                  Selecione um módulo administrativo.
+                </p>
+              )}
+
+              <div className="border-t border-[var(--wiki-border)] pt-2 text-[11px] text-[var(--wiki-text-muted)] flex justify-between">
+                <span>Diretório:</span>
+                <span className="font-mono text-[var(--wiki-text)]">/administracao</span>
+              </div>
+            </aside>
+          </div>
+        </div>
+      ) : activeTab === 'extensions' ? (
         <WikiExtensionsPanel
           user={user}
           userRole={userRole}
@@ -753,8 +1118,7 @@ export function WikiAdminPage({
           templatesEnabled={templatesEnabled}
           onNavigateSlug={onNavigateSlug}
           onOpenExtensionsTab={() => {
-            setActiveTab('extensions');
-            setAdminError(null);
+            selectTab('extensions');
           }}
           onNotify={(statusMsg) => setAdminStatus(statusMsg)}
           onError={(errMsg) => setAdminError(errMsg || null)}
@@ -792,607 +1156,80 @@ export function WikiAdminPage({
           onError={(errMsg) => setAdminError(errMsg || null)}
         />
       ) : (
-        <>
-      <section className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Artigos publicados</p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
-            {pages.length}
-          </p>
-        </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Páginas protegidas</p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
-            {lockedPagesCount}
-          </p>
-        </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Usuários registrados</p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
-            {roles.length}
-          </p>
-        </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Bloqueios ativos</p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
-            {activeBlocks.length}
-          </p>
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
-          Configurações gerais do Wiki
-        </h2>
-        <form onSubmit={(e) => void handleSaveConfig(e)} className="space-y-4 max-w-2xl">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="admin-subtitle"
-              className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
-            >
-              Subtítulo institucional
-            </label>
-            <input
-              id="admin-subtitle"
-              type="text"
-              value={siteSubtitle}
-              maxLength={BLUEPRINT_LIMITS.SITE_SUBTITLE_MAX}
-              onChange={(e) => setSiteSubtitle(e.target.value)}
-              className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="admin-notice"
-              className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
-            >
-              Aviso editorial na página principal (opcional)
-            </label>
-            <textarea
-              id="admin-notice"
-              value={welcomeNotice}
-              maxLength={BLUEPRINT_LIMITS.WELCOME_NOTICE_MAX}
-              onChange={(e) => setWelcomeNotice(e.target.value)}
-              rows={3}
-              placeholder="Mensagem exibida no topo da página principal para todos os usuários autenticados..."
-              className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
-            />
-          </div>
-
-          <label className="flex items-start gap-2.5 text-sm text-[var(--wiki-text)] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={restrictEditsToStaff}
-              onChange={(e) => setRestrictEditsToStaff(e.target.checked)}
-              className="mt-0.5 accent-[var(--wiki-accent)]"
-            />
-            <span>
-              Restringir criação e edição de artigos apenas a administradores e burocratas
-            </span>
-          </label>
-
-          <div className="flex items-center gap-4">
-            <button
-              type="submit"
-              disabled={savingConfig}
-              className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {savingConfig ? 'Salvando...' : 'Salvar configurações'}
-            </button>
-            {configSaved && (
-              <span className="text-xs text-[var(--wiki-success-text)]">
-                Configurações atualizadas.
-              </span>
-            )}
-          </div>
-        </form>
-      </section>
-
-      <section className="space-y-4">
-        <div className="border-b border-[var(--wiki-border)] pb-1">
-          <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
-            Gestão de usuários e cargos
-          </h2>
-          <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
-            Toda alteração de cargo ou decisão emitida é publicada automaticamente na página de discussão do usuário sem possibilidade de remoção.
-          </p>
-        </div>
-        {rolesLoading ? (
-          <p className="text-sm text-[var(--wiki-text-muted)]">Carregando usuários...</p>
-        ) : (
-          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
-                  <th className="py-2.5 px-4">Colaborador</th>
-                  <th className="py-2.5 px-4">Cargo atual</th>
-                  <th className="py-2.5 px-4">Bloqueio</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">
-                    Atribuir cargo
-                  </th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--wiki-border)]">
-                {roles.map((r) => {
-                  const isSelf = r.uid === user.uid;
-                  const canManageTarget =
-                    !isSelf && (isAdmin || r.role !== 'administrador');
-                  const canBlockTarget =
-                    !isSelf &&
-                    (isAdmin
-                      ? r.role !== 'administrador'
-                      : r.role === 'editor');
-                  const activeBlock = blocksByUid.get(r.uid) ?? null;
-
-                  return (
-                    <tr key={r.uid} className="hover:bg-[var(--wiki-surface-alt)]">
-                      <td className="py-2.5 px-4 text-[var(--wiki-text)]">
-                        <div>
-                          {r.displayName}
-                          {isSelf && (
-                            <span className="text-xs text-[var(--wiki-text-muted)] ml-1.5">
-                              (você)
-                            </span>
-                          )}
-                        </div>
-                        <div className="font-mono text-[11px] text-[var(--wiki-text-muted)] tabular-nums">
-                          {r.uid.slice(0, 12)}…
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-4 text-[var(--wiki-text)] whitespace-nowrap">
-                        {ROLE_LABELS[r.role]}
-                      </td>
-                      <td className="py-2.5 px-4 text-xs">
-                        {activeBlock ? (
-                          <div className="space-y-0.5">
-                            <span className="font-medium text-[var(--wiki-red-link)]">
-                              Bloqueado ({activeBlock.durationLabel})
-                            </span>
-                            <div className="text-[var(--wiki-text-muted)] tabular-nums">
-                              Até{' '}
-                              {activeBlock.blockedUntil
-                                ? activeBlock.blockedUntil
-                                    .toDate()
-                                    .toLocaleString('pt-BR', {
-                                      dateStyle: 'short',
-                                      timeStyle: 'short',
-                                    })
-                                : '—'}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-[var(--wiki-text-muted)]">Ativo</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                        {canManageTarget ? (
-                          <select
-                            aria-label={`Cargo de ${r.displayName}`}
-                            value={r.role}
-                            disabled={updatingRoleUid === r.uid}
-                            onChange={(e) =>
-                              void handleRoleChange(
-                                r,
-                                e.target.value as WikiRoleName
-                              )
-                            }
-                            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
-                          >
-                            <option value="editor">Editor</option>
-                            <option value="burocrata">Burocrata</option>
-                            {isAdmin && (
-                              <option value="administrador">
-                                Administrador
-                              </option>
-                            )}
-                          </select>
-                        ) : (
-                          <span className="text-xs text-[var(--wiki-text-muted)]">
-                            {isSelf ? 'Conta atual' : 'Protegido'}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
-                        {canBlockTarget && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDecisionTarget(null);
-                                setBlockTarget(r);
-                                setBlockPreset('24h');
-                                setBlockReason(activeBlock?.reason ?? '');
-                              }}
-                              className="text-xs text-[var(--wiki-red-link)] hover:underline cursor-pointer"
-                            >
-                              {activeBlock ? 'Alterar bloqueio' : 'Bloquear'}
-                            </button>
-                            {activeBlock && (
-                              <button
-                                type="button"
-                                disabled={unblockingUid === r.uid}
-                                onClick={() => void handleUnblockUser(r)}
-                                className="text-xs text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
-                              >
-                                {unblockingUid === r.uid
-                                  ? 'Removendo...'
-                                  : 'Desbloquear'}
-                              </button>
-                            )}
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedTalkUid(r.uid);
-                            setActiveTab('user-talks');
-                            setAdminError(null);
-                            setAdminStatus(null);
-                          }}
-                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
-                        >
-                          Ver discussão
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBlockTarget(null);
-                            setDecisionTarget(r);
-                            setDecisionTopic('');
-                            setDecisionBody('');
-                          }}
-                          className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
-                        >
-                          Registrar decisão
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {decisionTarget && (
-          <form
-            onSubmit={(e) => void handlePublishDecision(e)}
-            className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl space-y-3"
-          >
-            <div className="flex items-baseline justify-between gap-4">
-              <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
-                Decisão administrativa para {decisionTarget.displayName}
-              </h3>
-              <span className="text-xs text-[var(--wiki-text-muted)]">
-                Publicação permanente na discussão
-              </span>
-            </div>
-            <input
-              type="text"
-              value={decisionTopic}
-              maxLength={BLUEPRINT_LIMITS.TALK_TOPIC_MAX}
-              onChange={(e) => setDecisionTopic(e.target.value)}
-              placeholder="Título da decisão (ex.: Advertência editorial, Aprovação de revisão)"
-              className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3.5 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
-            />
-            <textarea
-              value={decisionBody}
-              maxLength={BLUEPRINT_LIMITS.TALK_BODY_MAX}
-              onChange={(e) => setDecisionBody(e.target.value)}
-              rows={4}
-              placeholder="Descreva os termos da decisão (este registro não poderá ser removido pelo usuário ou pela moderação)..."
-              className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3.5 font-mono text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
-            />
-            <div className="flex items-center gap-3">
-              <button
-                type="submit"
-                disabled={publishingDecision}
-                className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {publishingDecision
-                  ? 'Publicando...'
-                  : 'Publicar decisão permanente'}
-              </button>
-              <button
-                type="button"
-                disabled={publishingDecision}
-                onClick={() => setDecisionTarget(null)}
-                className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
-        )}
-
-        {blockTarget && (
-          <form
-            onSubmit={(e) => void handleApplyBlock(e)}
-            className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl space-y-4"
-          >
-            <div className="flex items-baseline justify-between gap-4">
-              <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
-                Bloqueio temporário para {blockTarget.displayName}
-              </h3>
-              <span className="text-xs text-[var(--wiki-text-muted)]">
-                Impede edições e comentários até expirar
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="block-duration-select"
-                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
-              >
-                Duração do bloqueio
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  id="block-duration-select"
-                  value={blockPreset}
-                  onChange={(e) =>
-                    setBlockPreset(
-                      e.target.value as
-                        | '1h'
-                        | '24h'
-                        | '3d'
-                        | '7d'
-                        | '30d'
-                        | 'custom'
-                    )
-                  }
-                  className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
-                >
-                  <option value="1h">1 hora</option>
-                  <option value="24h">24 horas</option>
-                  <option value="3d">3 dias</option>
-                  <option value="7d">7 dias</option>
-                  <option value="30d">30 dias</option>
-                  <option value="custom">Duração personalizada</option>
-                </select>
-
-                {blockPreset === 'custom' && (
-                  <>
-                    <input
-                      type="number"
-                      min={1}
-                      max={3650}
-                      value={customAmount}
-                      onChange={(e) => setCustomAmount(e.target.value)}
-                      aria-label="Quantidade de tempo"
-                      className="w-24 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
-                    />
-                    <select
-                      value={customUnit}
-                      onChange={(e) =>
-                        setCustomUnit(e.target.value as 'hours' | 'days')
-                      }
-                      aria-label="Unidade de tempo"
-                      className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
-                    >
-                      <option value="hours">horas</option>
-                      <option value="days">dias</option>
-                    </select>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="block-reason-input"
-                className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
-              >
-                Motivo do bloqueio
-              </label>
-              <textarea
-                id="block-reason-input"
-                value={blockReason}
-                maxLength={BLUEPRINT_LIMITS.BLOCK_REASON_MAX}
-                onChange={(e) => setBlockReason(e.target.value)}
-                rows={3}
-                placeholder="Descreva o motivo do bloqueio (será exibido ao usuário e registrado permanentemente na discussão)..."
-                className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] p-3 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)] focus:ring-1 focus:ring-[var(--wiki-accent)]"
-              />
-            </div>
-
-            <div className="flex items-center gap-3">
-              <button
-                type="submit"
-                disabled={applyingBlock}
-                className="px-4 py-2 text-sm font-medium bg-[var(--wiki-danger-btn)] text-white hover:bg-[var(--wiki-danger-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {applyingBlock ? 'Aplicando...' : 'Aplicar bloqueio temporário'}
-              </button>
-              <button
-                type="button"
-                disabled={applyingBlock}
-                onClick={() => setBlockTarget(null)}
-                className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border)] pb-1">
-          Moderação e proteção de artigos
-        </h2>
-        {pages.length === 0 ? (
-          <p className="text-sm text-[var(--wiki-text-muted)]">
-            Nenhuma página publicada no momento.
-          </p>
-        ) : (
-          <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface)] overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border)] text-xs font-semibold text-[var(--wiki-text-muted)]">
-                  <th className="py-2.5 px-4">Artigo</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Autor</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Estado</th>
-                  <th className="py-2.5 px-4 text-right whitespace-nowrap">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--wiki-border)]">
-                {pages.map((p) => (
-                  <tr key={p.id} className="hover:bg-[var(--wiki-surface-alt)]">
-                    <td className="py-2.5 px-4">
-                      <button
-                        type="button"
-                        onClick={() => onNavigateSlug(p.slug)}
-                        className="text-[var(--wiki-accent)] hover:underline text-left cursor-pointer"
-                      >
-                        {p.title}
-                      </button>
-                    </td>
-                    <td className="py-2.5 px-4 text-[var(--wiki-text-muted)] whitespace-nowrap">
-                      {p.authorName}
-                    </td>
-                    <td className="py-2.5 px-4 text-[var(--wiki-text-muted)] whitespace-nowrap">
-                      {p.isLocked ? 'Protegida' : 'Aberta'} · v{p.version}
-                    </td>
-                    <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-3">
-                      <button
-                        type="button"
-                        disabled={lockingSlug === p.slug}
-                        onClick={() => void handleToggleLock(p)}
-                        className="text-xs text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
-                      >
-                        {lockingSlug === p.slug
-                          ? 'Atualizando...'
-                          : p.isLocked
-                            ? 'Desproteger'
-                            : 'Proteger'}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmDeleteSlug(null);
-                          setSpeedyTarget(p);
-                          setSpeedyRule('ER-1');
-                          setSpeedyReason('');
-                        }}
-                        className="text-xs text-[var(--wiki-accent)] hover:underline cursor-pointer"
-                      >
-                        Propor ER
-                      </button>
-
-                      {confirmDeleteSlug === p.slug ? (
-                        <>
-                          <button
-                            type="button"
-                            disabled={deletingSlug === p.slug}
-                            onClick={() => void handleDeletePage(p)}
-                            className="text-xs font-medium text-[var(--wiki-red-link)] hover:underline disabled:opacity-50 cursor-pointer"
-                          >
-                            {deletingSlug === p.slug
-                              ? 'Excluindo...'
-                              : 'Confirmar'}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={deletingSlug === p.slug}
-                            onClick={() => setConfirmDeleteSlug(null)}
-                            className="text-xs text-[var(--wiki-text-muted)] hover:underline cursor-pointer"
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteSlug(p.slug)}
-                          className="text-xs text-[var(--wiki-red-link)] hover:underline cursor-pointer"
-                        >
-                          Excluir
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {speedyTarget && (
-          <form
-            onSubmit={(e) => void handleApplySpeedyDeletion(e)}
-            className="border border-[var(--wiki-alert-border)] bg-[var(--wiki-surface-alt)] p-5 max-w-2xl space-y-3"
-          >
-            <div className="flex items-baseline justify-between gap-4">
-              <h3 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
-                Propor Eliminação Rápida: {speedyTarget.title}
-              </h3>
-              <span className="text-xs text-[var(--wiki-text-muted)]">
-                Notifica a discussão de {speedyTarget.authorName}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <label
-                  htmlFor="speedy-rule-input"
-                  className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
-                >
-                  Regra de ER
-                </label>
-                <input
-                  id="speedy-rule-input"
-                  type="text"
-                  value={speedyRule}
-                  onChange={(e) => setSpeedyRule(e.target.value)}
-                  placeholder="ER-1, ER-20..."
-                  className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
-                />
-              </div>
-              <div className="sm:col-span-2 space-y-1">
-                <label
-                  htmlFor="speedy-reason-input"
-                  className="block text-xs font-semibold text-[var(--wiki-text-muted)]"
-                >
-                  Motivo administrativo
-                </label>
-                <input
-                  id="speedy-reason-input"
-                  type="text"
-                  value={speedyReason}
-                  onChange={(e) => setSpeedyReason(e.target.value)}
-                  placeholder="Explique o motivo da marcação de eliminação rápida..."
-                  className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-3 py-2 text-sm text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
-                />
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                type="submit"
-                disabled={applyingSpeedy}
-                className="px-4 py-2 text-sm font-medium bg-[var(--wiki-danger-btn)] text-white hover:bg-[var(--wiki-danger-btn-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {applyingSpeedy ? 'Aplicando ER...' : 'Aplicar ER e notificar criador'}
-              </button>
-              <button
-                type="button"
-                disabled={applyingSpeedy}
-                onClick={() => setSpeedyTarget(null)}
-                className="px-4 py-2 text-sm font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
-        </>
+        <WikiAdminGeneralBrowser
+          user={user}
+          userRole={userRole}
+          pages={pages}
+          roles={roles}
+          rolesLoading={rolesLoading}
+          blocksByUid={blocksByUid}
+          activeBlocksCount={activeBlocks.length}
+          siteSubtitle={siteSubtitle}
+          welcomeNotice={welcomeNotice}
+          restrictEditsToStaff={restrictEditsToStaff}
+          savingConfig={savingConfig}
+          configSaved={configSaved}
+          updatingRoleUid={updatingRoleUid}
+          unblockingUid={unblockingUid}
+          lockingSlug={lockingSlug}
+          confirmDeleteSlug={confirmDeleteSlug}
+          deletingSlug={deletingSlug}
+          decisionTarget={decisionTarget}
+          decisionTopic={decisionTopic}
+          decisionBody={decisionBody}
+          publishingDecision={publishingDecision}
+          blockTarget={blockTarget}
+          blockPreset={blockPreset}
+          customAmount={customAmount}
+          customUnit={customUnit}
+          blockReason={blockReason}
+          applyingBlock={applyingBlock}
+          speedyTarget={speedyTarget}
+          speedyRule={speedyRule}
+          speedyReason={speedyReason}
+          applyingSpeedy={applyingSpeedy}
+          onChangeSiteSubtitle={setSiteSubtitle}
+          onChangeWelcomeNotice={setWelcomeNotice}
+          onChangeRestrictEditsToStaff={setRestrictEditsToStaff}
+          onSaveConfig={(e) => void handleSaveConfig(e)}
+          onRoleChange={(r, nextRole) => void handleRoleChange(r, nextRole)}
+          onOpenUserTalk={(uid) => {
+            setSelectedTalkUid(uid);
+            selectTab('user-talks');
+            setAdminStatus(null);
+          }}
+          onOpenDecisionForm={(target) => {
+            setDecisionTarget(target);
+            setDecisionTopic('');
+            setDecisionBody('');
+          }}
+          onChangeDecisionTopic={setDecisionTopic}
+          onChangeDecisionBody={setDecisionBody}
+          onPublishDecision={(e) => void handlePublishDecision(e)}
+          onOpenBlockForm={(target, activeReason) => {
+            setBlockTarget(target);
+            setBlockPreset('24h');
+            setBlockReason(activeReason);
+          }}
+          onChangeBlockPreset={setBlockPreset}
+          onChangeCustomAmount={setCustomAmount}
+          onChangeCustomUnit={setCustomUnit}
+          onChangeBlockReason={setBlockReason}
+          onApplyBlock={(e) => void handleApplyBlock(e)}
+          onUnblockUser={(r) => void handleUnblockUser(r)}
+          onNavigateSlug={(slug) => onNavigateSlug(slug)}
+          onToggleLock={(p) => void handleToggleLock(p)}
+          onOpenSpeedyForm={(target) => {
+            setSpeedyTarget(target);
+            setSpeedyRule('ER-1');
+            setSpeedyReason('');
+          }}
+          onChangeSpeedyRule={setSpeedyRule}
+          onChangeSpeedyReason={setSpeedyReason}
+          onApplySpeedyDeletion={(e) => void handleApplySpeedyDeletion(e)}
+          onSetConfirmDeleteSlug={setConfirmDeleteSlug}
+          onDeletePage={(p) => void handleDeletePage(p)}
+        />
       )}
     </div>
   );

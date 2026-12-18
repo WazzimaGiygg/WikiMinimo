@@ -16,7 +16,13 @@ import {
   Search,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import {
+  useUnifiedBrowser,
+  WikiUnifiedBreadcrumbPrefix,
+  WikiUnifiedTreeWrapper,
+} from '../context/WikiUnifiedBrowserContext';
 import { formatBytesCompact } from '../lib/wikiDatabaseBrowser';
+import { stripSectionPrefix } from '../lib/wikiRootNavigation';
 import {
   buildExtensionConfigSource,
   EXTENSIONS_FOLDER_PATH,
@@ -106,6 +112,9 @@ export function WikiExtensionsPanel({
   onNotify,
   onError,
 }: WikiExtensionsPanelProps) {
+  const unified = useUnifiedBrowser();
+  const sectionPrefix = '/administracao/extensoes';
+
   const [draft, setDraft] = useState<Record<WikiExtensionKey, boolean>>({
     categories: extensionsConfig.categories,
     newPageLink: extensionsConfig.newPageLink,
@@ -131,6 +140,7 @@ export function WikiExtensionsPanel({
   ]);
   const [historyIndex, setHistoryIndex] = useState(0);
   const currentPath = historyStack[historyIndex] ?? EXTENSIONS_FOLDER_PATH;
+  const fullDisplayPath = `${sectionPrefix}${currentPath === '/' ? '' : currentPath}`;
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(
     `ext-${WIKI_EXTENSION_METADATA[0].key}`
@@ -140,7 +150,18 @@ export function WikiExtensionsPanel({
   const [sortAsc, setSortAsc] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(EXTENSIONS_FOLDER_PATH);
+  const [addressDraft, setAddressDraft] = useState(
+    `${sectionPrefix}${EXTENSIONS_FOLDER_PATH}`
+  );
+
+  useEffect(() => {
+    const pendingSub = unified.consumePendingSubPath('admin', 'extensions');
+    if (pendingSub !== null) {
+      const normalized = normalizeExtensionExplorerPath(pendingSub);
+      setHistoryStack([normalized]);
+      setHistoryIndex(0);
+    }
+  }, [unified]);
 
   const [expandedSystem, setExpandedSystem] = useState(true);
   const [expandedExtensionsParent, setExpandedExtensionsParent] =
@@ -171,7 +192,7 @@ export function WikiExtensionsPanel({
   }, [extensionsConfig]);
 
   useEffect(() => {
-    setAddressDraft(currentPath);
+    setAddressDraft(fullDisplayPath);
     setEditingAppSource(false);
     setAppSourceError(null);
     if (currentPath === EXTENSIONS_FOLDER_PATH) {
@@ -183,7 +204,7 @@ export function WikiExtensionsPanel({
     } else {
       setSelectedItemId(null);
     }
-  }, [currentPath]);
+  }, [fullDisplayPath, currentPath]);
 
   const listing = useMemo(
     () => listExtensionExplorerFolder(currentPath, draft, defaultTheme),
@@ -268,14 +289,20 @@ export function WikiExtensionsPanel({
   };
 
   const handleGoUp = () => {
-    if (currentPath === '/') return;
+    if (currentPath === '/') {
+      if (unified.isAvailable) {
+        unified.openAdminSection('overview', '/');
+      }
+      return;
+    }
     navigateToPath(getExtensionParentPath(currentPath));
   };
 
   const handleAddressSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setEditingAddress(false);
-    navigateToPath(addressDraft);
+    if (unified.navigateUnifiedPath(addressDraft)) return;
+    navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const handleToggleSort = (field: SortField) => {
@@ -462,8 +489,12 @@ export function WikiExtensionsPanel({
             <button
               type="button"
               onClick={handleGoUp}
-              disabled={currentPath === '/'}
-              title="Subir um nível"
+              disabled={!unified.isAvailable && currentPath === '/'}
+              title={
+                currentPath === '/' && unified.isAvailable
+                  ? 'Subir para /administracao'
+                  : 'Subir um nível'
+              }
               aria-label="Subir um nível"
               className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
             >
@@ -488,14 +519,11 @@ export function WikiExtensionsPanel({
             ) : (
               <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
                 <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => navigateToPath('/')}
-                    className="flex items-center gap-1 text-[var(--wiki-accent)] hover:underline cursor-pointer shrink-0"
-                  >
-                    <Folder className="w-3.5 h-3.5" />
-                    <span>Raiz</span>
-                  </button>
+                  <WikiUnifiedBreadcrumbPrefix
+                    sectionSlug="administracao"
+                    adminSubSlug="extensoes"
+                    onResetLocalRoot={() => navigateToPath('/')}
+                  />
                   {pathSegments.map((seg) => (
                     <span
                       key={seg.path}
@@ -515,7 +543,7 @@ export function WikiExtensionsPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    setAddressDraft(currentPath);
+                    setAddressDraft(fullDisplayPath);
                     setEditingAddress(true);
                   }}
                   title="Editar caminho manualmente"
@@ -604,6 +632,10 @@ export function WikiExtensionsPanel({
         <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_360px] min-h-[470px]">
           {/* Left Tree Pane */}
           <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[580px]">
+            <WikiUnifiedTreeWrapper
+              activeSection="admin"
+              activeAdminTab="extensions"
+            >
             <button
               type="button"
               onClick={() => navigateToPath('/')}
@@ -708,6 +740,7 @@ export function WikiExtensionsPanel({
               <p>Pastas: sistema → extensões → extensões</p>
               <p>Extensões: Arquivo de aplicação editável</p>
             </div>
+            </WikiUnifiedTreeWrapper>
           </aside>
 
           {/* Center File List / Icons Grid */}
@@ -1175,7 +1208,7 @@ export function WikiExtensionsPanel({
           <span>
             {selectedItem
               ? `Selecionado: ${selectedItem.name} (${selectedItem.classification.typeLabel})`
-              : `Caminho atual: ${currentPath}`}
+              : `Caminho atual: ${fullDisplayPath}`}
           </span>
         </div>
       </div>

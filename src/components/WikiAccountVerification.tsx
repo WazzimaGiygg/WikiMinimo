@@ -16,7 +16,13 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useUnifiedBrowser,
+  WikiUnifiedBreadcrumbPrefix,
+  WikiUnifiedTreeWrapper,
+} from '../context/WikiUnifiedBrowserContext';
 import { BLUEPRINT_LIMITS } from '../lib/firebase';
+import { stripSectionPrefix } from '../lib/wikiRootNavigation';
 import {
   analyzeSockpuppetPairs,
   compareTwoAccounts,
@@ -124,6 +130,8 @@ export function WikiAccountVerification({
   onError,
 }: WikiAccountVerificationProps) {
   const isAdmin = userRole === 'administrador';
+  const unified = useUnifiedBrowser();
+  const sectionPrefix = '/administracao/verificacao-contas';
   const comparatorRef = useRef<HTMLElement | null>(null);
 
   const accountOptions = useMemo(() => {
@@ -231,7 +239,22 @@ export function WikiAccountVerification({
   const [sortAsc, setSortAsc] = useState(false);
   const [fsFilterQuery, setFsFilterQuery] = useState('');
   const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(SOCKPUPPET_EVALUATED_PATH);
+  const [addressDraft, setAddressDraft] = useState(
+    `${sectionPrefix}${SOCKPUPPET_EVALUATED_PATH}`
+  );
+  const fullDisplayPath = `${sectionPrefix}${
+    currentPath === '/' ? '' : currentPath
+  }`;
+
+  useEffect(() => {
+    const pending = unified.consumePendingSubPath('admin', 'account-check');
+    if (pending !== null) {
+      const norm = normalizeSockpuppetExplorerPath(pending);
+      setHistoryStack([norm]);
+      setHistoryIndex(0);
+      setSelectedFsItemId(null);
+    }
+  }, [unified]);
 
   useEffect(() => {
     if (accountOptions.length >= 2 && (!primaryUid || !suspectedUid)) {
@@ -365,7 +388,7 @@ export function WikiAccountVerification({
   }, [fsListing.items, fsFilterQuery, statusFilter, sortField, sortAsc]);
 
   useEffect(() => {
-    setAddressDraft(currentPath);
+    setAddressDraft(fullDisplayPath);
     if (currentPath === '/') {
       setSelectedFsItemId(null);
       return;
@@ -376,7 +399,7 @@ export function WikiAccountVerification({
       }
       return displayedFsItems[0]?.id ?? null;
     });
-  }, [currentPath, displayedFsItems]);
+  }, [currentPath, fullDisplayPath, displayedFsItems]);
 
   const selectedFsItem = useMemo(
     () =>
@@ -407,14 +430,20 @@ export function WikiAccountVerification({
   };
 
   const handleGoUp = () => {
-    if (currentPath === '/') return;
+    if (currentPath === '/') {
+      if (unified.isAvailable) {
+        unified.openAdminSection('overview', '/');
+      }
+      return;
+    }
     navigateToFsPath(getSockpuppetExplorerParentPath(currentPath));
   };
 
   const handleAddressSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setEditingAddress(false);
-    navigateToFsPath(addressDraft);
+    if (unified.navigateUnifiedPath(addressDraft)) return;
+    navigateToFsPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const toggleSort = (field: SortField) => {
@@ -703,7 +732,7 @@ export function WikiAccountVerification({
               <button
                 type="button"
                 onClick={handleGoUp}
-                disabled={currentPath === '/'}
+                disabled={!unified.isAvailable && currentPath === '/'}
                 title="Subir um nível"
                 aria-label="Subir um nível"
                 className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
@@ -728,14 +757,11 @@ export function WikiAccountVerification({
               ) : (
                 <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
                   <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => navigateToFsPath('/')}
-                      className="flex items-center gap-1 text-[var(--wiki-accent)] hover:underline cursor-pointer shrink-0"
-                    >
-                      <Folder className="w-3.5 h-3.5" />
-                      <span>Raiz</span>
-                    </button>
+                    <WikiUnifiedBreadcrumbPrefix
+                      sectionSlug="administracao"
+                      adminSubSlug="verificacao-contas"
+                      onResetLocalRoot={() => navigateToFsPath('/')}
+                    />
                     {pathSegments.map((seg) => (
                       <span
                         key={seg.path}
@@ -755,7 +781,7 @@ export function WikiAccountVerification({
                   <button
                     type="button"
                     onClick={() => {
-                      setAddressDraft(currentPath);
+                      setAddressDraft(fullDisplayPath);
                       setEditingAddress(true);
                     }}
                     title="Editar caminho manualmente"
@@ -844,51 +870,56 @@ export function WikiAccountVerification({
           <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_370px] min-h-[430px]">
             {/* Left Folder Tree */}
             <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[540px]">
-              <button
-                type="button"
-                onClick={() => navigateToFsPath('/')}
-                className={`w-full flex items-center gap-1.5 px-2 py-1 text-left cursor-pointer ${
-                  currentPath === '/'
-                    ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
-                    : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
-                }`}
+              <WikiUnifiedTreeWrapper
+                activeSection="admin"
+                activeAdminTab="account-check"
               >
-                <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Sistema de Arquivos</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToFsPath('/')}
+                  className={`w-full flex items-center gap-1.5 px-2 py-1 text-left cursor-pointer ${
+                    currentPath === '/'
+                      ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                      : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                  }`}
+                >
+                  <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Sistema de Arquivos</span>
+                </button>
 
-              <div className="pl-3 space-y-0.5">
-                {SOCKPUPPET_FOLDERS.map((folder) => {
-                  const isActive = currentPath === folder.path;
-                  const countStr = rootFolderCounts.get(folder.path) ?? '0';
-                  return (
-                    <button
-                      key={folder.id}
-                      type="button"
-                      onClick={() => navigateToFsPath(folder.path)}
-                      className={`w-full flex items-center justify-between gap-2 px-2 py-1 text-left cursor-pointer ${
-                        isActive
-                          ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
-                          : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-1.5 min-w-0">
-                        <Folder className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate font-mono">{folder.name}</span>
-                      </span>
-                      <span
-                        className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                <div className="pl-3 space-y-0.5">
+                  {SOCKPUPPET_FOLDERS.map((folder) => {
+                    const isActive = currentPath === folder.path;
+                    const countStr = rootFolderCounts.get(folder.path) ?? '0';
+                    return (
+                      <button
+                        key={folder.id}
+                        type="button"
+                        onClick={() => navigateToFsPath(folder.path)}
+                        className={`w-full flex items-center justify-between gap-2 px-2 py-1 text-left cursor-pointer ${
                           isActive
-                            ? 'text-white/90'
-                            : 'text-[var(--wiki-text-muted)]'
+                            ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                            : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
                         }`}
                       >
-                        {countStr}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <Folder className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate font-mono">{folder.name}</span>
+                        </span>
+                        <span
+                          className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                            isActive
+                              ? 'text-white/90'
+                              : 'text-[var(--wiki-text-muted)]'
+                          }`}
+                        >
+                          {countStr}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </WikiUnifiedTreeWrapper>
             </aside>
 
             {/* Center File / Folder View */}
@@ -1477,7 +1508,7 @@ export function WikiAccountVerification({
               )}
 
               <div className="border-t border-[var(--wiki-border)] pt-2 text-[11px] text-[var(--wiki-text-muted)]">
-                Pasta atual: <code className="font-mono">{currentPath}</code>
+                Pasta atual: <code className="font-mono">{fullDisplayPath}</code>
               </div>
             </aside>
           </div>

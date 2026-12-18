@@ -205,4 +205,5 @@ export type ViewMode =
   | 'category'
   | 'user'
   | 'admin'
-  | 'import-en';
+  | 'import-en'
+  | 'root-browser';

@@ -34,8 +34,22 @@ import {
   type PrivacyConsentRecord,
 } from './components/WikiLegalSection';
 import { WikiLogo } from './components/WikiLogo';
+import { WikiMainIndexBrowser } from './components/WikiMainIndexBrowser';
+import { WikiRecentArticlesBrowser } from './components/WikiRecentArticlesBrowser';
 import { WikiRenderer } from './components/WikiRenderer';
+import { WikiUnifiedRootExplorer } from './components/WikiUnifiedRootExplorer';
 import { WikiUserPage, type UserTab } from './components/WikiUserPage';
+import {
+  WikiUnifiedBrowserContext,
+  type WikiUnifiedBrowserContextValue,
+} from './context/WikiUnifiedBrowserContext';
+import {
+  buildAdminRootFolders,
+  buildUnifiedRootNavItems,
+  resolveUnifiedPath,
+  type AdminSubSectionId,
+  type UnifiedNavSectionId,
+} from './lib/wikiRootNavigation';
 import { auth, googleProvider } from './lib/firebase';
 import {
   evaluateWaybackProtection,
@@ -546,6 +560,19 @@ export default function App() {
   );
   const [extensionsLoadAttempt, setExtensionsLoadAttempt] = useState(0);
   const [requestedUserTab, setRequestedUserTab] = useState<UserTab>('profile');
+  const [requestedAdminTab, setRequestedAdminTab] =
+    useState<AdminSubSectionId>('general');
+  const pendingSubPathRef = useRef<{
+    section: UnifiedNavSectionId;
+    adminTab?: AdminSubSectionId;
+    subPath: string;
+  } | null>(null);
+  const lastNonRootRef = useRef<{
+    mode: ViewMode;
+    slug: string | null;
+    userTab: UserTab;
+    adminTab: AdminSubSectionId;
+  } | null>(null);
   const [pages, setPages] = useState<WikiPage[]>([]);
   const [pagesLoaded, setPagesLoaded] = useState(false);
   const [roleDirectory, setRoleDirectory] = useState<WikiRoleRecord[]>([]);
@@ -1198,6 +1225,39 @@ export default function App() {
       return timeB - timeA;
     });
   }, [languageScopedPages]);
+
+  const unifiedRootItems = useMemo(
+    () =>
+      buildUnifiedRootNavItems({
+        navigationMenuEnabled,
+        canCreatePages,
+        randomArticleEnabled,
+        recentArticlesEnabled,
+        userPageFullEnabled,
+        isStaff,
+        botVerificationEnabled,
+        totalPagesCount: filteredPages.length,
+        recentPagesCount: recentPages.length,
+        msg,
+      }),
+    [
+      navigationMenuEnabled,
+      canCreatePages,
+      randomArticleEnabled,
+      recentArticlesEnabled,
+      userPageFullEnabled,
+      isStaff,
+      botVerificationEnabled,
+      filteredPages.length,
+      recentPages.length,
+      msg,
+    ]
+  );
+
+  const unifiedAdminFolders = useMemo(
+    () => buildAdminRootFolders(botVerificationEnabled),
+    [botVerificationEnabled]
+  );
 
   const handleLanguageSwitch = (nextLangCode: string | null) => {
     const nextState: UrlLanguageState = nextLangCode
@@ -1971,7 +2031,163 @@ export default function App() {
     selectedPage !== null &&
     (selectedPage.authorId === user.uid || isStaff);
 
+  const openRootDirectory = () => {
+    if (mode !== 'root-browser') {
+      lastNonRootRef.current = {
+        mode,
+        slug: selectedSlug,
+        userTab: requestedUserTab,
+        adminTab: requestedAdminTab,
+      };
+    }
+    openView('root-browser');
+  };
+
+  const navigateBackFromRoot = () => {
+    const prev = lastNonRootRef.current;
+    if (!prev) {
+      navigateToSlug(null);
+      return;
+    }
+    if (prev.mode === 'read' && prev.slug) {
+      navigateToSlug(prev.slug);
+    } else if (prev.mode === 'user') {
+      openView('user', prev.userTab);
+    } else if (prev.mode === 'admin') {
+      setRequestedAdminTab(prev.adminTab);
+      openView('admin');
+    } else {
+      openView(prev.mode);
+    }
+  };
+
+  const openAdminSection = (tab: AdminSubSectionId, subPath = '/') => {
+    if (!isStaff) return;
+    setRequestedAdminTab(tab);
+    if (tab !== 'overview') {
+      pendingSubPathRef.current = {
+        section: 'admin',
+        adminTab: tab,
+        subPath,
+      };
+    } else {
+      pendingSubPathRef.current = null;
+    }
+    if (mode !== 'admin') {
+      openView('admin');
+    }
+  };
+
+  const navigateUnifiedPath = (rawPath: string): boolean => {
+    const resolved = resolveUnifiedPath(rawPath, {
+      canCreatePages,
+      randomArticleEnabled,
+      recentArticlesEnabled,
+      isStaff,
+      botVerificationEnabled,
+    });
+    if (!resolved) return false;
+    if (resolved.target === 'root') {
+      openRootDirectory();
+      return true;
+    }
+    if (resolved.target === 'create') {
+      startCreatePage('');
+      return true;
+    }
+    if (resolved.target === 'random') {
+      handleRandomArticle();
+      return true;
+    }
+    if (resolved.target === 'home') {
+      pendingSubPathRef.current = {
+        section: 'home',
+        subPath: resolved.subPath,
+      };
+      navigateToSlug(null);
+      return true;
+    }
+    if (resolved.target === 'import-en') {
+      pendingSubPathRef.current = {
+        section: 'import-en',
+        subPath: resolved.subPath,
+      };
+      openView('import-en');
+      return true;
+    }
+    if (resolved.target === 'recent') {
+      pendingSubPathRef.current = {
+        section: 'recent',
+        subPath: resolved.subPath,
+      };
+      openView('recent');
+      return true;
+    }
+    if (resolved.target === 'user') {
+      const lower = resolved.subPath.toLowerCase();
+      let tab: UserTab = userPageFullEnabled ? 'profile' : 'privacy';
+      if (userPageFullEnabled) {
+        if (lower.startsWith('/discussao')) tab = 'talk';
+        else if (lower.startsWith('/historico')) tab = 'edits';
+        else if (lower.startsWith('/privacidade')) tab = 'privacy';
+      }
+      pendingSubPathRef.current = {
+        section: 'user',
+        subPath: resolved.subPath,
+      };
+      openView('user', tab);
+      return true;
+    }
+    if (resolved.target === 'admin') {
+      const tab = resolved.adminTab ?? 'overview';
+      openAdminSection(tab, resolved.subPath);
+      return true;
+    }
+    return false;
+  };
+
+  const consumePendingSubPath = (
+    section: UnifiedNavSectionId,
+    adminTab?: AdminSubSectionId
+  ): string | null => {
+    const cur = pendingSubPathRef.current;
+    if (!cur || cur.section !== section) return null;
+    if (adminTab && cur.adminTab && cur.adminTab !== adminTab) return null;
+    pendingSubPathRef.current = null;
+    return cur.subPath;
+  };
+
+  const activeUnifiedSection: UnifiedNavSectionId | 'root' =
+    mode === 'root-browser'
+      ? 'root'
+      : mode === 'admin'
+        ? 'admin'
+        : mode === 'user'
+          ? 'user'
+          : mode === 'recent'
+            ? 'recent'
+            : mode === 'import-en'
+              ? 'import-en'
+              : mode === 'create'
+                ? 'create'
+                : 'home';
+
+  const unifiedContextValue: WikiUnifiedBrowserContextValue = {
+    isAvailable: true,
+    rootItems: unifiedRootItems,
+    adminFolders: unifiedAdminFolders,
+    activeSection: activeUnifiedSection,
+    activeAdminTab: requestedAdminTab,
+    canNavigateBackHistory: lastNonRootRef.current !== null,
+    openRootDirectory,
+    navigateUnifiedPath,
+    openAdminSection,
+    navigateBackFromRoot,
+    consumePendingSubPath,
+  };
+
   return (
+    <WikiUnifiedBrowserContext.Provider value={unifiedContextValue}>
     <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
       <header className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
         <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-8">
@@ -2614,6 +2830,10 @@ export default function App() {
             />
           )}
 
+          {mode === 'root-browser' && (
+            <WikiUnifiedRootExplorer msg={msg} />
+          )}
+
           {mode === 'admin' && isStaff && (
             <WikiAdminPage
               user={user}
@@ -2626,6 +2846,8 @@ export default function App() {
               categoriesEnabled={categoriesEnabled}
               activeLang={urlLangState.lang}
               msg={msg}
+              requestedTab={requestedAdminTab}
+              onTabChange={setRequestedAdminTab}
               onNavigateSlug={navigateToSlug}
               onCreateMissingPage={startCreatePage}
               onNavigateCategory={openCategory}
@@ -2634,88 +2856,18 @@ export default function App() {
           )}
 
           {mode === 'recent' && recentArticlesEnabled && (
-            <div className="max-w-4xl space-y-6">
-              <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
-                <div>
-                  <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
-                    {msg.recentArticles}
-                  </h1>
-                  <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
-                    {msg.recentArticlesSubtitle}
-                    {urlLangState.hasExplicitUrlLang
-                      ? ` · ${msg.filteringByLanguage}: ${urlLangState.lang}`
-                      : ''}
-                  </p>
-                </div>
-                {canCreatePages && (
-                  <button
-                    type="button"
-                    onClick={() => startCreatePage('')}
-                    className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    {msg.newPage}
-                  </button>
-                )}
-              </div>
-
-              {!pagesLoaded ? (
-                <p className="text-sm text-[var(--wiki-text-muted)]">{msg.loading}</p>
-              ) : recentPages.length === 0 ? (
-                <section className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-6 max-w-2xl space-y-3">
-                  <p className="text-sm text-[var(--wiki-text-muted)]">
-                    {msg.noRecentArticles}
-                  </p>
-                  {canCreatePages && (
-                    <button
-                      type="button"
-                      onClick={() => startCreatePage('')}
-                      className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      {msg.createFirstPage}
-                    </button>
-                  )}
-                </section>
-              ) : (
-                <div className="divide-y divide-[var(--wiki-border)] border-t border-b border-[var(--wiki-border)]">
-                  {recentPages.map((p) => (
-                    <article key={p.id} className="py-4 space-y-1.5">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 className="font-serif text-lg font-normal">
-                          <button
-                            type="button"
-                            onClick={() => navigateToSlug(p.slug)}
-                            className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline text-left cursor-pointer"
-                          >
-                            {p.title}
-                          </button>
-                        </h2>
-                        <span className="text-xs font-mono text-[var(--wiki-text-muted)] tabular-nums">
-                          {p.language ?? 'PT'} · v{p.version}
-                        </span>
-                      </div>
-                      <p className="text-sm text-[var(--wiki-text)] leading-relaxed max-w-2xl text-justify">
-                        {extractExcerpt(p.content)}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--wiki-text-muted)] tabular-nums">
-                        <span>{formatDateTime(p.updatedAt, locale)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          {msg.byLabel} {p.lastEditorName}
-                        </span>
-                        {p.summary && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>
-                              {msg.summaryLabel}: {p.summary}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
+            <WikiRecentArticlesBrowser
+              recentPages={recentPages}
+              pagesLoaded={pagesLoaded}
+              canCreatePages={canCreatePages}
+              urlLang={urlLangState.lang}
+              hasExplicitUrlLang={urlLangState.hasExplicitUrlLang}
+              locale={locale}
+              msg={msg}
+              extractExcerpt={extractExcerpt}
+              onNavigateSlug={navigateToSlug}
+              onCreatePage={() => startCreatePage('')}
+            />
           )}
 
           {mode === 'category' && categoriesEnabled && activeCategoryEntry !== null && (
@@ -2828,7 +2980,7 @@ export default function App() {
           )}
 
           {mode === 'read' && selectedPage === null && (
-            <div className="max-w-4xl space-y-6">
+            <div className="max-w-[1380px] space-y-6">
               <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
                 <div>
                   <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
@@ -2853,7 +3005,7 @@ export default function App() {
               </div>
 
               {wikiConfig.welcomeNotice.trim() && (
-                <aside className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-5 py-4 text-sm text-[var(--wiki-text)] leading-relaxed">
+                <aside className="max-w-4xl border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-5 py-4 text-sm text-[var(--wiki-text)] leading-relaxed">
                   {sanitizeRestrictedLinksInText(wikiConfig.welcomeNotice).sanitized}
                 </aside>
               )}
@@ -2884,55 +3036,17 @@ export default function App() {
                   )}
                 </section>
               ) : (
-                <section className="space-y-4">
-                  <div className="border-b border-[var(--wiki-border)] pb-1 flex items-baseline justify-between gap-4">
-                    <h2 className="font-serif text-xl font-normal text-[var(--wiki-text)]">
-                      {msg.articleIndex}
-                    </h2>
-                    {urlLangState.hasExplicitUrlLang && (
-                      <span className="text-xs text-[var(--wiki-text-muted)] font-mono">
-                        idioma:{urlLangState.lang}
-                      </span>
-                    )}
-                  </div>
-                  <div className="divide-y divide-[var(--wiki-border)]">
-                    {filteredPages.map((p) => (
-                      <article key={p.id} className="py-4 space-y-1.5">
-                        <h3 className="font-serif text-lg font-normal">
-                          <button
-                            type="button"
-                            onClick={() => navigateToSlug(p.slug)}
-                            className="text-[var(--wiki-accent)] hover:text-[var(--wiki-accent-hover)] hover:underline text-left cursor-pointer"
-                          >
-                            {p.title}
-                          </button>
-                        </h3>
-                        <p className="text-sm text-[var(--wiki-text)] leading-relaxed max-w-2xl text-justify">
-                          {extractExcerpt(p.content)}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--wiki-text-muted)] tabular-nums">
-                          <span>
-                            {msg.byLabel} {p.lastEditorName}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {msg.updatedOn} {formatDate(p.updatedAt, locale)}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{p.language ?? 'PT'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>v{p.version}</span>
-                          {p.isLocked && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>{msg.protectedPage}</span>
-                            </>
-                          )}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </section>
+                <WikiMainIndexBrowser
+                  pages={filteredPages}
+                  categoriesEnabled={categoriesEnabled}
+                  urlLang={urlLangState.lang}
+                  hasExplicitUrlLang={urlLangState.hasExplicitUrlLang}
+                  locale={locale}
+                  msg={msg}
+                  extractExcerpt={extractExcerpt}
+                  onNavigateSlug={navigateToSlug}
+                  onOpenCategory={openCategory}
+                />
               )}
             </div>
           )}
@@ -3439,5 +3553,6 @@ export default function App() {
 
       <OfflineIndicator lang={urlLangState.lang} />
     </div>
+    </WikiUnifiedBrowserContext.Provider>
   );
 }

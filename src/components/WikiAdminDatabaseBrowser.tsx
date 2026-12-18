@@ -24,6 +24,12 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  useUnifiedBrowser,
+  WikiUnifiedBreadcrumbPrefix,
+  WikiUnifiedTreeWrapper,
+} from '../context/WikiUnifiedBrowserContext';
+import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import {
   classifyJsonAsTextFile,
   createDatabaseTextDocument,
   deleteDatabaseTextDocument,
@@ -78,9 +84,15 @@ export function WikiAdminDatabaseBrowser({
   onNotify,
   onError,
 }: WikiAdminDatabaseBrowserProps) {
+  const unified = useUnifiedBrowser();
+  const sectionPrefix = '/administracao/banco-de-dados';
+
   const [historyStack, setHistoryStack] = useState<string[]>(['/']);
   const [historyIndex, setHistoryIndex] = useState(0);
   const currentPath = historyStack[historyIndex] ?? '/';
+  const fullDisplayPath = `${sectionPrefix}${
+    currentPath === '/' ? '' : currentPath
+  }`;
 
   const [listing, setListing] = useState<DatabaseFolderListing | null>(null);
   const [loadingFolder, setLoadingFolder] = useState(true);
@@ -98,7 +110,7 @@ export function WikiAdminDatabaseBrowser({
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
 
   const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState('/');
+  const [addressDraft, setAddressDraft] = useState(sectionPrefix);
 
   const [expandedRoots, setExpandedRoots] = useState<Record<string, boolean>>({
     pages: true,
@@ -165,13 +177,23 @@ export function WikiAdminDatabaseBrowser({
   );
 
   useEffect(() => {
-    setAddressDraft(currentPath);
+    const pending = unified.consumePendingSubPath('admin', 'db-browser');
+    if (pending !== null) {
+      const norm = normalizeExplorerPath(pending);
+      setLocalPreviewItem(null);
+      setHistoryStack([norm]);
+      setHistoryIndex(0);
+    }
+  }, [unified]);
+
+  useEffect(() => {
+    setAddressDraft(fullDisplayPath);
     setSelectedItemId(null);
     setConfirmDeleteId(null);
     setIsEditingText(false);
     setCreatingNewFile(false);
     void loadPath(currentPath, false);
-  }, [currentPath, loadPath]);
+  }, [currentPath, fullDisplayPath, loadPath]);
 
   const navigateToPath = useCallback(
     (rawTarget: string) => {
@@ -203,7 +225,12 @@ export function WikiAdminDatabaseBrowser({
   };
 
   const handleGoUp = () => {
-    if (currentPath === '/') return;
+    if (currentPath === '/') {
+      if (unified.isAvailable) {
+        unified.openAdminSection('overview', '/');
+      }
+      return;
+    }
     navigateToPath(getParentExplorerPath(currentPath));
   };
 
@@ -216,7 +243,8 @@ export function WikiAdminDatabaseBrowser({
   const handleAddressSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setEditingAddress(false);
-    navigateToPath(addressDraft);
+    if (unified.navigateUnifiedPath(addressDraft)) return;
+    navigateToPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const treeTalkUsers = useMemo(() => {
@@ -288,9 +316,7 @@ export function WikiAdminDatabaseBrowser({
   const breadcrumbs = useMemo(() => {
     const segs =
       currentPath === '/' ? [] : currentPath.slice(1).split('/').filter(Boolean);
-    const out: { label: string; path: string }[] = [
-      { label: 'Raiz (Firebase)', path: '/' },
-    ];
+    const out: { label: string; path: string }[] = [];
     let acc = '';
     for (let i = 0; i < segs.length; i += 1) {
       acc += `/${segs[i]}`;
@@ -706,7 +732,7 @@ export function WikiAdminDatabaseBrowser({
               </button>
               <button
                 type="button"
-                disabled={currentPath === '/'}
+                disabled={!unified.isAvailable && currentPath === '/'}
                 onClick={handleGoUp}
                 title="Pasta superior"
                 aria-label="Subir um nível"
@@ -740,27 +766,30 @@ export function WikiAdminDatabaseBrowser({
                     autoFocus
                     aria-label="Caminho da pasta no banco"
                     className="w-full font-mono text-xs text-[var(--wiki-text)] bg-transparent focus:outline-none"
-                    placeholder="/pages"
+                    placeholder="/administracao/banco-de-dados/pages"
                   />
                 </form>
               ) : (
                 <div
-                  onClick={() => setEditingAddress(true)}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('button')) return;
+                    setAddressDraft(fullDisplayPath);
+                    setEditingAddress(true);
+                  }}
                   className="flex-1 flex items-center gap-1 overflow-x-auto whitespace-nowrap cursor-text"
-                  title="Clique para digitar um caminho diretamente (ex.: /pages ou /wiki_config)"
+                  title="Clique para digitar um caminho diretamente (ex.: /administracao/banco-de-dados/pages)"
                 >
-                  <Folder
-                    className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0 mr-1"
-                    aria-hidden="true"
+                  <WikiUnifiedBreadcrumbPrefix
+                    sectionSlug="administracao"
+                    adminSubSlug="banco-de-dados"
+                    onResetLocalRoot={() => navigateToPath('/')}
                   />
                   {breadcrumbs.map((crumb, idx) => (
                     <span key={`${crumb.path}-${idx}`} className="inline-flex items-center gap-1">
-                      {idx > 0 && (
-                        <ChevronRight
-                          className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0"
-                          aria-hidden="true"
-                        />
-                      )}
+                      <ChevronRight
+                        className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0"
+                        aria-hidden="true"
+                      />
                       <button
                         type="button"
                         onClick={(e) => {
@@ -777,7 +806,10 @@ export function WikiAdminDatabaseBrowser({
               )}
               <button
                 type="button"
-                onClick={() => setEditingAddress((v) => !v)}
+                onClick={() => {
+                  setAddressDraft(fullDisplayPath);
+                  setEditingAddress((v) => !v);
+                }}
                 className="text-[11px] font-mono text-[var(--wiki-text-muted)] hover:text-[var(--wiki-accent)] shrink-0 cursor-pointer"
                 title="Alternar barra de endereço"
               >
@@ -854,142 +886,147 @@ export function WikiAdminDatabaseBrowser({
             aria-label="Árvore de pastas do banco de dados"
             className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 space-y-1 max-h-[540px] overflow-y-auto"
           >
-            <button
-              type="button"
-              onClick={() => navigateToPath('/')}
-              className={`w-full flex items-center gap-1.5 px-2 py-1 text-left text-xs transition-colors cursor-pointer ${
-                currentPath === '/'
-                  ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border-strong)]'
-                  : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
-              }`}
+            <WikiUnifiedTreeWrapper
+              activeSection="admin"
+              activeAdminTab="db-browser"
             >
-              <Database className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
-              <span className="truncate">Raiz (Firebase)</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => navigateToPath('/')}
+                className={`w-full flex items-center gap-1.5 px-2 py-1 text-left text-xs transition-colors cursor-pointer ${
+                  currentPath === '/'
+                    ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border-strong)]'
+                    : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
+                }`}
+              >
+                <Database className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
+                <span className="truncate">Raiz (Firebase)</span>
+              </button>
 
-            <div className="pl-2 space-y-0.5">
-              {ROOT_DATABASE_COLLECTIONS.map((col) => {
-                const colPath = `/${col.name}`;
-                const isActive = currentPath === colPath;
-                const hasSubfolders =
-                  col.name === 'pages' ||
-                  col.name === 'user_talks' ||
-                  col.name === 'users';
-                const isExpanded = Boolean(expandedRoots[col.name]);
-                const isAncestorActive = currentPath.startsWith(`${colPath}/`);
+              <div className="pl-2 space-y-0.5">
+                {ROOT_DATABASE_COLLECTIONS.map((col) => {
+                  const colPath = `/${col.name}`;
+                  const isActive = currentPath === colPath;
+                  const hasSubfolders =
+                    col.name === 'pages' ||
+                    col.name === 'user_talks' ||
+                    col.name === 'users';
+                  const isExpanded = Boolean(expandedRoots[col.name]);
+                  const isAncestorActive = currentPath.startsWith(`${colPath}/`);
 
-                return (
-                  <div key={col.name} className="space-y-0.5">
-                    <div className="flex items-center">
-                      {hasSubfolders ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedRoots((prev) => ({
-                              ...prev,
-                              [col.name]: !prev[col.name],
-                            }))
-                          }
-                          aria-label={`Expandir pasta ${col.name}`}
-                          className="p-1 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] cursor-pointer shrink-0"
-                        >
-                          {isExpanded ? (
-                            <ChevronDown className="w-3 h-3" aria-hidden="true" />
-                          ) : (
-                            <ChevronRight className="w-3 h-3" aria-hidden="true" />
-                          )}
-                        </button>
-                      ) : (
-                        <span className="w-5 shrink-0" aria-hidden="true" />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => navigateToPath(colPath)}
-                        className={`flex-1 min-w-0 flex items-center gap-1.5 px-1.5 py-1 text-left text-xs transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border-strong)]'
-                            : isAncestorActive
-                              ? 'font-medium text-[var(--wiki-accent)]'
-                              : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
-                        }`}
-                      >
-                        {isActive || isAncestorActive ? (
-                          <FolderOpen className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
+                  return (
+                    <div key={col.name} className="space-y-0.5">
+                      <div className="flex items-center">
+                        {hasSubfolders ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedRoots((prev) => ({
+                                ...prev,
+                                [col.name]: !prev[col.name],
+                              }))
+                            }
+                            aria-label={`Expandir pasta ${col.name}`}
+                            className="p-1 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] cursor-pointer shrink-0"
+                          >
+                            {isExpanded ? (
+                              <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                            ) : (
+                              <ChevronRight className="w-3 h-3" aria-hidden="true" />
+                            )}
+                          </button>
                         ) : (
-                          <Folder className="w-3.5 h-3.5 text-[var(--wiki-text-muted)] shrink-0" aria-hidden="true" />
+                          <span className="w-5 shrink-0" aria-hidden="true" />
                         )}
-                        <span className="truncate font-mono">{col.label}</span>
-                      </button>
-                    </div>
-
-                    {hasSubfolders && isExpanded && col.name === 'pages' && (
-                      <div className="pl-6 space-y-0.5">
-                        {pages.slice(0, 24).map((p) => {
-                          const revPath = `/pages/${p.slug}/revisions`;
-                          const activeRev = currentPath === revPath;
-                          return (
-                            <button
-                              key={p.slug}
-                              type="button"
-                              onClick={() => navigateToPath(revPath)}
-                              className={`w-full flex items-center gap-1.5 px-1.5 py-0.5 text-left text-[11px] cursor-pointer ${
-                                activeRev
-                                  ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border)]'
-                                  : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
-                              }`}
-                            >
-                              <Folder className="w-3 h-3 shrink-0" aria-hidden="true" />
-                              <span className="truncate">{p.slug}/revisions</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {hasSubfolders && isExpanded && col.name === 'user_talks' && (
-                      <div className="pl-6 space-y-0.5">
-                        {treeTalkUsers.slice(0, 24).map((u) => {
-                          const talkPath = `/user_talks/${u.uid}/messages`;
-                          const activeTalk = currentPath === talkPath;
-                          return (
-                            <button
-                              key={u.uid}
-                              type="button"
-                              onClick={() => navigateToPath(talkPath)}
-                              className={`w-full flex items-center gap-1.5 px-1.5 py-0.5 text-left text-[11px] cursor-pointer ${
-                                activeTalk
-                                  ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border)]'
-                                  : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
-                              }`}
-                            >
-                              <Folder className="w-3 h-3 shrink-0" aria-hidden="true" />
-                              <span className="truncate">{u.name}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {hasSubfolders && isExpanded && col.name === 'users' && (
-                      <div className="pl-6 space-y-0.5">
                         <button
                           type="button"
-                          onClick={() => navigateToPath(`/users/${user.uid}/edits`)}
-                          className={`w-full flex items-center gap-1.5 px-1.5 py-0.5 text-left text-[11px] cursor-pointer ${
-                            currentPath === `/users/${user.uid}/edits`
-                              ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border)]'
-                              : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
+                          onClick={() => navigateToPath(colPath)}
+                          className={`flex-1 min-w-0 flex items-center gap-1.5 px-1.5 py-1 text-left text-xs transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border-strong)]'
+                              : isAncestorActive
+                                ? 'font-medium text-[var(--wiki-accent)]'
+                                : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
                           }`}
                         >
-                          <Folder className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span className="truncate">suas-edicoes/edits</span>
+                          {isActive || isAncestorActive ? (
+                            <FolderOpen className="w-3.5 h-3.5 text-[var(--wiki-accent)] shrink-0" aria-hidden="true" />
+                          ) : (
+                            <Folder className="w-3.5 h-3.5 text-[var(--wiki-text-muted)] shrink-0" aria-hidden="true" />
+                          )}
+                          <span className="truncate font-mono">{col.label}</span>
                         </button>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+
+                      {hasSubfolders && isExpanded && col.name === 'pages' && (
+                        <div className="pl-6 space-y-0.5">
+                          {pages.slice(0, 24).map((p) => {
+                            const revPath = `/pages/${p.slug}/revisions`;
+                            const activeRev = currentPath === revPath;
+                            return (
+                              <button
+                                key={p.slug}
+                                type="button"
+                                onClick={() => navigateToPath(revPath)}
+                                className={`w-full flex items-center gap-1.5 px-1.5 py-0.5 text-left text-[11px] cursor-pointer ${
+                                  activeRev
+                                    ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border)]'
+                                    : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
+                                }`}
+                              >
+                                <Folder className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{p.slug}/revisions</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {hasSubfolders && isExpanded && col.name === 'user_talks' && (
+                        <div className="pl-6 space-y-0.5">
+                          {treeTalkUsers.slice(0, 24).map((u) => {
+                            const talkPath = `/user_talks/${u.uid}/messages`;
+                            const activeTalk = currentPath === talkPath;
+                            return (
+                              <button
+                                key={u.uid}
+                                type="button"
+                                onClick={() => navigateToPath(talkPath)}
+                                className={`w-full flex items-center gap-1.5 px-1.5 py-0.5 text-left text-[11px] cursor-pointer ${
+                                  activeTalk
+                                    ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border)]'
+                                    : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
+                                }`}
+                              >
+                                <Folder className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <span className="truncate">{u.name}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {hasSubfolders && isExpanded && col.name === 'users' && (
+                        <div className="pl-6 space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() => navigateToPath(`/users/${user.uid}/edits`)}
+                            className={`w-full flex items-center gap-1.5 px-1.5 py-0.5 text-left text-[11px] cursor-pointer ${
+                              currentPath === `/users/${user.uid}/edits`
+                                ? 'bg-[var(--wiki-surface)] font-semibold text-[var(--wiki-text)] border border-[var(--wiki-border)]'
+                                : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] hover:bg-[var(--wiki-surface)]'
+                            }`}
+                          >
+                            <Folder className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">suas-edicoes/edits</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </WikiUnifiedTreeWrapper>
           </aside>
 
           {/* Center Pane: Folder Contents */}
@@ -1477,7 +1514,7 @@ export function WikiAdminDatabaseBrowser({
                     ? ` (${formatBytesCompact(activeItem.sizeBytes)})`
                     : ''
                 }`
-              : currentPath}
+              : fullDisplayPath}
           </span>
         </footer>
       </div>

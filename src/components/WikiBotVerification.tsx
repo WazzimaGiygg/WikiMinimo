@@ -22,6 +22,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  useUnifiedBrowser,
+  WikiUnifiedBreadcrumbPrefix,
+  WikiUnifiedTreeWrapper,
+} from '../context/WikiUnifiedBrowserContext';
+import { stripSectionPrefix } from '../lib/wikiRootNavigation';
+import {
   ALL_BOT_RULE_IDS,
   ARTICLE_QUEUE_PRESETS,
   BOT_CATEGORY_LABELS,
@@ -104,6 +110,9 @@ export function WikiBotVerification({
     Record<string, BotPageExecutionResult>
   >({});
 
+  const unified = useUnifiedBrowser();
+  const sectionPrefix = '/administracao/verificacao-bots';
+
   // OS File Explorer navigation state
   const [historyStack, setHistoryStack] = useState<string[]>([
     BOTS_FOLDER_PATH,
@@ -119,13 +128,30 @@ export function WikiBotVerification({
   const [sortAsc, setSortAsc] = useState(true);
   const [fsFilterQuery, setFsFilterQuery] = useState('');
   const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState(BOTS_FOLDER_PATH);
+  const [addressDraft, setAddressDraft] = useState(
+    `${sectionPrefix}${BOTS_FOLDER_PATH}`
+  );
   const [expandedSystem, setExpandedSystem] = useState(true);
   const [expandedExtensionsParent, setExpandedExtensionsParent] =
     useState(true);
+  const fullDisplayPath = `${sectionPrefix}${
+    currentPath === '/' ? '' : currentPath
+  }`;
 
   useEffect(() => {
-    setAddressDraft(currentPath);
+    const pending = unified.consumePendingSubPath('admin', 'bot-check');
+    if (pending !== null) {
+      const norm = normalizeBotExplorerPath(pending);
+      setHistoryStack([norm]);
+      setHistoryIndex(0);
+      setSelectedFsItemId(
+        norm === BOTS_FOLDER_PATH ? 'runner-recentes' : null
+      );
+    }
+  }, [unified]);
+
+  useEffect(() => {
+    setAddressDraft(fullDisplayPath);
     if (currentPath === BOTS_FOLDER_PATH) {
       setSelectedFsItemId((prev) =>
         prev && (prev.startsWith('runner-') || prev.startsWith('bot-'))
@@ -135,7 +161,7 @@ export function WikiBotVerification({
     } else {
       setSelectedFsItemId(null);
     }
-  }, [currentPath]);
+  }, [currentPath, fullDisplayPath]);
 
   const inspectedRows = useMemo(() => {
     const now = Date.now();
@@ -334,14 +360,20 @@ export function WikiBotVerification({
   };
 
   const handleGoUp = () => {
-    if (currentPath === '/') return;
+    if (currentPath === '/') {
+      if (unified.isAvailable) {
+        unified.openAdminSection('overview', '/');
+      }
+      return;
+    }
     navigateToFsPath(getBotExplorerParentPath(currentPath));
   };
 
   const handleAddressSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setEditingAddress(false);
-    navigateToFsPath(addressDraft);
+    if (unified.navigateUnifiedPath(addressDraft)) return;
+    navigateToFsPath(stripSectionPrefix(addressDraft, sectionPrefix));
   };
 
   const handleToggleSort = (field: SortField) => {
@@ -836,7 +868,7 @@ export function WikiBotVerification({
               <button
                 type="button"
                 onClick={handleGoUp}
-                disabled={currentPath === '/'}
+                disabled={!unified.isAvailable && currentPath === '/'}
                 title="Subir um nível"
                 aria-label="Subir um nível"
                 className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
@@ -861,14 +893,11 @@ export function WikiBotVerification({
               ) : (
                 <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
                   <div className="flex items-center gap-1 flex-wrap overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => navigateToFsPath('/')}
-                      className="flex items-center gap-1 text-[var(--wiki-accent)] hover:underline cursor-pointer shrink-0"
-                    >
-                      <Folder className="w-3.5 h-3.5" />
-                      <span>Raiz</span>
-                    </button>
+                    <WikiUnifiedBreadcrumbPrefix
+                      sectionSlug="administracao"
+                      adminSubSlug="verificacao-bots"
+                      onResetLocalRoot={() => navigateToFsPath('/')}
+                    />
                     {pathSegments.map((seg) => (
                       <span
                         key={seg.path}
@@ -888,7 +917,7 @@ export function WikiBotVerification({
                   <button
                     type="button"
                     onClick={() => {
-                      setAddressDraft(currentPath);
+                      setAddressDraft(fullDisplayPath);
                       setEditingAddress(true);
                     }}
                     title="Editar caminho manualmente"
@@ -960,100 +989,86 @@ export function WikiBotVerification({
           <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_360px] min-h-[430px]">
             {/* Left Tree Sidebar */}
             <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[540px]">
-              <button
-                type="button"
-                onClick={() => navigateToFsPath('/')}
-                className={`w-full flex items-center gap-1.5 px-2 py-1 text-left cursor-pointer ${
-                  currentPath === '/'
-                    ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
-                    : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
-                }`}
+              <WikiUnifiedTreeWrapper
+                activeSection="admin"
+                activeAdminTab="bot-check"
               >
-                <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Sistema de Arquivos</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToFsPath('/')}
+                  className={`w-full flex items-center gap-1.5 px-2 py-1 text-left cursor-pointer ${
+                    currentPath === '/'
+                      ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                      : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                  }`}
+                >
+                  <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Sistema de Arquivos</span>
+                </button>
 
-              <div className="pl-2 space-y-0.5">
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => setExpandedSystem((p) => !p)}
-                    aria-label="Expandir pasta sistema"
-                    className="p-0.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] cursor-pointer"
-                  >
-                    {expandedSystem ? (
-                      <ChevronDown className="w-3 h-3" />
-                    ) : (
-                      <ChevronRight className="w-3 h-3" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateToFsPath(SYSTEM_MAIN_PATH)}
-                    className={`flex-1 flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
-                      currentPath === SYSTEM_MAIN_PATH
-                        ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
-                        : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
-                    }`}
-                  >
-                    <Folder className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">sistema</span>
-                  </button>
-                </div>
-
-                {expandedSystem && (
-                  <div className="pl-4 space-y-0.5">
+                <div className="pl-2 space-y-0.5">
+                  <div className="flex items-center">
                     <button
                       type="button"
-                      onClick={() => navigateToFsPath(BOTS_FOLDER_PATH)}
-                      className={`w-full flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
-                        currentPath === BOTS_FOLDER_PATH
+                      onClick={() => setExpandedSystem((p) => !p)}
+                      aria-label="Expandir pasta sistema"
+                      className="p-0.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] cursor-pointer"
+                    >
+                      {expandedSystem ? (
+                        <ChevronDown className="w-3 h-3" />
+                      ) : (
+                        <ChevronRight className="w-3 h-3" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateToFsPath(SYSTEM_MAIN_PATH)}
+                      className={`flex-1 flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
+                        currentPath === SYSTEM_MAIN_PATH
                           ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
                           : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
                       }`}
                     >
-                      <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">bots</span>
+                      <Folder className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">sistema</span>
                     </button>
+                  </div>
 
-                    <div className="flex items-center">
+                  {expandedSystem && (
+                    <div className="pl-4 space-y-0.5">
                       <button
                         type="button"
-                        onClick={() =>
-                          setExpandedExtensionsParent((p) => !p)
-                        }
-                        aria-label="Expandir pasta extensões"
-                        className="p-0.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] cursor-pointer"
-                      >
-                        {expandedExtensionsParent ? (
-                          <ChevronDown className="w-3 h-3" />
-                        ) : (
-                          <ChevronRight className="w-3 h-3" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigateToFsPath(EXTENSIONS_PARENT_PATH)}
-                        className={`flex-1 flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
-                          currentPath === EXTENSIONS_PARENT_PATH
+                        onClick={() => navigateToFsPath(BOTS_FOLDER_PATH)}
+                        className={`w-full flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
+                          currentPath === BOTS_FOLDER_PATH
                             ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
                             : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
                         }`}
                       >
-                        <Folder className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">extensões</span>
+                        <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">bots</span>
                       </button>
-                    </div>
 
-                    {expandedExtensionsParent && (
-                      <div className="pl-5 space-y-0.5">
+                      <div className="flex items-center">
                         <button
                           type="button"
                           onClick={() =>
-                            navigateToFsPath(EXTENSIONS_FOLDER_PATH)
+                            setExpandedExtensionsParent((p) => !p)
                           }
-                          className={`w-full flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
-                            currentPath === EXTENSIONS_FOLDER_PATH
+                          aria-label="Expandir pasta extensões"
+                          className="p-0.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          {expandedExtensionsParent ? (
+                            <ChevronDown className="w-3 h-3" />
+                          ) : (
+                            <ChevronRight className="w-3 h-3" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigateToFsPath(EXTENSIONS_PARENT_PATH)}
+                          className={`flex-1 flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
+                            currentPath === EXTENSIONS_PARENT_PATH
                               ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
                               : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
                           }`}
@@ -1062,18 +1077,37 @@ export function WikiBotVerification({
                           <span className="truncate">extensões</span>
                         </button>
                       </div>
-                    )}
-                  </div>
-                )}
-              </div>
 
-              <div className="pt-3 mt-3 border-t border-[var(--wiki-border)] space-y-1 text-[11px] text-[var(--wiki-text-muted)] px-1">
-                <p className="font-semibold text-[var(--wiki-text)]">
-                  Classificação
-                </p>
-                <p>Bots: Aplicativo executável (.exe)</p>
-                <p>Extensões: Arquivo de aplicação editável (.app)</p>
-              </div>
+                      {expandedExtensionsParent && (
+                        <div className="pl-5 space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigateToFsPath(EXTENSIONS_FOLDER_PATH)
+                            }
+                            className={`w-full flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
+                              currentPath === EXTENSIONS_FOLDER_PATH
+                                ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                                : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                            }`}
+                          >
+                            <Folder className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">extensões</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-3 mt-3 border-t border-[var(--wiki-border)] space-y-1 text-[11px] text-[var(--wiki-text-muted)] px-1">
+                  <p className="font-semibold text-[var(--wiki-text)]">
+                    Classificação
+                  </p>
+                  <p>Bots: Aplicativo executável (.exe)</p>
+                  <p>Extensões: Arquivo de aplicação editável (.app)</p>
+                </div>
+              </WikiUnifiedTreeWrapper>
             </aside>
 
             {/* Center File List / Icons Grid */}
@@ -1547,7 +1581,7 @@ export function WikiBotVerification({
             <span>
               {selectedFsItem
                 ? `Selecionado: ${selectedFsItem.name} (${selectedFsItem.classification.typeLabel})`
-                : `Caminho atual: ${currentPath}`}
+                : `Caminho atual: ${fullDisplayPath}`}
             </span>
           </div>
         </div>
