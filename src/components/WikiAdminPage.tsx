@@ -531,7 +531,9 @@ export function WikiAdminPage({
   return (
     <div
       className={
-        activeTab === 'db-browser' || activeTab === 'extensions'
+        activeTab === 'db-browser' ||
+        activeTab === 'extensions' ||
+        activeTab === 'bot-check'
           ? 'max-w-[1380px] space-y-8'
           : 'max-w-4xl space-y-10'
       }
@@ -744,10 +746,15 @@ export function WikiAdminPage({
         <WikiBotVerification
           user={user}
           pages={pages}
+          extensionsConfig={extensionsConfig}
           isBlocked={isBlocked}
           botVerificationEnabled={botVerificationEnabled}
           templatesEnabled={templatesEnabled}
           onNavigateSlug={onNavigateSlug}
+          onOpenExtensionsTab={() => {
+            setActiveTab('extensions');
+            setAdminError(null);
+          }}
           onNotify={(statusMsg) => setAdminStatus(statusMsg)}
           onError={(errMsg) => setAdminError(errMsg || null)}
         />

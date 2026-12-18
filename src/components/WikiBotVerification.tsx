@@ -1,13 +1,26 @@
 import type { User } from 'firebase/auth';
 import {
+  AppWindow,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
   Bot,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderOpen,
+  LayoutGrid,
+  List,
+  Pencil,
   Play,
   RotateCw,
+  Search,
   ShieldCheck,
   Sparkles,
+  Terminal,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ALL_BOT_RULE_IDS,
   ARTICLE_QUEUE_PRESETS,
@@ -23,31 +36,51 @@ import {
   type WikiBotRuleId,
 } from '../lib/wikiBots';
 import {
+  BOTS_FOLDER_PATH,
+  getBotExplorerParentPath,
+  listBotExplorerFolder,
+  normalizeBotExplorerPath,
+  type BotFsItem,
+} from '../lib/wikiBotsBrowser';
+import { formatBytesCompact } from '../lib/wikiDatabaseBrowser';
+import {
+  EXTENSIONS_FOLDER_PATH,
+  EXTENSIONS_PARENT_PATH,
+  SYSTEM_MAIN_PATH,
+} from '../lib/wikiExtensionsBrowser';
+import {
   runBatchBotVerification,
   runBotVerificationForPage,
   type BotBatchExecutionResult,
   type BotPageExecutionResult,
 } from '../lib/wikiService';
-import type { WikiPage } from '../types/wiki';
+import type { WikiExtensionsConfig, WikiPage } from '../types/wiki';
 
 interface WikiBotVerificationProps {
   user: User;
   pages: WikiPage[];
+  extensionsConfig?: WikiExtensionsConfig;
   isBlocked?: boolean;
   botVerificationEnabled?: boolean;
   templatesEnabled?: boolean;
   onNavigateSlug: (slug: string) => void;
+  onOpenExtensionsTab?: () => void;
   onNotify: (message: string) => void;
   onError: (message: string) => void;
 }
 
+type ViewLayout = 'details' | 'icons';
+type SortField = 'name' | 'type' | 'status' | 'size';
+
 export function WikiBotVerification({
   user,
   pages,
+  extensionsConfig,
   isBlocked = false,
   botVerificationEnabled = true,
   templatesEnabled = true,
   onNavigateSlug,
+  onOpenExtensionsTab,
   onNotify,
   onError,
 }: WikiBotVerificationProps) {
@@ -59,6 +92,9 @@ export function WikiBotVerification({
   const [runningBatch, setRunningBatch] = useState(false);
   const [runningNewOnly, setRunningNewOnly] = useState(false);
   const [runningSlug, setRunningSlug] = useState<string | null>(null);
+  const [runningExecutableId, setRunningExecutableId] = useState<string | null>(
+    null
+  );
   const [batchReport, setBatchReport] =
     useState<BotBatchExecutionResult | null>(null);
   const [batchScopeLabel, setBatchScopeLabel] = useState<string>(
@@ -67,6 +103,39 @@ export function WikiBotVerification({
   const [rowReports, setRowReports] = useState<
     Record<string, BotPageExecutionResult>
   >({});
+
+  // OS File Explorer navigation state
+  const [historyStack, setHistoryStack] = useState<string[]>([
+    BOTS_FOLDER_PATH,
+  ]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+  const currentPath = historyStack[historyIndex] ?? BOTS_FOLDER_PATH;
+
+  const [selectedFsItemId, setSelectedFsItemId] = useState<string | null>(
+    'runner-recentes'
+  );
+  const [viewLayout, setViewLayout] = useState<ViewLayout>('details');
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortAsc, setSortAsc] = useState(true);
+  const [fsFilterQuery, setFsFilterQuery] = useState('');
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [addressDraft, setAddressDraft] = useState(BOTS_FOLDER_PATH);
+  const [expandedSystem, setExpandedSystem] = useState(true);
+  const [expandedExtensionsParent, setExpandedExtensionsParent] =
+    useState(true);
+
+  useEffect(() => {
+    setAddressDraft(currentPath);
+    if (currentPath === BOTS_FOLDER_PATH) {
+      setSelectedFsItemId((prev) =>
+        prev && (prev.startsWith('runner-') || prev.startsWith('bot-'))
+          ? prev
+          : 'runner-recentes'
+      );
+    } else {
+      setSelectedFsItemId(null);
+    }
+  }, [currentPath]);
 
   const inspectedRows = useMemo(() => {
     const now = Date.now();
@@ -167,6 +236,123 @@ export function WikiBotVerification({
     });
   }, [inspectedRows, queuePreset, searchTerm]);
 
+  const fsListing = useMemo(
+    () => listBotExplorerFolder(currentPath, selectedBotIds, extensionsConfig),
+    [currentPath, selectedBotIds, extensionsConfig]
+  );
+
+  const displayedFsItems = useMemo(() => {
+    const q = fsFilterQuery.trim().toLowerCase();
+    const filtered = fsListing.items.filter((item) => {
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.subtitle.toLowerCase().includes(q) ||
+        item.classification.typeLabel.toLowerCase().includes(q) ||
+        (item.botDef?.descriptionPt ?? '').toLowerCase().includes(q)
+      );
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (a.kind !== b.kind) {
+        if (a.kind === 'folder') return -1;
+        if (b.kind === 'folder') return 1;
+      }
+      // Keep VerificarRecentesBot.exe and VerificarTodosBot.exe pinned first when sorting by name asc
+      if (
+        sortField === 'name' &&
+        sortAsc &&
+        a.runnerMode &&
+        b.runnerMode &&
+        (a.runnerMode !== 'rule' || b.runnerMode !== 'rule')
+      ) {
+        const rank = (m?: string) =>
+          m === 'recent' ? 0 : m === 'all' ? 1 : 2;
+        const rDiff = rank(a.runnerMode) - rank(b.runnerMode);
+        if (rDiff !== 0) return rDiff;
+      }
+
+      let cmp = 0;
+      switch (sortField) {
+        case 'name':
+          cmp = a.name.localeCompare(b.name, 'pt-BR');
+          break;
+        case 'type':
+          cmp = a.classification.typeLabel.localeCompare(
+            b.classification.typeLabel,
+            'pt-BR'
+          );
+          break;
+        case 'status': {
+          const sa = a.kind === 'folder' ? '' : a.enabled ? 'ativo' : 'inativo';
+          const sb = b.kind === 'folder' ? '' : b.enabled ? 'ativo' : 'inativo';
+          cmp = sa.localeCompare(sb, 'pt-BR');
+          break;
+        }
+        case 'size':
+          cmp = a.sizeBytes - b.sizeBytes;
+          break;
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+  }, [fsListing.items, fsFilterQuery, sortField, sortAsc]);
+
+  const selectedFsItem = useMemo<BotFsItem | null>(() => {
+    if (!selectedFsItemId) return null;
+    return (
+      fsListing.items.find((i) => i.id === selectedFsItemId) ??
+      displayedFsItems.find((i) => i.id === selectedFsItemId) ??
+      null
+    );
+  }, [fsListing.items, displayedFsItems, selectedFsItemId]);
+
+  const fsFolderCount = displayedFsItems.filter(
+    (i) => i.kind === 'folder'
+  ).length;
+  const fsExecCount = displayedFsItems.filter(
+    (i) => i.kind === 'executable-app'
+  ).length;
+  const fsExtCount = displayedFsItems.filter(
+    (i) => i.kind === 'editable-app'
+  ).length;
+
+  const navigateToFsPath = (rawTarget: string) => {
+    const next = normalizeBotExplorerPath(rawTarget);
+    if (next === currentPath) return;
+    setHistoryStack((prev) => [...prev.slice(0, historyIndex + 1), next]);
+    setHistoryIndex((idx) => idx + 1);
+  };
+
+  const handleGoBack = () => {
+    if (historyIndex <= 0) return;
+    setHistoryIndex((idx) => idx - 1);
+  };
+
+  const handleGoForward = () => {
+    if (historyIndex >= historyStack.length - 1) return;
+    setHistoryIndex((idx) => idx + 1);
+  };
+
+  const handleGoUp = () => {
+    if (currentPath === '/') return;
+    navigateToFsPath(getBotExplorerParentPath(currentPath));
+  };
+
+  const handleAddressSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setEditingAddress(false);
+    navigateToFsPath(addressDraft);
+  };
+
+  const handleToggleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortField(field);
+      setSortAsc(true);
+    }
+  };
+
   const toggleBot = (ruleId: WikiBotRuleId) => {
     setSelectedBotIds((prev) =>
       prev.includes(ruleId)
@@ -182,7 +368,9 @@ export function WikiBotVerification({
   const handleRunBatch = async (
     targetPages: WikiPage[],
     scopeLabel: string,
-    newOnlyFlag: boolean
+    newOnlyFlag: boolean,
+    overrideRuleIds?: WikiBotRuleId[],
+    execId?: string
   ) => {
     if (!botVerificationEnabled) {
       onError(
@@ -194,7 +382,8 @@ export function WikiBotVerification({
       onError('Sua conta está bloqueada temporariamente para ações editoriais.');
       return;
     }
-    if (selectedBotIds.length === 0) {
+    const rulesToRun = overrideRuleIds ?? selectedBotIds;
+    if (rulesToRun.length === 0) {
       onError('Selecione ao menos um bot de verificação antes de executar.');
       return;
     }
@@ -210,11 +399,12 @@ export function WikiBotVerification({
     onError('');
     setRunningBatch(true);
     setRunningNewOnly(newOnlyFlag);
+    setRunningExecutableId(execId ?? null);
     try {
       const report = await runBatchBotVerification({
         actor: user,
         pages: targetPages,
-        selectedBotIds,
+        selectedBotIds: rulesToRun,
       });
       setBatchReport(report);
       setBatchScopeLabel(scopeLabel);
@@ -237,6 +427,49 @@ export function WikiBotVerification({
     } finally {
       setRunningBatch(false);
       setRunningNewOnly(false);
+      setRunningExecutableId(null);
+    }
+  };
+
+  const handleExecuteBotItem = (
+    item: BotFsItem,
+    scopeOverride?: 'recent' | 'all'
+  ) => {
+    if (item.kind !== 'executable-app') return;
+    if (item.runnerMode === 'recent') {
+      void handleRunBatch(
+        newCreatedPages,
+        'VerificarRecentesBot.exe · artigos novos recentes',
+        true,
+        undefined,
+        item.id
+      );
+      return;
+    }
+    if (item.runnerMode === 'all') {
+      void handleRunBatch(
+        pages,
+        'VerificarTodosBot.exe · todos os artigos',
+        false,
+        undefined,
+        item.id
+      );
+      return;
+    }
+    if (item.botRuleId) {
+      const mode = scopeOverride ?? 'all';
+      const targets = mode === 'recent' ? newCreatedPages : pages;
+      const scopeDesc =
+        mode === 'recent'
+          ? `${item.name} · artigos novos recentes`
+          : `${item.name} · todos os artigos`;
+      void handleRunBatch(
+        targets,
+        scopeDesc,
+        mode === 'recent',
+        [item.botRuleId],
+        item.id
+      );
     }
   };
 
@@ -384,6 +617,24 @@ export function WikiBotVerification({
     );
   };
 
+  const pathSegments = useMemo(() => {
+    if (currentPath === '/') return [];
+    const parts = currentPath.split('/').filter(Boolean);
+    const out: { label: string; path: string }[] = [];
+    for (let i = 0; i < parts.length; i += 1) {
+      out.push({
+        label: parts[i],
+        path: `/${parts.slice(0, i + 1).join('/')}`,
+      });
+    }
+    return out;
+  }, [currentPath]);
+
+  const sortIndicator = (field: SortField) => {
+    if (sortField !== field) return null;
+    return sortAsc ? ' ▲' : ' ▼';
+  };
+
   return (
     <div className="space-y-8">
       <section className="space-y-4">
@@ -396,12 +647,15 @@ export function WikiBotVerification({
               />
               <span>Verificação Automática por Bots</span>
             </h2>
-            <p className="text-sm text-[var(--wiki-text-muted)] max-w-2xl leading-relaxed">
-              Cada novo artigo criado é verificado automaticamente no ato da
-              publicação com as {WIKI_BOTS.length} regras ativas. Sempre que uma
-              predefinição de manutenção for adicionada, um aviso automático (
-              <code>{'{{Aviso-bot}}'}</code>) é enviado à página de discussão do
-              criador sem duplicações.
+            <p className="text-sm text-[var(--wiki-text-muted)] max-w-3xl leading-relaxed">
+              Os verificadores de bots operam como{' '}
+              <strong className="text-[var(--wiki-text)]">
+                Aplicativos executáveis
+              </strong>{' '}
+              no sistema de arquivos (<code className="font-mono text-xs">/sistema/bots</code>), com executáveis dedicados para verificar{' '}
+              <strong className="text-[var(--wiki-text)]">artigos recentes</strong> (<code>VerificarRecentesBot.exe</code>) e{' '}
+              <strong className="text-[var(--wiki-text)]">todos os artigos</strong> (<code>VerificarTodosBot.exe</code>), além da pasta de extensões em{' '}
+              <code className="font-mono text-xs">/sistema/extensões/extensões</code>.
             </p>
           </div>
 
@@ -437,7 +691,7 @@ export function WikiBotVerification({
               )}
               <span>
                 {runningBatch && runningNewOnly
-                  ? 'Verificando novos...'
+                  ? 'Executando recentes...'
                   : `Verificar artigos novos (${counts.newCreated})`}
               </span>
             </button>
@@ -524,11 +778,11 @@ export function WikiBotVerification({
         </div>
       </section>
 
+      {/* OS File Explorer for Bots (Aplicativos executáveis) & Sistema/Extensões */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--wiki-text-muted)]">
-            Pré-definições de busca e bots ativos ({selectedBotIds.length}/
-            {WIKI_BOTS.length})
+            Navegador de arquivos do sistema — Aplicativos executáveis dos bots ({selectedBotIds.length}/{WIKI_BOTS.length} regras ativas)
           </h3>
           <span className="text-xs text-[var(--wiki-text-muted)]">
             {activeProfileDesc}
@@ -555,46 +809,747 @@ export function WikiBotVerification({
           })}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {WIKI_BOTS.map((bot) => {
-            const active = selectedBotIds.includes(bot.id);
-            return (
-              <label
-                key={bot.id}
-                className={`flex items-start gap-3 border p-3.5 cursor-pointer transition-colors ${
-                  active
-                    ? 'border-[var(--wiki-accent)] bg-[var(--wiki-surface)]'
-                    : 'border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] opacity-75'
+        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-hidden">
+          {/* OS Navigation Toolbar */}
+          <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleGoBack}
+                disabled={historyIndex <= 0}
+                title="Voltar"
+                aria-label="Voltar para pasta anterior"
+                className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleGoForward}
+                disabled={historyIndex >= historyStack.length - 1}
+                title="Avançar"
+                aria-label="Avançar"
+                className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleGoUp}
+                disabled={currentPath === '/'}
+                title="Subir um nível"
+                aria-label="Subir um nível"
+                className="p-1.5 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-40 cursor-pointer disabled:cursor-default"
+              >
+                <ArrowUp className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="flex-1 min-w-[220px]">
+              {editingAddress ? (
+                <form onSubmit={handleAddressSubmit}>
+                  <input
+                    type="text"
+                    value={addressDraft}
+                    onChange={(e) => setAddressDraft(e.target.value)}
+                    onBlur={() => setEditingAddress(false)}
+                    autoFocus
+                    aria-label="Caminho no sistema"
+                    className="w-full border border-[var(--wiki-accent)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs font-mono text-[var(--wiki-text)] focus:outline-none"
+                  />
+                </form>
+              ) : (
+                <div className="flex items-center justify-between border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] px-2.5 py-1 text-xs">
+                  <div className="flex items-center gap-1 flex-wrap overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => navigateToFsPath('/')}
+                      className="flex items-center gap-1 text-[var(--wiki-accent)] hover:underline cursor-pointer shrink-0"
+                    >
+                      <Folder className="w-3.5 h-3.5" />
+                      <span>Raiz</span>
+                    </button>
+                    {pathSegments.map((seg) => (
+                      <span
+                        key={seg.path}
+                        className="flex items-center gap-1 min-w-0"
+                      >
+                        <ChevronRight className="w-3 h-3 text-[var(--wiki-text-muted)] shrink-0" />
+                        <button
+                          type="button"
+                          onClick={() => navigateToFsPath(seg.path)}
+                          className="text-[var(--wiki-text)] hover:text-[var(--wiki-accent)] hover:underline font-mono truncate cursor-pointer"
+                        >
+                          {seg.label}
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddressDraft(currentPath);
+                      setEditingAddress(true);
+                    }}
+                    title="Editar caminho manualmente"
+                    aria-label="Editar caminho"
+                    className="text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] p-0.5 cursor-pointer shrink-0 ml-2"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[var(--wiki-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={fsFilterQuery}
+                  onChange={(e) => setFsFilterQuery(e.target.value)}
+                  placeholder="Filtrar pasta..."
+                  aria-label="Filtrar aplicativos e pastas"
+                  className="w-40 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] pl-8 pr-2.5 py-1 text-xs text-[var(--wiki-text)] focus:outline-none focus:border-[var(--wiki-accent)]"
+                />
+              </div>
+
+              <div className="flex border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)]">
+                <button
+                  type="button"
+                  onClick={() => setViewLayout('details')}
+                  title="Lista com detalhes"
+                  aria-label="Visualização em detalhes"
+                  className={`p-1.5 cursor-pointer ${
+                    viewLayout === 'details'
+                      ? 'bg-[var(--wiki-accent-btn)] text-white'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewLayout('icons')}
+                  title="Ícones grandes"
+                  aria-label="Visualização em ícones"
+                  className={`p-1.5 border-l border-[var(--wiki-border-strong)] cursor-pointer ${
+                    viewLayout === 'icons'
+                      ? 'bg-[var(--wiki-accent-btn)] text-white'
+                      : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)]'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-1.5 text-xs text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2">
+            <span>{fsListing.description}</span>
+            <span className="text-[11px]">
+              Dica: clique duplo em um{' '}
+              <strong className="text-[var(--wiki-text)]">
+                Aplicativo executável
+              </strong>{' '}
+              para executá-lo.
+            </span>
+          </div>
+
+          {/* 3-Pane Explorer Body */}
+          <div className="grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_360px] min-h-[430px]">
+            {/* Left Tree Sidebar */}
+            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto max-h-[540px]">
+              <button
+                type="button"
+                onClick={() => navigateToFsPath('/')}
+                className={`w-full flex items-center gap-1.5 px-2 py-1 text-left cursor-pointer ${
+                  currentPath === '/'
+                    ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                    : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
                 }`}
               >
-                <input
-                  type="checkbox"
-                  checked={active}
-                  onChange={() => toggleBot(bot.id)}
-                  className="mt-1 accent-[var(--wiki-accent)] shrink-0"
-                />
-                <div className="space-y-1 text-sm min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="font-semibold text-[var(--wiki-text)]">
-                      {bot.botName}
-                    </span>
-                    <span className="text-xs text-[var(--wiki-text-muted)]">
-                      · {bot.labelPt}
-                    </span>
-                    <code className="text-[11px] bg-[var(--wiki-surface-alt)] border border-[var(--wiki-border)] px-1.5 py-0.5 text-[var(--wiki-text)]">
-                      {bot.templateLabel}
-                    </code>
+                <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Sistema de Arquivos</span>
+              </button>
+
+              <div className="pl-2 space-y-0.5">
+                <div className="flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedSystem((p) => !p)}
+                    aria-label="Expandir pasta sistema"
+                    className="p-0.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] cursor-pointer"
+                  >
+                    {expandedSystem ? (
+                      <ChevronDown className="w-3 h-3" />
+                    ) : (
+                      <ChevronRight className="w-3 h-3" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigateToFsPath(SYSTEM_MAIN_PATH)}
+                    className={`flex-1 flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
+                      currentPath === SYSTEM_MAIN_PATH
+                        ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                        : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                    }`}
+                  >
+                    <Folder className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">sistema</span>
+                  </button>
+                </div>
+
+                {expandedSystem && (
+                  <div className="pl-4 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => navigateToFsPath(BOTS_FOLDER_PATH)}
+                      className={`w-full flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
+                        currentPath === BOTS_FOLDER_PATH
+                          ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                          : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                      }`}
+                    >
+                      <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">bots</span>
+                    </button>
+
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedExtensionsParent((p) => !p)
+                        }
+                        aria-label="Expandir pasta extensões"
+                        className="p-0.5 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text)] cursor-pointer"
+                      >
+                        {expandedExtensionsParent ? (
+                          <ChevronDown className="w-3 h-3" />
+                        ) : (
+                          <ChevronRight className="w-3 h-3" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateToFsPath(EXTENSIONS_PARENT_PATH)}
+                        className={`flex-1 flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
+                          currentPath === EXTENSIONS_PARENT_PATH
+                            ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                            : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                        }`}
+                      >
+                        <Folder className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">extensões</span>
+                      </button>
+                    </div>
+
+                    {expandedExtensionsParent && (
+                      <div className="pl-5 space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateToFsPath(EXTENSIONS_FOLDER_PATH)
+                          }
+                          className={`w-full flex items-center gap-1.5 px-1.5 py-1 text-left font-mono truncate cursor-pointer ${
+                            currentPath === EXTENSIONS_FOLDER_PATH
+                              ? 'bg-[var(--wiki-accent-btn)] text-white font-medium'
+                              : 'text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)]'
+                          }`}
+                        >
+                          <Folder className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">extensões</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <div className="text-[11px] text-[var(--wiki-text-subtle)]">
-                    {BOT_CATEGORY_LABELS[bot.category]}
-                  </div>
-                  <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
-                    {bot.descriptionPt}
+                )}
+              </div>
+
+              <div className="pt-3 mt-3 border-t border-[var(--wiki-border)] space-y-1 text-[11px] text-[var(--wiki-text-muted)] px-1">
+                <p className="font-semibold text-[var(--wiki-text)]">
+                  Classificação
+                </p>
+                <p>Bots: Aplicativo executável (.exe)</p>
+                <p>Extensões: Arquivo de aplicação editável (.app)</p>
+              </div>
+            </aside>
+
+            {/* Center File List / Icons Grid */}
+            <div className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] overflow-auto max-h-[540px]">
+              {displayedFsItems.length === 0 ? (
+                <div className="p-8 text-center text-xs text-[var(--wiki-text-muted)]">
+                  Nenhum item corresponde ao filtro atual.
+                </div>
+              ) : viewLayout === 'details' ? (
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] text-[11px] font-semibold text-[var(--wiki-text-muted)] z-10">
+                    <tr>
+                      <th className="py-2 px-3">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSort('name')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Nome{sortIndicator('name')}
+                        </button>
+                      </th>
+                      <th className="py-2 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSort('type')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Tipo{sortIndicator('type')}
+                        </button>
+                      </th>
+                      <th className="py-2 px-3 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSort('status')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Estado{sortIndicator('status')}
+                        </button>
+                      </th>
+                      <th className="py-2 px-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleSort('size')}
+                          className="hover:text-[var(--wiki-text)] cursor-pointer"
+                        >
+                          Tamanho{sortIndicator('size')}
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--wiki-border)]">
+                    {displayedFsItems.map((item) => {
+                      const isSelected = selectedFsItem?.id === item.id;
+                      const isRunningThis = runningExecutableId === item.id;
+                      return (
+                        <tr
+                          key={item.id}
+                          onClick={() => setSelectedFsItemId(item.id)}
+                          onDoubleClick={() => {
+                            if (item.kind === 'folder') {
+                              navigateToFsPath(item.path);
+                            } else if (item.kind === 'executable-app') {
+                              handleExecuteBotItem(item);
+                            }
+                          }}
+                          className={`cursor-pointer select-none ${
+                            isSelected
+                              ? 'bg-[var(--wiki-surface-alt)] outline outline-1 -outline-offset-1 outline-[var(--wiki-accent)]'
+                              : 'hover:bg-[var(--wiki-surface-alt)]'
+                          }`}
+                        >
+                          <td className="py-2 px-3">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {item.kind === 'folder' ? (
+                                <Folder className="w-4 h-4 text-[var(--wiki-accent)] shrink-0" />
+                              ) : item.kind === 'executable-app' ? (
+                                <Terminal className="w-4 h-4 text-[var(--wiki-accent)] shrink-0" />
+                              ) : (
+                                <AppWindow className="w-4 h-4 text-[var(--wiki-text)] shrink-0" />
+                              )}
+                              <div className="min-w-0">
+                                <div className="font-mono text-[var(--wiki-text)] font-medium truncate">
+                                  {item.name}
+                                </div>
+                                <div className="text-[11px] text-[var(--wiki-text-muted)] truncate max-w-[260px]">
+                                  {item.subtitle}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-2 px-3 whitespace-nowrap text-[var(--wiki-text-muted)]">
+                            {item.classification.typeLabel}
+                          </td>
+                          <td className="py-2 px-3 whitespace-nowrap">
+                            {item.kind === 'folder' ? (
+                              <span className="text-[var(--wiki-text-muted)]">
+                                Diretório
+                              </span>
+                            ) : item.kind === 'editable-app' ? (
+                              <span
+                                className={
+                                  item.enabled
+                                    ? 'text-[var(--wiki-success-text)]'
+                                    : 'text-[var(--wiki-red-link)]'
+                                }
+                              >
+                                {item.enabled ? 'Ativa' : 'Desativada'}
+                              </span>
+                            ) : item.runnerMode === 'rule' && item.botRuleId ? (
+                              <label
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(item.enabled)}
+                                  onChange={() => toggleBot(item.botRuleId!)}
+                                  className="accent-[var(--wiki-accent)]"
+                                />
+                                <span
+                                  className={
+                                    item.enabled
+                                      ? 'text-[var(--wiki-success-text)] font-medium'
+                                      : 'text-[var(--wiki-text-muted)]'
+                                  }
+                                >
+                                  {item.enabled ? 'Ativo' : 'Inativo'}
+                                </span>
+                              </label>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={
+                                  runningBatch ||
+                                  isBlocked ||
+                                  !botVerificationEnabled
+                                }
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedFsItemId(item.id);
+                                  handleExecuteBotItem(item);
+                                }}
+                                className="text-xs font-medium text-[var(--wiki-accent)] hover:underline disabled:opacity-50 cursor-pointer"
+                              >
+                                {isRunningThis ? 'Executando...' : 'Executar'}
+                              </button>
+                            )}
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono tabular-nums whitespace-nowrap text-[var(--wiki-text-muted)]">
+                            {item.kind === 'folder'
+                              ? '—'
+                              : formatBytesCompact(item.sizeBytes)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="p-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {displayedFsItems.map((item) => {
+                    const isSelected = selectedFsItem?.id === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedFsItemId(item.id)}
+                        onDoubleClick={() => {
+                          if (item.kind === 'folder') {
+                            navigateToFsPath(item.path);
+                          } else if (item.kind === 'executable-app') {
+                            handleExecuteBotItem(item);
+                          }
+                        }}
+                        className={`p-3 border text-left flex flex-col gap-1.5 cursor-pointer transition-colors ${
+                          isSelected
+                            ? 'border-[var(--wiki-accent)] bg-[var(--wiki-surface-alt)]'
+                            : 'border-[var(--wiki-border)] bg-[var(--wiki-surface)] hover:bg-[var(--wiki-surface-alt)]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          {item.kind === 'folder' ? (
+                            <Folder className="w-6 h-6 text-[var(--wiki-accent)]" />
+                          ) : item.kind === 'executable-app' ? (
+                            <Terminal className="w-6 h-6 text-[var(--wiki-accent)]" />
+                          ) : (
+                            <AppWindow className="w-6 h-6 text-[var(--wiki-text)]" />
+                          )}
+                          <span className="text-[10px] font-mono text-[var(--wiki-text-muted)]">
+                            {item.kind === 'folder'
+                              ? 'DIR'
+                              : item.kind === 'executable-app'
+                                ? 'EXE'
+                                : 'APP'}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs font-medium text-[var(--wiki-text)] truncate">
+                          {item.name}
+                        </span>
+                        <span className="text-[11px] text-[var(--wiki-text-muted)] truncate">
+                          {item.subtitle}
+                        </span>
+                        <span className="text-[10px] text-[var(--wiki-accent)] truncate">
+                          {item.classification.typeLabel}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right Pane: Executable / Folder Inspector */}
+            <aside className="bg-[var(--wiki-surface-alt)] p-3.5 flex flex-col justify-between gap-3 max-h-[540px] overflow-y-auto">
+              {!selectedFsItem ? (
+                <div className="space-y-3 text-xs text-[var(--wiki-text-muted)] my-auto py-8">
+                  <p className="font-medium text-[var(--wiki-text)]">
+                    Diretório atual: {fsListing.folderName}
+                  </p>
+                  <p>Caminho: {fsListing.path}</p>
+                  <p>
+                    Selecione um aplicativo executável ou abra uma pasta para
+                    inspecionar e executar verificações.
                   </p>
                 </div>
-              </label>
-            );
-          })}
+              ) : selectedFsItem.kind === 'folder' ? (
+                <div className="space-y-4 text-xs">
+                  <div className="flex items-start gap-2.5 border-b border-[var(--wiki-border)] pb-3">
+                    <Folder className="w-6 h-6 text-[var(--wiki-accent)] shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <h4 className="font-mono text-sm font-semibold text-[var(--wiki-text)] break-words">
+                        {selectedFsItem.name}
+                      </h4>
+                      <p className="text-[var(--wiki-text-muted)] mt-0.5">
+                        Tipo: {selectedFsItem.classification.typeLabel}
+                      </p>
+                    </div>
+                  </div>
+                  <dl className="space-y-1.5 text-[11px]">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[var(--wiki-text-muted)]">Caminho</dt>
+                      <dd className="font-mono text-[var(--wiki-text)] truncate">
+                        {selectedFsItem.path}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-[var(--wiki-text-muted)]">
+                        Descrição
+                      </dt>
+                      <dd className="text-right text-[var(--wiki-text)]">
+                        {selectedFsItem.subtitle}
+                      </dd>
+                    </div>
+                  </dl>
+                  <button
+                    type="button"
+                    onClick={() => navigateToFsPath(selectedFsItem.path)}
+                    className="px-3 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] cursor-pointer"
+                  >
+                    Abrir pasta
+                  </button>
+                </div>
+              ) : selectedFsItem.kind === 'editable-app' ? (
+                <div className="space-y-4 text-xs">
+                  <div className="flex items-start gap-2.5 border-b border-[var(--wiki-border)] pb-3">
+                    <AppWindow className="w-5 h-5 text-[var(--wiki-text)] shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <h4 className="font-mono text-sm font-semibold text-[var(--wiki-text)] break-words">
+                        {selectedFsItem.name}
+                      </h4>
+                      <p className="text-[11px] text-[var(--wiki-accent)]">
+                        {selectedFsItem.classification.typeLabel}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[var(--wiki-text)] leading-relaxed">
+                    {selectedFsItem.extensionMeta?.description}
+                  </p>
+                  <dl className="grid grid-cols-[80px_minmax(0,1fr)] gap-y-1 text-[11px]">
+                    <dt className="text-[var(--wiki-text-muted)]">Caminho</dt>
+                    <dd className="font-mono text-[var(--wiki-text)] truncate">
+                      {selectedFsItem.path}
+                    </dd>
+                    <dt className="text-[var(--wiki-text-muted)]">Estado</dt>
+                    <dd
+                      className={
+                        selectedFsItem.enabled
+                          ? 'text-[var(--wiki-success-text)] font-medium'
+                          : 'text-[var(--wiki-red-link)] font-medium'
+                      }
+                    >
+                      {selectedFsItem.enabled ? 'Ativa' : 'Desativada'}
+                    </dd>
+                  </dl>
+                  {onOpenExtensionsTab && (
+                    <button
+                      type="button"
+                      onClick={onOpenExtensionsTab}
+                      className="px-3 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] cursor-pointer"
+                    >
+                      Editar na aba Extensões
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3.5 text-xs">
+                  <div className="flex items-start gap-2.5 border-b border-[var(--wiki-border)] pb-2.5">
+                    <Terminal className="w-5 h-5 text-[var(--wiki-accent)] shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <h4 className="font-mono text-sm font-semibold text-[var(--wiki-text)] break-words">
+                        {selectedFsItem.name}
+                      </h4>
+                      <p className="text-[11px] text-[var(--wiki-accent)] font-medium">
+                        {selectedFsItem.classification.typeLabel}
+                      </p>
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-[80px_minmax(0,1fr)] gap-y-1 text-[11px]">
+                    <dt className="text-[var(--wiki-text-muted)]">Caminho</dt>
+                    <dd className="font-mono text-[var(--wiki-text)] truncate">
+                      {selectedFsItem.path}
+                    </dd>
+                    <dt className="text-[var(--wiki-text-muted)]">MIME</dt>
+                    <dd className="font-mono text-[var(--wiki-text-muted)]">
+                      {selectedFsItem.classification.mimeType}
+                    </dd>
+                    {selectedFsItem.botDef && (
+                      <>
+                        <dt className="text-[var(--wiki-text-muted)]">Categoria</dt>
+                        <dd className="text-[var(--wiki-text)]">
+                          {BOT_CATEGORY_LABELS[selectedFsItem.botDef.category]}
+                        </dd>
+                        <dt className="text-[var(--wiki-text-muted)]">Tag</dt>
+                        <dd>
+                          <code className="font-mono text-[11px] bg-[var(--wiki-surface)] border border-[var(--wiki-border)] px-1 py-0.5">
+                            {selectedFsItem.botDef.templateLabel}
+                          </code>
+                        </dd>
+                      </>
+                    )}
+                  </dl>
+
+                  {selectedFsItem.runnerMode === 'recent' ? (
+                    <div className="space-y-3 border-t border-[var(--wiki-border)] pt-3">
+                      <p className="text-xs text-[var(--wiki-text)] leading-relaxed">
+                        Aplicativo executável dedicado à inspeção automática dos{' '}
+                        <strong>artigos novos criados recentemente</strong> ({counts.newCreated}{' '}
+                        artigo(s) na fila), usando os {selectedBotIds.length} bots de regras ativos.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={
+                          runningBatch ||
+                          selectedBotIds.length === 0 ||
+                          newCreatedPages.length === 0 ||
+                          isBlocked ||
+                          !botVerificationEnabled
+                        }
+                        onClick={() => handleExecuteBotItem(selectedFsItem)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>
+                          Executar nos recentes ({counts.newCreated})
+                        </span>
+                      </button>
+                    </div>
+                  ) : selectedFsItem.runnerMode === 'all' ? (
+                    <div className="space-y-3 border-t border-[var(--wiki-border)] pt-3">
+                      <p className="text-xs text-[var(--wiki-text)] leading-relaxed">
+                        Aplicativo executável global que percorre{' '}
+                        <strong>todos os artigos publicados</strong> ({counts.total}{' '}
+                        artigo(s) do MinimoWiki), inserindo predefinições pendentes e notificando autores sem duplicação.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={
+                          runningBatch ||
+                          selectedBotIds.length === 0 ||
+                          pages.length === 0 ||
+                          isBlocked ||
+                          !botVerificationEnabled
+                        }
+                        onClick={() => handleExecuteBotItem(selectedFsItem)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Executar em todos ({counts.total})</span>
+                      </button>
+                    </div>
+                  ) : selectedFsItem.botDef && selectedFsItem.botRuleId ? (
+                    <div className="space-y-3 border-t border-[var(--wiki-border)] pt-3">
+                      <p className="text-xs text-[var(--wiki-text)] leading-relaxed">
+                        {selectedFsItem.botDef.descriptionPt}
+                      </p>
+
+                      <label className="flex items-center justify-between gap-2 border border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-2 cursor-pointer">
+                        <span className="text-xs font-medium text-[var(--wiki-text)]">
+                          Incluir em execuções em lote
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={selectedBotIds.includes(
+                            selectedFsItem.botRuleId
+                          )}
+                          onChange={() =>
+                            toggleBot(selectedFsItem.botRuleId!)
+                          }
+                          className="h-4 w-4 accent-[var(--wiki-accent)] cursor-pointer"
+                        />
+                      </label>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={
+                            runningBatch ||
+                            newCreatedPages.length === 0 ||
+                            isBlocked ||
+                            !botVerificationEnabled
+                          }
+                          onClick={() =>
+                            handleExecuteBotItem(selectedFsItem, 'recent')
+                          }
+                          className="px-2.5 py-1.5 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-50 cursor-pointer"
+                        >
+                          Executar nos recentes
+                        </button>
+                        <button
+                          type="button"
+                          disabled={
+                            runningBatch ||
+                            pages.length === 0 ||
+                            isBlocked ||
+                            !botVerificationEnabled
+                          }
+                          onClick={() =>
+                            handleExecuteBotItem(selectedFsItem, 'all')
+                          }
+                          className="px-2.5 py-1.5 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] disabled:opacity-50 cursor-pointer"
+                        >
+                          Executar em todos
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              <div className="border-t border-[var(--wiki-border)] pt-2 text-[11px] text-[var(--wiki-text-muted)]">
+                Pasta das extensões em{' '}
+                <button
+                  type="button"
+                  onClick={() => navigateToFsPath(EXTENSIONS_FOLDER_PATH)}
+                  className="font-mono text-[var(--wiki-accent)] hover:underline cursor-pointer"
+                >
+                  /sistema/extensões/extensões
+                </button>
+              </div>
+            </aside>
+          </div>
+
+          {/* Bottom OS Status Bar */}
+          <div className="border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <span>
+              {displayedFsItems.length} item(ns) · {fsFolderCount} Pasta(s) ·{' '}
+              {fsExecCount} Aplicativo(s) executável(is) · {fsExtCount}{' '}
+              Arquivo(s) de aplicação editável
+            </span>
+            <span>
+              {selectedFsItem
+                ? `Selecionado: ${selectedFsItem.name} (${selectedFsItem.classification.typeLabel})`
+                : `Caminho atual: ${currentPath}`}
+            </span>
+          </div>
         </div>
       </section>
 
