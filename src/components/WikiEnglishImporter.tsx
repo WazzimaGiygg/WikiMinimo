@@ -890,8 +890,8 @@ export function WikiEnglishImporter({
     : undefined;
 
   return (
-    <div className="w-full space-y-5">
-      <header className="space-y-3">
+    <div className="w-full lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <header className="shrink-0 space-y-2">
         <div className="border-b border-[var(--wiki-border-strong)] pb-2 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
@@ -1191,9 +1191,9 @@ export function WikiEnglishImporter({
       )}
 
       {/* OS File Explorer */}
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+      <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
         {/* OS Toolbar */}
-        <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+        <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -1424,7 +1424,7 @@ export function WikiEnglishImporter({
         )}
 
         {/* 3-Pane Explorer Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[520px] lg:h-[calc(100vh-19rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[320px] lg:min-h-0 lg:flex-1">
           {/* Left Tree */}
           <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper
@@ -1949,7 +1949,7 @@ export function WikiEnglishImporter({
           </aside>
         </div>
 
-        <div className="border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+        <div className="shrink-0 border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
           <span>
             {sortedFsItems.length}{' '}
             {sortedFsItems.length === 1 ? 'item' : 'itens'} em {fullDisplayPath}

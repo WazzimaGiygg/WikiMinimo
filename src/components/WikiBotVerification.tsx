@@ -654,8 +654,8 @@ export function WikiBotVerification({
   };
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-4">
+    <div className="lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <section className="shrink-0 space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--wiki-border)] pb-3">
           <div className="space-y-1">
             <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)] flex items-center gap-2">
@@ -797,8 +797,8 @@ export function WikiBotVerification({
       </section>
 
       {/* OS File Explorer for Bots (Aplicativos executáveis) & Sistema/Extensões */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <section className="lg:flex-1 lg:min-h-0 flex flex-col gap-1.5">
+        <div className="shrink-0 flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--wiki-text-muted)]">
             Navegador de arquivos do sistema — Aplicativos executáveis dos bots ({selectedBotIds.length}/{WIKI_BOTS.length} regras ativas)
           </h3>
@@ -827,9 +827,9 @@ export function WikiBotVerification({
           })}
         </div>
 
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+        <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* OS Navigation Toolbar */}
-          <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+          <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -931,7 +931,7 @@ export function WikiBotVerification({
           </div>
 
           {/* 3-Pane Explorer Body */}
-          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_380px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_380px] min-h-[320px] lg:min-h-0 lg:flex-1">
             {/* Left Tree Sidebar */}
             <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
               <WikiUnifiedTreeWrapper

@@ -585,14 +585,14 @@ export function WikiAdminPage({
   };
 
   return (
-    <div className="w-full space-y-6">
-      <header className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[var(--wiki-border-strong)] pb-2">
-          <div>
-            <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
+    <div className="w-full lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <header className="shrink-0 space-y-1.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--wiki-border-strong)] pb-1">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+            <h1 className="font-serif text-[1.4rem] leading-tight font-normal text-[var(--wiki-text)] whitespace-nowrap">
               Administração do Wiki
             </h1>
-            <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
+            <p className="text-xs text-[var(--wiki-text-muted)] truncate">
               Painel restrito a {ROLE_LABELS[userRole].toLowerCase()}es do MinimoWiki
             </p>
           </div>
@@ -601,7 +601,7 @@ export function WikiAdminPage({
             type="button"
             disabled={pages.length === 0 || exportingZip}
             onClick={handleDownloadAllPagesZip}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+            className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] text-[var(--wiki-text)] hover:bg-[var(--wiki-surface-hover)] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
           >
             <Download className="w-3.5 h-3.5 text-[var(--wiki-accent)]" aria-hidden="true" />
             <span>
@@ -614,7 +614,7 @@ export function WikiAdminPage({
 
         <nav
           aria-label="Seções da administração"
-          className="flex flex-wrap gap-1 border-b border-[var(--wiki-border-strong)]"
+          className="flex flex-wrap gap-0.5 border-b border-[var(--wiki-border-strong)]"
         >
           <button
             type="button"
@@ -738,9 +738,9 @@ export function WikiAdminPage({
       )}
 
       {activeTab === 'overview' ? (
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+        <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* Toolbar */}
-          <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+          <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => unified.openRootDirectory()}
@@ -802,7 +802,7 @@ export function WikiAdminPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_400px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_400px] min-h-[320px] lg:min-h-0 lg:flex-1">
             {/* Left Unified Root Tree */}
             <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-0.5 overflow-y-auto min-h-0">
               <button

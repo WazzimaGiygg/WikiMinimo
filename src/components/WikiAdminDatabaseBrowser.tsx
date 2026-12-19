@@ -593,13 +593,13 @@ export function WikiAdminDatabaseBrowser({
   };
 
   return (
-    <section className="space-y-4">
-      <div className="border-b border-[var(--wiki-border)] pb-2 flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
+    <section className="lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <div className="shrink-0 border-b border-[var(--wiki-border)] pb-1.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+          <h2 className="font-serif text-[1.25rem] font-normal text-[var(--wiki-text)] whitespace-nowrap">
             Gerenciador de Banco de Dados (Firebase)
           </h2>
-          <p className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
+          <p className="text-[11px] text-[var(--wiki-text-muted)] truncate">
             Navegador de arquivos estilo sistema operacional: todas as coleções funcionam como{' '}
             <strong className="text-[var(--wiki-text)]">Pastas</strong> e todos os arquivos JSON são classificados como{' '}
             <strong className="text-[var(--wiki-text)]">Arquivo de texto</strong>.
@@ -634,9 +634,9 @@ export function WikiAdminDatabaseBrowser({
       </div>
 
       {/* OS File Explorer Window */}
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] overflow-visible">
+      <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] overflow-visible">
         {/* Window Top Titlebar & Navigation Toolbar */}
-        <div className="border-b border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 space-y-2">
+        <div className="shrink-0 border-b border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs text-[var(--wiki-text)]">
               <Database
@@ -818,7 +818,7 @@ export function WikiAdminDatabaseBrowser({
         </div>
 
         {/* Explorer 3-Pane Workspace */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[520px] lg:h-[calc(100vh-20rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[320px] lg:min-h-0 lg:flex-1">
           {/* Left Pane: Folder Tree */}
           <aside
             aria-label="Árvore de pastas do banco de dados"

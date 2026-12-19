@@ -749,10 +749,10 @@ export function WikiUserPage({
     (currentPath === USER_EDITS_PATH && !editsLoaded);
 
   return (
-    <div className="w-full space-y-5">
-      <header className="space-y-3">
-        <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
-          <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
+    <div className="w-full lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <header className="shrink-0 space-y-1.5">
+        <div className="border-b border-[var(--wiki-border-strong)] pb-1 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-serif text-[1.4rem] leading-tight font-normal text-[var(--wiki-text)]">
             {onlyPrivacyMode
               ? msg.userPrivacyHeading
               : activeTab === 'talk'
@@ -763,7 +763,7 @@ export function WikiUserPage({
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 py-1 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {msg.wikiAdmin}
             </button>
@@ -845,14 +845,14 @@ export function WikiUserPage({
       </header>
 
       {onlyPrivacyMode && (
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-xs text-[var(--wiki-text-muted)] leading-relaxed">
+        <div className="shrink-0 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-2 text-xs text-[var(--wiki-text-muted)] leading-relaxed">
           A extensão de Página do usuário está desativada no momento (ativa apenas para burocratas). Em conformidade com a LGPD, o Marco Civil da Internet e o RGPD europeu, seus recursos de exportação JSON, exclusão de conta e informações legais permanecem disponíveis.
         </div>
       )}
 
       {/* OS-Style File Explorer for All User Page Tabs */}
-      <section className="space-y-2.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
+      <section className="lg:flex-1 lg:min-h-0 flex flex-col gap-1.5">
+        <div className="shrink-0 flex flex-wrap items-baseline justify-between gap-3">
           <p className="text-xs text-[var(--wiki-text-muted)]">
             {listing.description}
           </p>
@@ -870,9 +870,9 @@ export function WikiUserPage({
           )}
         </div>
 
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+        <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* OS Toolbar */}
-          <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+          <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -973,17 +973,17 @@ export function WikiUserPage({
             </div>
           </div>
 
-          <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-1.5 text-xs text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2">
+          <div className="shrink-0 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-1 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2">
             <span>
               Pasta atual: <span className="font-mono text-[var(--wiki-text)]">{fullDisplayPath}</span>
             </span>
-            <span className="text-[11px]">
+            <span className="hidden sm:inline">
               Clique para inspecionar ou configurar; duplo clique para abrir pasta, artigo ou editar.
             </span>
           </div>
 
           {/* 3-Pane Explorer Body */}
-          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_440px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_440px] min-h-[320px] lg:min-h-0 lg:flex-1">
             {/* Left Folder Tree (All User Tabs) */}
             <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
               <WikiUnifiedTreeWrapper activeSection="user">
@@ -1950,7 +1950,7 @@ export function WikiUserPage({
           </div>
 
           {/* Bottom OS Explorer Status Bar */}
-          <div className="border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+          <div className="shrink-0 border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
             <div className="flex items-center gap-3">
               <span>{displayedItems.length} item(ns) na pasta</span>
               <span aria-hidden="true">·</span>

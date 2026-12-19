@@ -629,8 +629,8 @@ export function WikiAccountVerification({
   ).length;
 
   return (
-    <div className="space-y-8">
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-xs text-[var(--wiki-text)] space-y-1">
+    <div className="lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <div className="shrink-0 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 text-xs text-[var(--wiki-text)] space-y-0.5">
         <p className="font-semibold">
           Sistema de Verificação de Contas (Detecção de Contas Fantoches)
         </p>
@@ -639,60 +639,60 @@ export function WikiAccountVerification({
         </p>
       </div>
 
-      <section className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+      <section className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex items-baseline justify-between gap-2">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">
             Contas com sinais ativos
           </p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
+          <p className="font-serif text-lg text-[var(--wiki-text)] tabular-nums">
             {accountChecks.length}
           </p>
         </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex items-baseline justify-between gap-2">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">
             Pares com indícios
           </p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
+          <p className="font-serif text-lg text-[var(--wiki-text)] tabular-nums">
             {suspiciousPairs.length}
           </p>
         </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex items-baseline justify-between gap-2">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">
             Fantoches confirmadas
           </p>
-          <p className="font-serif text-2xl text-[var(--wiki-red-link)] mt-1 tabular-nums">
+          <p className="font-serif text-lg text-[var(--wiki-red-link)] tabular-nums">
             {confirmedCount}
           </p>
         </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex items-baseline justify-between gap-2">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">
             Casos em investigação
           </p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
+          <p className="font-serif text-lg text-[var(--wiki-text)] tabular-nums">
             {investigatingCount}
           </p>
         </div>
       </section>
 
       {/* OS File Explorer for users evaluated as sockpuppets */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--wiki-border)] pb-2">
-          <div>
-            <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
+      <section className="lg:flex-1 lg:min-h-0 flex flex-col gap-1.5">
+        <div className="shrink-0 flex flex-wrap items-baseline justify-between gap-3 border-b border-[var(--wiki-border)] pb-1">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <h2 className="font-serif text-[1.2rem] font-normal text-[var(--wiki-text)] whitespace-nowrap">
               Navegador de arquivos — Usuários avaliados como contas fantoches
             </h2>
-            <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
+            <p className="text-[11px] text-[var(--wiki-text-muted)] truncate">
               Cada usuário em triagem automática ou avaliação administrativa é classificado como <strong className="text-[var(--wiki-text)]">Arquivo</strong> (<code className="font-mono text-[11px]">.arq</code>), mantendo todas as regras, filtros e comparador originais.
             </p>
           </div>
-          <span className="text-xs text-[var(--wiki-text-muted)]">
+          <span className="text-[11px] text-[var(--wiki-text-muted)] shrink-0">
             Dica: clique duplo em um Arquivo para carregá-lo no comparador.
           </span>
         </div>
 
-        <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+        <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
           {/* OS Navigation Toolbar */}
-          <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+          <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -811,7 +811,7 @@ export function WikiAccountVerification({
           </div>
 
           {/* 3-Pane Explorer Body */}
-          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_380px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
+          <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_380px] min-h-[320px] lg:min-h-0 lg:flex-1">
             {/* Left Folder Tree */}
             <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
               <WikiUnifiedTreeWrapper

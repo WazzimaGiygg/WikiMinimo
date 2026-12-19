@@ -247,26 +247,26 @@ export function WikiMainIndexBrowser({
   };
 
   return (
-    <section className="space-y-3">
-      <div className="border-b border-[var(--wiki-border)] pb-1 flex flex-wrap items-baseline justify-between gap-4">
-        <div className="space-y-0.5">
-          <h2 className="font-serif text-xl font-normal text-[var(--wiki-text)]">
+    <section className="lg:flex-1 lg:min-h-0 flex flex-col gap-1.5">
+      <div className="shrink-0 flex flex-wrap items-baseline justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+          <h2 className="font-serif text-base font-normal text-[var(--wiki-text)] whitespace-nowrap">
             {msg.articleIndex}
           </h2>
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+          <p className="text-[11px] text-[var(--wiki-text-muted)] truncate">
             {listing.description}
           </p>
         </div>
         {hasExplicitUrlLang && (
-          <span className="text-xs text-[var(--wiki-text-muted)] font-mono">
+          <span className="text-[11px] text-[var(--wiki-text-muted)] font-mono shrink-0">
             idioma:{urlLang}
           </span>
         )}
       </div>
 
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+      <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
         {/* OS Explorer Toolbar */}
-        <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+        <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -359,17 +359,17 @@ export function WikiMainIndexBrowser({
           </div>
         </div>
 
-        <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-1.5 text-xs text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2">
+        <div className="shrink-0 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-1 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2">
           <span>
             Pasta atual: <span className="font-mono text-[var(--wiki-text)]">{fullDisplayPath}</span>
           </span>
-          <span className="text-[11px]">
+          <span className="hidden sm:inline">
             Clique para visualizar resumo e detalhes; duplo clique para abrir pasta ou artigo.
           </span>
         </div>
 
         {/* 3-Pane Explorer Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[380px] lg:h-[calc(100vh-22.5rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[300px] lg:min-h-0 lg:flex-1">
           {/* Left Folder Tree */}
           <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper activeSection="home">
@@ -899,7 +899,7 @@ export function WikiMainIndexBrowser({
         </div>
 
         {/* Bottom OS Explorer Status Bar */}
-        <div className="border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+        <div className="shrink-0 border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
           <div className="flex items-center gap-3">
             <span>{displayedItems.length} item(ns) na pasta</span>
             <span aria-hidden="true">·</span>

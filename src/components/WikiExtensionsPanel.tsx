@@ -410,8 +410,8 @@ export function WikiExtensionsPanel({
   };
 
   return (
-    <div className="space-y-8">
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-xs text-[var(--wiki-text)] space-y-1">
+    <div className="lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <div className="shrink-0 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-2 text-xs text-[var(--wiki-text)] space-y-0.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-semibold">
             Gerenciador de Arquivos do Sistema — Extensões ({activeCount}/
@@ -448,9 +448,9 @@ export function WikiExtensionsPanel({
       </div>
 
       {/* OS-Style File Explorer Window */}
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+      <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
         {/* Top OS Toolbar & Address Bar */}
-        <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+        <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -574,7 +574,7 @@ export function WikiExtensionsPanel({
         </div>
 
         {/* 3-Pane Explorer Workspace: Tree Sidebar + File Pane + Application Editor/Inspector */}
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_400px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_400px] min-h-[320px] lg:min-h-0 lg:flex-1">
           {/* Left Tree Pane */}
           <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper

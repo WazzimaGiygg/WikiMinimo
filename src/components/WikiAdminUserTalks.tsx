@@ -728,8 +728,8 @@ export function WikiAdminUserTalks({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--wiki-border)] pb-3">
+    <div className="lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--wiki-border)] pb-1.5">
         <div>
           <h2 className="font-serif text-[1.45rem] font-normal text-[var(--wiki-text)]">
             Navegador de arquivos — Discussões dos usuários
@@ -754,42 +754,42 @@ export function WikiAdminUserTalks({
       </div>
 
       {/* Preserved KPI Overview Cards */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+      <section className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex items-baseline justify-between gap-2">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">
             Usuários verificados
           </p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
+          <p className="font-serif text-lg text-[var(--wiki-text)] tabular-nums">
             {overviewStats.usersChecked}
           </p>
         </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex items-baseline justify-between gap-2">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">
             Com discussões ativas
           </p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
+          <p className="font-serif text-lg text-[var(--wiki-text)] tabular-nums">
             {overviewStats.usersWithMessages}
           </p>
         </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">Comentários</p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex items-baseline justify-between gap-2">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">Comentários</p>
+          <p className="font-serif text-lg text-[var(--wiki-text)] tabular-nums">
             {overviewStats.comments}
           </p>
         </div>
-        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-4">
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+        <div className="border border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] px-3 py-2 flex items-baseline justify-between gap-2">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">
             Decisões permanentes
           </p>
-          <p className="font-serif text-2xl text-[var(--wiki-text)] mt-1 tabular-nums">
+          <p className="font-serif text-lg text-[var(--wiki-text)] tabular-nums">
             {overviewStats.decisions}
           </p>
         </div>
       </section>
 
       {/* OS File Explorer */}
-      <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
-        <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+      <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+        <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -923,7 +923,7 @@ export function WikiAdminUserTalks({
         </div>
 
         {/* 3-Pane Explorer Body */}
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[520px] lg:h-[calc(100vh-20rem)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[320px] lg:min-h-0 lg:flex-1">
           {/* Left Tree */}
           <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
             <WikiUnifiedTreeWrapper

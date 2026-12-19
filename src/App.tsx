@@ -376,10 +376,10 @@ function WikiFooter({
   onGoHome,
 }: WikiFooterProps) {
   return (
-    <footer className="border-t border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] mt-auto">
+    <footer className="shrink-0 border-t border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)]">
       {categories && categories.length > 0 && onSelectCategory && (
         <div className="border-b border-[var(--wiki-border)]">
-          <div className="w-full px-3 sm:px-5 lg:px-6 py-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+          <div className="w-full px-3 sm:px-5 lg:px-6 py-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
             <span className="font-semibold text-[var(--wiki-text)]">
               {footerCategoriesLabel}:
             </span>
@@ -402,7 +402,7 @@ function WikiFooter({
           </div>
         </div>
       )}
-      <div className="w-full px-3 sm:px-5 lg:px-6 py-2 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+      <div className="w-full px-3 sm:px-5 lg:px-6 py-1.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div className="space-y-0.5 max-w-4xl">
           <p className="text-[11px] text-[var(--wiki-text-muted)] leading-snug">
             MinimoWiki é um projeto realizado pelo "Fantasma do Trem da Série 1100" para protótipos de Wikis alternativas a MediaWiki, com parceria ao ecossistema WazzimaGiygg. Projeto com aprimorament contínuo, confira as atualizações no GitHub e também em plataformas como Vercel. Όχι, ο Χρόνος δεν είναι ο άρχοντας της γνώσης!
@@ -492,7 +492,7 @@ function WikiFooter({
         </div>
       </div>
       <div className="border-t border-[var(--wiki-border)]">
-        <div className="w-full px-3 sm:px-5 lg:px-6 py-1.5 flex flex-col xl:flex-row xl:items-center justify-between gap-2 text-[11px] text-[var(--wiki-text-muted)]">
+        <div className="w-full px-3 sm:px-5 lg:px-6 py-1 flex flex-col xl:flex-row xl:items-center justify-between gap-1.5 text-[11px] text-[var(--wiki-text-muted)]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <button
               type="button"
@@ -1944,9 +1944,9 @@ export default function App() {
   // Zero pages displayed, Wikipedia-inspired editorial shell, and ONLY the Google Login button.
   if (!user) {
     return (
-      <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
-        <header className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
-          <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-16 flex items-center justify-between gap-4 sm:gap-8">
+      <div className="min-h-screen lg:h-dvh lg:overflow-hidden bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
+        <header className="shrink-0 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)]">
+          <div className="max-w-[1440px] mx-auto px-6 lg:px-10 h-14 flex items-center justify-between gap-4 sm:gap-8">
             <div className="flex items-center gap-3 whitespace-nowrap shrink-0">
               <WikiLogo className="w-8 h-8 shrink-0" />
               <span className="font-serif text-[1.35rem] font-normal tracking-tight text-[var(--wiki-text)]">
@@ -1969,12 +1969,12 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 max-w-[1440px] w-full mx-auto px-6 lg:px-10 py-10">
+        <main className="flex-1 min-h-0 lg:overflow-y-auto max-w-[1440px] w-full mx-auto px-6 lg:px-10 py-6">
           <div className="lg:pl-64 max-w-4xl">
-            <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1.5">
+            <h1 className="font-serif text-[1.75rem] leading-tight font-normal text-[var(--wiki-text)] border-b border-[var(--wiki-border-strong)] pb-1">
               MinimoWiki
             </h1>
-            <p className="text-xs text-[var(--wiki-text-muted)] mt-1.5 mb-8">
+            <p className="text-xs text-[var(--wiki-text-muted)] mt-1 mb-5">
               {msg.subtitleFallback}
             </p>
 
@@ -2224,19 +2224,26 @@ export default function App() {
     extractExcerpt,
   };
 
+  const isPureExplorerMode =
+    mode === 'root-browser' ||
+    mode === 'search-browser' ||
+    mode === 'recent' ||
+    mode === 'user' ||
+    (mode === 'read' && selectedPage === null);
+
   return (
     <WikiUnifiedBrowserContext.Provider value={unifiedContextValue}>
-    <div className="min-h-screen bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
-      <div className="flex-1 w-full px-3 sm:px-5 lg:px-6 pt-3 pb-3 flex flex-col">
+    <div className="min-h-screen lg:h-dvh lg:overflow-hidden bg-[var(--wiki-bg)] text-[var(--wiki-text)] flex flex-col">
+      <div className="flex-1 min-h-0 w-full px-3 sm:px-5 lg:px-6 pt-2 pb-2 flex flex-col">
         {/* Logotipo do MinimoWiki posicionado diretamente acima do navegador */}
-        <div className="w-full flex items-center justify-between gap-4 pb-2.5">
+        <div className="shrink-0 w-full flex items-center justify-between gap-4 pb-2">
           <button
             type="button"
             onClick={() => navigateToSlug(null)}
-            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 text-[var(--wiki-text)] hover:opacity-85 transition-opacity cursor-pointer"
+            className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 text-[var(--wiki-text)] hover:opacity-85 transition-opacity cursor-pointer"
           >
-            <WikiLogo className="w-8 h-8 shrink-0" />
-            <span className="font-serif text-[1.45rem] font-normal tracking-tight">
+            <WikiLogo className="w-7 h-7 shrink-0" />
+            <span className="font-serif text-[1.3rem] leading-none font-normal tracking-tight">
               MinimoWiki
             </span>
           </button>
@@ -2279,11 +2286,15 @@ export default function App() {
           </div>
         </div>
 
-        <main className="flex-1 min-w-0 w-full">
+        <main
+          className={`flex-1 min-h-0 min-w-0 w-full flex flex-col ${
+            isPureExplorerMode ? 'lg:overflow-hidden' : 'lg:overflow-y-auto'
+          }`}
+        >
           {isBlocked && myBlock && (
             <section
               role="alert"
-              className="max-w-4xl mb-6 border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-5 py-4 space-y-2"
+              className="shrink-0 max-w-4xl mb-2.5 border border-[var(--wiki-alert-border)] bg-[var(--wiki-alert-bg)] text-[var(--wiki-alert-text)] px-4 py-2.5 space-y-1"
             >
               <div className="flex items-center gap-2 font-serif text-lg font-normal">
                 <ShieldAlert className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -2310,13 +2321,13 @@ export default function App() {
           {showFirstWelcome && (
             <section
               role="status"
-              className="max-w-4xl mb-6 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] p-5 flex flex-wrap items-start justify-between gap-4"
+              className="shrink-0 max-w-4xl mb-2.5 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-2.5 flex flex-wrap items-start justify-between gap-3"
             >
-              <div className="space-y-1 max-w-2xl">
-                <h2 className="font-serif text-lg font-normal text-[var(--wiki-text)]">
+              <div className="space-y-0.5 max-w-2xl">
+                <h2 className="font-serif text-base font-normal text-[var(--wiki-text)]">
                   {msg.welcomeTitle}
                 </h2>
-                <p className="text-sm text-[var(--wiki-text-muted)] leading-relaxed">
+                <p className="text-xs text-[var(--wiki-text-muted)] leading-relaxed">
                   {msg.welcomeBody}
                 </p>
               </div>
@@ -2333,7 +2344,7 @@ export default function App() {
           {statusNotice && (
             <div
               role="status"
-              className="max-w-4xl mb-6 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-3 text-sm text-[var(--wiki-text)] flex items-center justify-between gap-4"
+              className="shrink-0 max-w-4xl mb-2.5 border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-2 text-xs text-[var(--wiki-text)] flex items-center justify-between gap-4"
             >
               <span>{statusNotice}</span>
               <button
@@ -2613,13 +2624,13 @@ export default function App() {
           )}
 
           {mode === 'read' && selectedPage === null && (
-            <div className="w-full space-y-3">
-              <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
-                <div>
-                  <h1 className="font-serif text-[1.6rem] leading-tight font-normal text-[var(--wiki-text)]">
+            <div className="w-full lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+              <div className="shrink-0 border-b border-[var(--wiki-border-strong)] pb-1 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+                  <h1 className="font-serif text-[1.4rem] leading-tight font-normal text-[var(--wiki-text)] whitespace-nowrap">
                     {msg.homePage}
                   </h1>
-                  <p className="text-xs text-[var(--wiki-text-muted)] mt-0.5">
+                  <p className="text-xs text-[var(--wiki-text-muted)] truncate">
                     {urlLangState.hasExplicitUrlLang &&
                     urlLangState.lang !== 'PT'
                       ? msg.subtitleFallback
@@ -2630,7 +2641,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => startCreatePage('')}
-                    className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-3 py-1 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {msg.newPage}
                   </button>
@@ -2638,7 +2649,7 @@ export default function App() {
               </div>
 
               {wikiConfig.welcomeNotice.trim() && (
-                <aside className="w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-5 py-3 text-sm text-[var(--wiki-text)] leading-relaxed">
+                <aside className="shrink-0 w-full border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-4 py-1.5 text-xs text-[var(--wiki-text)] leading-relaxed">
                   {sanitizeRestrictedLinksInText(wikiConfig.welcomeNotice).sanitized}
                 </aside>
               )}

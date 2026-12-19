@@ -246,13 +246,13 @@ export function WikiRecentArticlesBrowser({
   };
 
   return (
-    <div className="w-full space-y-5">
-      <div className="border-b border-[var(--wiki-border-strong)] pb-1.5 flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-[2rem] leading-tight font-normal text-[var(--wiki-text)]">
+    <div className="w-full lg:flex-1 lg:min-h-0 flex flex-col gap-2">
+      <div className="shrink-0 border-b border-[var(--wiki-border-strong)] pb-1 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+          <h1 className="font-serif text-[1.4rem] leading-tight font-normal text-[var(--wiki-text)] whitespace-nowrap">
             {msg.recentArticles}
           </h1>
-          <p className="text-xs text-[var(--wiki-text-muted)] mt-1">
+          <p className="text-xs text-[var(--wiki-text-muted)] truncate">
             {msg.recentArticlesSubtitle}
             {hasExplicitUrlLang
               ? ` · ${msg.filteringByLanguage}: ${urlLang}`
@@ -263,7 +263,7 @@ export function WikiRecentArticlesBrowser({
           <button
             type="button"
             onClick={onCreatePage}
-            className="px-4 py-2 text-sm font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3 py-1 text-xs font-medium bg-[var(--wiki-accent-btn)] text-white hover:bg-[var(--wiki-accent-btn-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {msg.newPage}
           </button>
@@ -288,14 +288,14 @@ export function WikiRecentArticlesBrowser({
           )}
         </section>
       ) : (
-        <section className="space-y-2.5">
-          <p className="text-xs text-[var(--wiki-text-muted)]">
+        <section className="lg:flex-1 lg:min-h-0 flex flex-col gap-1.5">
+          <p className="shrink-0 text-[11px] text-[var(--wiki-text-muted)] truncate">
             {listing.description}
           </p>
 
-          <div className="border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
+          <div className="lg:flex-1 lg:min-h-0 flex flex-col border border-[var(--wiki-border-strong)] bg-[var(--wiki-surface)] shadow-sm overflow-visible">
             {/* OS Explorer Toolbar */}
-            <div className="bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-2 flex flex-wrap items-center gap-2">
+            <div className="shrink-0 bg-[var(--wiki-surface-alt)] border-b border-[var(--wiki-border-strong)] px-3 py-1.5 flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -388,17 +388,17 @@ export function WikiRecentArticlesBrowser({
               </div>
             </div>
 
-            <div className="border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-1.5 text-xs text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2">
+            <div className="shrink-0 border-b border-[var(--wiki-border)] bg-[var(--wiki-surface)] px-3 py-1 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2">
               <span>
                 Pasta atual: <span className="font-mono text-[var(--wiki-text)]">{fullDisplayPath}</span>
               </span>
-              <span className="text-[11px]">
+              <span className="hidden sm:inline">
                 Clique para ler o resumo e detalhes no inspetor; duplo clique para abrir pasta ou artigo.
               </span>
             </div>
 
             {/* 3-Pane Explorer Body */}
-            <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[520px] lg:h-[calc(100vh-19rem)]">
+            <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)_410px] min-h-[320px] lg:min-h-0 lg:flex-1">
               {/* Left Folder Tree */}
               <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wiki-border)] bg-[var(--wiki-surface-alt)] p-2.5 text-xs space-y-1 overflow-y-auto min-h-0">
                 <WikiUnifiedTreeWrapper activeSection="recent">
@@ -855,7 +855,7 @@ export function WikiRecentArticlesBrowser({
             </div>
 
             {/* Bottom OS Explorer Status Bar */}
-            <div className="border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1.5 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
+            <div className="shrink-0 border-t border-[var(--wiki-border-strong)] bg-[var(--wiki-surface-alt)] px-3 py-1 text-[11px] text-[var(--wiki-text-muted)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
               <div className="flex items-center gap-3">
                 <span>{displayedItems.length} item(ns) na pasta</span>
                 <span aria-hidden="true">·</span>
