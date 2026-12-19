@@ -689,11 +689,7 @@ function createSlidingWindowRateLimiter(options: {
       }
     }
 
-    const clientIp =
-      extractClientIpCandidates(req)[0] ||
-      req.ip ||
-      req.socket?.remoteAddress ||
-      'unknown';
+    const clientIp = req.ip || req.socket?.remoteAddress || 'unknown';
     let bucket = buckets.get(clientIp);
     if (!bucket) {
       bucket = { timestamps: [] };
@@ -729,7 +725,7 @@ async function startServer() {
   const port = Number(process.env.PORT) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
 
-  app.set('trust proxy', true);
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   triggerTorExitListSync();
 

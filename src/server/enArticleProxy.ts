@@ -261,14 +261,15 @@ async function validateExternalTargetUrl(rawUrl: string): Promise<URL> {
     );
   }
 
-  if (net.isIP(host) !== 0) {
-    if (isPrivateOrReservedIp(host)) {
+  const bareHost = host.replace(/^\[|\]$/g, '');
+  if (net.isIP(bareHost) !== 0) {
+    if (isPrivateOrReservedIp(bareHost)) {
       throw new ImportBlockedError('Endereços IP privados ou reservados não são permitidos.', 403);
     }
     if (
-      matchWikimediaIp(host).matched ||
-      matchArchiveCrawlerIp(host).matched ||
-      matchTorOrDarkwebIp(host).matched
+      matchWikimediaIp(bareHost).matched ||
+      matchArchiveCrawlerIp(bareHost).matched ||
+      matchTorOrDarkwebIp(bareHost).matched
     ) {
       throw new ImportBlockedError(
         `${CHRONUS_DENIED_MESSAGE} (IP Tor/Darkweb/Wikimedia/Archive bloqueado)`,

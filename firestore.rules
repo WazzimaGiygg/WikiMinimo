@@ -326,7 +326,13 @@ service cloud.firestore {
           && isNotBlocked()
           && isValidUserEdit(incoming(), userId)
           && incoming().createdAt == request.time
-          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageId)).data.version == incoming().version;
+          && ((incoming().action == 'create' && incoming().version == 1)
+              || (incoming().action in ['edit', 'restore'] && incoming().version >= 2))
+          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageId)).data.version == incoming().version
+          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageId)).data.lastEditorId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageId)).data.title == incoming().pageTitle
+          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageId)).data.language == incoming().language
+          && getAfter(/databases/$(database)/documents/pages/$(incoming().pageId)).data.updatedAt == request.time;
         allow update, delete: if false;
       }
     }
@@ -335,9 +341,11 @@ service cloud.firestore {
       allow get: if isVerified()
         && isValidId(targetUserId)
         && isValidId(messageId)
+        && (targetUserId == request.auth.uid || isStaff())
         && existing().isVisible == true;
       allow list: if isVerified()
         && isValidId(targetUserId)
+        && (targetUserId == request.auth.uid || isStaff())
         && existing().isVisible == true;
       allow create: if isVerified()
         && isValidId(targetUserId)
@@ -387,12 +395,17 @@ service cloud.firestore {
           )
           || (
             isAdmin()
+            && isNotBlocked()
+            && userId != request.auth.uid
+            && (existing().role != 'administrador' || isBootstrappedAdmin())
             && incoming().assignedBy == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'assignedBy', 'updatedAt'])
           )
           || (
             isBureaucrat()
-            && existing().role != 'administrador'
+            && isNotBlocked()
+            && userId != request.auth.uid
+            && existing().role == 'editor'
             && incoming().role in ['editor', 'burocrata']
             && incoming().assignedBy == request.auth.uid
             && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'assignedBy', 'updatedAt'])
@@ -406,12 +419,14 @@ service cloud.firestore {
       allow list: if isStaff() && existing().blockedUntil > timestamp.date(2020, 1, 1);
       allow create: if isValidId(userId)
         && isVerified()
+        && isNotBlocked()
         && canModerateTarget(userId)
         && isValidUserBlock(incoming(), userId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
         && isVerified()
+        && isNotBlocked()
         && canModerateTarget(userId)
         && isValidUserBlock(incoming(), userId)
         && incoming().uid == existing().uid
@@ -422,6 +437,7 @@ service cloud.firestore {
         ]);
       allow delete: if isValidId(userId)
         && isVerified()
+        && isNotBlocked()
         && canModerateTarget(userId);
     }
 
@@ -450,12 +466,16 @@ service cloud.firestore {
       allow get: if isStaff() && isValidId(caseId);
       allow list: if isStaff() && existing().verdict in ['investigating', 'confirmed', 'inconclusive', 'unrelated'];
       allow create: if isStaff()
+        && isNotBlocked()
         && isValidId(caseId)
         && isValidSockpuppetCase(incoming(), caseId)
         && incoming().checkedBy == request.auth.uid
+        && ((incoming().checkedByRole == 'administrador' && isAdmin())
+            || (incoming().checkedByRole == 'burocrata' && isBureaucrat()))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isStaff()
+        && isNotBlocked()
         && isValidId(caseId)
         && isValidSockpuppetCase(incoming(), caseId)
         && incoming().caseId == existing().caseId
@@ -463,23 +483,27 @@ service cloud.firestore {
         && incoming().suspectedUid == existing().suspectedUid
         && incoming().createdAt == existing().createdAt
         && incoming().checkedBy == request.auth.uid
+        && ((incoming().checkedByRole == 'administrador' && isAdmin())
+            || (incoming().checkedByRole == 'burocrata' && isBureaucrat()))
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'verdict', 'confidenceScore', 'evidenceSummary',
           'checkedBy', 'checkedByName', 'checkedByRole', 'updatedAt'
         ]);
-      allow delete: if isAdmin() && isValidId(caseId);
+      allow delete: if isAdmin() && isNotBlocked() && isValidId(caseId);
     }
 
     match /wiki_config/{configId} {
       allow get: if isVerified() && configId == 'settings';
       allow list: if false;
       allow create: if isStaff()
+        && isNotBlocked()
         && configId == 'settings'
         && isValidWikiConfig(incoming())
         && incoming().updatedBy == request.auth.uid
         && incoming().updatedAt == request.time;
       allow update: if isStaff()
+        && isNotBlocked()
         && configId == 'settings'
         && isValidWikiConfig(incoming())
         && incoming().updatedBy == request.auth.uid
@@ -497,12 +521,14 @@ service cloud.firestore {
       allow create: if isValidId(configId)
         && configId == 'settings'
         && isStaff()
+        && isNotBlocked()
         && isValidWikiExtensions(incoming())
         && incoming().updatedBy == request.auth.uid
         && incoming().updatedAt == request.time;
       allow update: if isValidId(configId)
         && configId == 'settings'
         && isStaff()
+        && isNotBlocked()
         && isValidWikiExtensions(incoming())
         && incoming().updatedBy == request.auth.uid
         && incoming().updatedAt == request.time
@@ -549,7 +575,8 @@ service cloud.firestore {
             incoming().version == existing().version + 1
             && existsAfter(/databases/$(database)/documents/pages/$(pageId)/revisions/$('v' + string(incoming().version)))
             && (isStaff() || ((!('isLocked' in existing()) || existing().isLocked == false) && !isWikiGlobalEditRestricted()))
-            && (!('isLocked' in incoming()) || ('isLocked' in existing() && incoming().isLocked == existing().isLocked) || (!('isLocked' in existing()) && incoming().isLocked == false))
+            && (('isLocked' in existing() && 'isLocked' in incoming() && incoming().isLocked == existing().isLocked)
+                || (!('isLocked' in existing()) && (!('isLocked' in incoming()) || incoming().isLocked == false)))
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'title', 'content', 'summary', 'language', 'lastEditorId', 'lastEditorName', 'version', 'updatedAt'
             ])
@@ -565,7 +592,14 @@ service cloud.firestore {
       allow delete: if isVerified()
         && isValidId(pageId)
         && isNotBlocked()
-        && (existing().authorId == request.auth.uid || isStaff());
+        && (
+          isStaff()
+          || (
+            existing().authorId == request.auth.uid
+            && (!('isLocked' in existing()) || existing().isLocked == false)
+            && !isWikiGlobalEditRestricted()
+          )
+        );
 
       match /revisions/{revisionId} {
         allow get: if isVerified()
@@ -580,7 +614,12 @@ service cloud.firestore {
           && isNotBlocked()
           && isValidWikiRevision(incoming(), pageId, revisionId)
           && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.version == incoming().version
-          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.isPublished == incoming().isPublished;
+          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.isPublished == incoming().isPublished
+          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.lastEditorId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.title == incoming().title
+          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.content == incoming().content
+          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.summary == incoming().summary
+          && getAfter(/databases/$(database)/documents/pages/$(pageId)).data.updatedAt == request.time;
         allow update: if false;
         allow delete: if isVerified()
           && isValidId(pageId)
@@ -588,8 +627,13 @@ service cloud.firestore {
           && isNotBlocked()
           && !existsAfter(/databases/$(database)/documents/pages/$(pageId))
           && (
-            get(/databases/$(database)/documents/pages/$(pageId)).data.authorId == request.auth.uid
-            || isStaff()
+            isStaff()
+            || (
+              get(/databases/$(database)/documents/pages/$(pageId)).data.authorId == request.auth.uid
+              && (!('isLocked' in get(/databases/$(database)/documents/pages/$(pageId)).data)
+                  || get(/databases/$(database)/documents/pages/$(pageId)).data.isLocked == false)
+              && !isWikiGlobalEditRestricted()
+            )
           );
       }
     }
